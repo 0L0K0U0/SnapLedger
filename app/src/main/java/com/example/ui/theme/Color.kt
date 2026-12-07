@@ -48,6 +48,7 @@ val DarkOnSurface = Color(0xFFE3E7E3)
 val DarkSurfaceVariant = Color(0xFF232B26)
 val DarkOnSurfaceVariant = Color(0xFFB3BCB6)
 val DarkOutline = Color(0xFF3A443E)
+val DarkOutlineVariant = Color(0xFF28322C)
 
 // Semantic Finance Tokens
 val ExpenseRed = Color(0xFFC93B32)

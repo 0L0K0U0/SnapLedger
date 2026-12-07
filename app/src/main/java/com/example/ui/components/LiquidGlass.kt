@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -146,7 +145,7 @@ fun rememberChromeGlassPalette(
 fun LiquidGlassSurface(
     palette: LiquidGlassPalette,
     transparencyPercent: Int,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = com.example.ui.theme.AppCorners.HeroShape,
     elevation: Dp = 8.dp,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit

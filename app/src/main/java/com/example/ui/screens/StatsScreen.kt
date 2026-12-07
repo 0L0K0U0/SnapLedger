@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -60,6 +60,7 @@ import com.example.ui.MonthlySummary
 import com.example.ui.QueryUiState
 import com.example.ui.components.TransactionRowCard
 import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.theme.AppCorners
 import com.example.ui.theme.MonoAmountFontFamily
 
 private val chartPalette = listOf(
@@ -84,6 +85,7 @@ fun StatsScreen(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
+    val cardBorder = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     var queryInput by rememberSaveable { mutableStateOf("") }
     val samplePrompts = strings.nlSamplePrompts
 
@@ -110,8 +112,9 @@ fun StatsScreen(
             // Natural Language Query Card
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = AppCorners.CardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -143,15 +146,16 @@ fun StatsScreen(
                                 onValueChange = { queryInput = it },
                                 placeholder = { Text(strings.nlQueryPlaceholder) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = AppCorners.ControlShape,
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("nl_query_input")
                             )
                             FilledIconButton(
                                 onClick = { if (queryInput.isNotBlank()) onRunQuery(queryInput) },
+                                shape = AppCorners.ControlShape,
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(52.dp)
                                     .testTag("nl_query_submit")
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = strings.nlQuerySendDesc)
@@ -168,6 +172,7 @@ fun StatsScreen(
                                         queryInput = sample
                                         onRunQuery(sample)
                                     },
+                                    shape = AppCorners.ControlShape,
                                     label = { Text(sample, style = MaterialTheme.typography.labelSmall) }
                                 )
                             }
@@ -195,7 +200,7 @@ fun StatsScreen(
                                 val ans = queryState.answer
                                 Surface(
                                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = AppCorners.ControlShape,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
@@ -263,8 +268,9 @@ fun StatsScreen(
             // Monthly Category Breakdown Donut + Bars
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = AppCorners.CardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -362,8 +368,8 @@ fun StatsScreen(
                                             trackColor = MaterialTheme.colorScheme.surfaceVariant,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(7.dp)
-                                                .clip(RoundedCornerShape(4.dp))
+                                                .height(8.dp)
+                                                .clip(AppCorners.BadgeShape)
                                         )
                                     }
                                 }
@@ -377,8 +383,9 @@ fun StatsScreen(
             if (summary.paymentBreakdown.isNotEmpty()) {
                 item {
                     Card(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = AppCorners.CardShape,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = cardBorder,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(

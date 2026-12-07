@@ -8,7 +8,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Search
@@ -45,6 +48,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,9 +70,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.AutoRecordSettings
 import com.example.domain.AiProvider
@@ -80,6 +87,7 @@ import com.example.ui.ApiKeyTestUiState
 import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.components.rememberHeroGlassPalette
 import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.theme.AppCorners
 import com.example.ui.theme.IncomeGreen
 import com.example.ui.theme.MonoAmountFontFamily
 import com.example.ui.theme.PendingAmber
@@ -179,6 +187,122 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun SettingsSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = 4.dp, top = 4.dp)
+    )
+}
+
+@Composable
+private fun SettingsNavRow(
+    icon: ImageVector,
+    iconBg: Color,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    badgeText: String,
+    badgeBg: Color,
+    badgeFg: Color,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            color = iconBg,
+            shape = AppCorners.ControlShape,
+            modifier = Modifier.size(44.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Surface(
+            color = badgeBg,
+            shape = AppCorners.BadgeShape
+        ) {
+            Text(
+                text = badgeText,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = badgeFg,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+internal fun SubPageBackButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    testTag: String
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        shape = CircleShape,
+        modifier = Modifier.size(48.dp)
+    ) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(testTag)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
 private fun SettingsMainContent(
     settings: AutoRecordSettings,
     activeAiReady: Boolean,
@@ -194,7 +318,23 @@ private fun SettingsMainContent(
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
-    val previewPalette = rememberHeroGlassPalette(transparencyPercent = glassTransparencyPercent)
+    val darkTheme = isSystemInDarkTheme()
+    val heroPalette = rememberHeroGlassPalette(
+        transparencyPercent = glassTransparencyPercent,
+        darkTheme = darkTheme
+    )
+    val cardBorder = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+    val activeProvider = settings.activeAiProvider
+    val aiStatusShort = when {
+        !activeProvider.requiresApiKey -> "${activeProvider.shortName} · ${strings.apiKeyLocalReadyBadge}"
+        activeAiReady -> "${activeProvider.shortName} · ${strings.apiKeyConfiguredBadge}"
+        else -> "${activeProvider.shortName} · ${strings.apiKeyUnconfiguredBadge}"
+    }
+    val autoLogShort = when {
+        !notificationPermissionGranted -> strings.notifDisabledPill
+        !settings.enabled -> strings.autoRecordPausedPill
+        else -> strings.autoModeLabel(settings.mode)
+    }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -203,226 +343,228 @@ private fun SettingsMainContent(
                 .widthIn(max = 640.dp)
                 .testTag("settings_list"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Column {
-                    Text(strings.settingsTitle, style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        strings.settingsSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Text(
+                    text = strings.settingsTitle,
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+
+            // Emerald Liquid Glass Status Hero Card
+            item {
+                LiquidGlassSurface(
+                    palette = heroPalette,
+                    transparencyPercent = glassTransparencyPercent,
+                    shape = AppCorners.HeroShape,
+                    elevation = 8.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = strings.appBrandTitle,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = heroPalette.contentPrimary
+                                )
+                                Text(
+                                    text = strings.settingsSubtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = heroPalette.contentSecondary
+                                )
+                            }
+                            Surface(
+                                color = heroPalette.activePillColor,
+                                shape = AppCorners.ControlShape,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = heroPalette.contentPrimary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                color = heroPalette.activePillColor,
+                                shape = AppCorners.ControlShape,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(AppCorners.ControlShape)
+                                    .clickable(onClick = onOpenApiKey)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = strings.settingsHeroAiLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = heroPalette.contentSecondary
+                                    )
+                                    Text(
+                                        text = aiStatusShort,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = heroPalette.contentPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                color = heroPalette.activePillColor,
+                                shape = AppCorners.ControlShape,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(AppCorners.ControlShape)
+                                    .clickable {
+                                        if (!notificationPermissionGranted) {
+                                            NotificationPermissionHelper.openNotificationListenerSettings(context)
+                                        } else {
+                                            onSetAutoRecordEnabled(!settings.enabled)
+                                        }
+                                    }
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = strings.settingsHeroAutoLogLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = heroPalette.contentSecondary
+                                    )
+                                    Text(
+                                        text = autoLogShort,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = heroPalette.contentPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
-            // Sub-page Entry 0: Multi-Provider AI & Own API Keys
+            // Section 1: AI & Preferences (Grouped Card)
             item {
-                val activeProvider = settings.activeAiProvider
-                val statusLabel = when {
-                    !activeProvider.requiresApiKey -> "${activeProvider.shortName} · ${strings.apiKeyLocalReadyBadge}"
-                    activeAiReady -> "${activeProvider.shortName} · ${strings.apiKeyConfiguredBadge}"
-                    else -> "${activeProvider.shortName} · ${strings.apiKeyUnconfiguredBadge}"
-                }
+                SettingsSectionHeader(title = strings.settingsSectionPreferences)
+            }
+
+            item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = AppCorners.CardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .clickable(onClick = onOpenApiKey)
-                        .testTag("open_api_key_subpage_card")
+                    border = cardBorder,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            color = if (activeAiReady) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        SettingsNavRow(
+                            icon = Icons.Filled.Key,
+                            iconBg = if (activeAiReady) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
                                 PendingContainer
                             },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Filled.Key,
-                                    contentDescription = null,
-                                    tint = if (activeAiReady) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        PendingAmber
-                                    }
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(strings.apiKeySettingTitle, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = strings.apiKeySettingDesc,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Surface(
-                            color = if (activeAiReady) {
+                            iconTint = if (activeAiReady) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                PendingAmber
+                            },
+                            title = strings.apiKeySettingTitle,
+                            subtitle = strings.apiKeySettingDesc,
+                            badgeText = aiStatusShort,
+                            badgeBg = if (activeAiReady) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                             } else {
                                 PendingContainer
                             },
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                text = statusLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (activeAiReady) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    PendingAmber
-                                },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            badgeFg = if (activeAiReady) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                PendingAmber
+                            },
+                            onClick = onOpenApiKey,
+                            testTag = "open_api_key_subpage_card"
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+
+                        SettingsNavRow(
+                            icon = Icons.Filled.Language,
+                            iconBg = MaterialTheme.colorScheme.primaryContainer,
+                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            title = strings.languageSettingTitle,
+                            subtitle = strings.languageSettingDesc,
+                            badgeText = settings.language.nativeLabel,
+                            badgeBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                            badgeFg = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenLanguage,
+                            testTag = "open_language_subpage_card"
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+
+                        SettingsNavRow(
+                            icon = Icons.Filled.Apps,
+                            iconBg = MaterialTheme.colorScheme.secondaryContainer,
+                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            title = strings.monitoredAppsCardTitle,
+                            subtitle = strings.monitoredAppsCardSubtitle,
+                            badgeText = strings.monitoredAppsSummary(settings.selectedPackages.size),
+                            badgeBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                            badgeFg = MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClick = onOpenMonitoredApps,
+                            testTag = "open_monitored_apps_subpage_card"
                         )
                     }
                 }
             }
 
-            // Sub-page Entry 1: Language Selector (华、英、马来)
+            // Section 2: Appearance & Widgets
             item {
-                Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .clickable(onClick = onOpenLanguage)
-                        .testTag("open_language_subpage_card")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Filled.Language,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(strings.languageSettingTitle, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = strings.languageSettingDesc,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                text = settings.language.nativeLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                SettingsSectionHeader(title = strings.settingsSectionAppearance)
             }
 
-            // Sub-page Entry 2: Monitored E-Wallet & Bank Apps
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = AppCorners.CardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .clickable(onClick = onOpenMonitoredApps)
-                        .testTag("open_monitored_apps_subpage_card")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Filled.Apps,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(strings.monitoredAppsCardTitle, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = strings.monitoredAppsCardSubtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                text = strings.monitoredAppsSummary(settings.selectedPackages.size),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            // Appearance: Liquid Glass Transparency & Widget Mask
-            item {
-                Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -436,30 +578,46 @@ private fun SettingsMainContent(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(
-                                    Icons.Filled.Palette,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = AppCorners.ControlShape,
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Filled.Palette,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                                 Text(strings.appearanceTitle, style = MaterialTheme.typography.titleMedium)
                             }
-                            Text(
-                                text = "${glassTransparencyPercent}%",
-                                fontFamily = MonoAmountFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.testTag("glass_transparency_value")
-                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                shape = AppCorners.BadgeShape
+                            ) {
+                                Text(
+                                    text = "${glassTransparencyPercent}%",
+                                    fontFamily = MonoAmountFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                        .testTag("glass_transparency_value")
+                                )
+                            }
                         }
 
                         LiquidGlassSurface(
-                            palette = previewPalette,
+                            palette = heroPalette,
                             transparencyPercent = glassTransparencyPercent,
-                            shape = RoundedCornerShape(18.dp),
-                            elevation = 6.dp,
+                            shape = AppCorners.ControlShape,
+                            elevation = 4.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("glass_preview_card")
@@ -467,7 +625,7 @@ private fun SettingsMainContent(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    .padding(horizontal = 14.dp, vertical = 14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -479,19 +637,19 @@ private fun SettingsMainContent(
                                     Icon(
                                         Icons.Filled.AutoAwesome,
                                         contentDescription = null,
-                                        tint = previewPalette.contentPrimary,
-                                        modifier = Modifier.size(22.dp)
+                                        tint = heroPalette.contentPrimary,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                     Column {
                                         Text(
                                             text = strings.glassPreviewTitle,
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = previewPalette.contentPrimary
+                                            color = heroPalette.contentPrimary
                                         )
                                         Text(
                                             text = strings.glassPreviewSubtitle,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = previewPalette.contentSecondary
+                                            color = heroPalette.contentSecondary
                                         )
                                     }
                                 }
@@ -501,12 +659,12 @@ private fun SettingsMainContent(
                                     fontFamily = MonoAmountFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = previewPalette.contentPrimary
+                                    color = heroPalette.contentPrimary
                                 )
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(strings.glassTransparencyLabel, style = MaterialTheme.typography.titleSmall)
                             Slider(
                                 value = glassTransparencyPercent.toFloat(),
@@ -538,16 +696,45 @@ private fun SettingsMainContent(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(0, 35, 65).forEach { preset ->
+                                    FilterChip(
+                                        selected = glassTransparencyPercent == preset,
+                                        onClick = { onGlassTransparencyChange(preset) },
+                                        shape = AppCorners.ControlShape,
+                                        label = {
+                                            Text(
+                                                text = "$preset%",
+                                                fontFamily = MonoAmountFontFamily,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp)
+                            ) {
                                 Text(strings.hideWidgetAmountTitle, style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     text = strings.hideWidgetAmountDesc,
@@ -565,71 +752,102 @@ private fun SettingsMainContent(
                 }
             }
 
-            // Notification Permission & Master Toggle Card
+            // Section 3: Auto-Log Engine (Unified Card)
+            item {
+                SettingsSectionHeader(title = strings.settingsSectionAutoLog)
+            }
+
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = AppCorners.CardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Surface(
+                            color = if (notificationPermissionGranted) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            } else {
+                                PendingContainer.copy(alpha = 0.85f)
+                            },
+                            shape = AppCorners.ControlShape,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(
-                                imageVector = if (notificationPermissionGranted) {
-                                    Icons.Filled.CheckCircle
-                                } else {
-                                    Icons.Filled.Warning
-                                },
-                                contentDescription = null,
-                                tint = if (notificationPermissionGranted) IncomeGreen else PendingAmber
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (notificationPermissionGranted) {
-                                        strings.notifGrantedTitle
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (notificationPermissionGranted) {
+                                        Icons.Filled.CheckCircle
                                     } else {
-                                        strings.notifMissingTitle
+                                        Icons.Filled.Warning
                                     },
-                                    style = MaterialTheme.typography.titleMedium
+                                    contentDescription = null,
+                                    tint = if (notificationPermissionGranted) IncomeGreen else PendingAmber
                                 )
-                                Text(
-                                    text = if (notificationPermissionGranted) {
-                                        strings.notifGrantedDesc
-                                    } else {
-                                        strings.notifMissingDesc
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (notificationPermissionGranted) {
+                                            strings.notifGrantedTitle
+                                        } else {
+                                            strings.notifMissingTitle
+                                        },
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Text(
+                                        text = if (notificationPermissionGranted) {
+                                            strings.notifGrantedDesc
+                                        } else {
+                                            strings.notifMissingDesc
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
 
                         Button(
                             onClick = { NotificationPermissionHelper.openNotificationListenerSettings(context) },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = AppCorners.ControlShape,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .height(48.dp)
                                 .testTag("open_notification_access_button")
                         ) {
-                            Icon(Icons.Filled.NotificationsActive, contentDescription = null)
+                            Icon(
+                                imageVector = if (notificationPermissionGranted) {
+                                    Icons.Filled.NotificationsActive
+                                } else {
+                                    Icons.Filled.NotificationsOff
+                                },
+                                contentDescription = null
+                            )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(if (notificationPermissionGranted) strings.manageNotifAccess else strings.grantNotifAccess)
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp)
+                            ) {
                                 Text(strings.enableAutoRecordTitle, style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     text = strings.enableAutoRecordDesc,
@@ -643,51 +861,51 @@ private fun SettingsMainContent(
                                 modifier = Modifier.testTag("auto_record_switch")
                             )
                         }
-                    }
-                }
-            }
 
-            // Mode Selection
-            item {
-                Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(strings.autoModeTitle, style = MaterialTheme.typography.titleMedium)
+                        HorizontalDivider(
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+
+                        Text(strings.autoModeTitle, style = MaterialTheme.typography.titleSmall)
 
                         AutoRecordMode.entries.forEach { mode ->
                             val selected = settings.mode == mode
                             Surface(
                                 color = if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                                 } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                border = if (selected) {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+                                } else {
+                                    null
+                                },
+                                shape = AppCorners.ControlShape,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(AppCorners.ControlShape)
                                     .clickable { onSetAutoRecordMode(mode) }
                                     .testTag("mode_${mode.name}")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     RadioButton(
                                         selected = selected,
                                         onClick = { onSetAutoRecordMode(mode) }
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Column {
-                                        Text(strings.autoModeLabel(mode), style = MaterialTheme.typography.titleSmall)
                                         Text(
-                                            strings.autoModeDesc(mode),
+                                            text = strings.autoModeLabel(mode),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                        )
+                                        Text(
+                                            text = strings.autoModeDesc(mode),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -699,11 +917,18 @@ private fun SettingsMainContent(
                 }
             }
 
-            // Privacy & Local Storage Card
+            // Section 4: Privacy & Widget Guide
+            item {
+                SettingsSectionHeader(title = strings.settingsSectionPrivacy)
+            }
+
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = AppCorners.CardShape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
+                    ),
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -714,8 +939,13 @@ private fun SettingsMainContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(strings.privacyTitle, style = MaterialTheme.typography.titleMedium)
+                            Icon(
+                                Icons.Filled.Lock,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(strings.privacyTitle, style = MaterialTheme.typography.titleSmall)
                         }
                         Text(
                             text = strings.privacyBullets,
@@ -723,13 +953,21 @@ private fun SettingsMainContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        HorizontalDivider()
+                        HorizontalDivider(
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Filled.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                            Icon(
+                                Icons.Filled.PhoneAndroid,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Text(strings.widgetGuideTitle, style = MaterialTheme.typography.titleSmall)
                         }
                         Text(
@@ -754,6 +992,7 @@ private fun MonitoredAppsSubPage(
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
+    val cardBorder = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var customPkgInput by rememberSaveable { mutableStateOf("") }
 
@@ -798,7 +1037,7 @@ private fun MonitoredAppsSubPage(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("monitored_apps_subpage"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 108.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -809,17 +1048,14 @@ private fun MonitoredAppsSubPage(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        IconButton(
+                        SubPageBackButton(
                             onClick = onBack,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("apps_subpage_back")
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
-                        }
+                            contentDescription = strings.back,
+                            testTag = "apps_subpage_back"
+                        )
                         Column {
                             Text(strings.monitoredAppsSubpageTitle, style = MaterialTheme.typography.headlineSmall)
                             Text(
@@ -843,7 +1079,8 @@ private fun MonitoredAppsSubPage(
                 Text(
                     text = strings.monitoredAppsSubpageDesc,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
 
@@ -861,7 +1098,7 @@ private fun MonitoredAppsSubPage(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = AppCorners.ControlShape,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("monitored_apps_search")
@@ -870,8 +1107,9 @@ private fun MonitoredAppsSubPage(
 
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = AppCorners.CardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -884,7 +1122,7 @@ private fun MonitoredAppsSubPage(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(AppCorners.ControlShape)
                                     .clickable { onTogglePackage(app.packageName) }
                                     .padding(vertical = 6.dp, horizontal = 4.dp)
                                     .testTag("app_option_${app.packageName}"),
@@ -903,13 +1141,13 @@ private fun MonitoredAppsSubPage(
                                         if (installed) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.primaryContainer,
-                                                shape = RoundedCornerShape(6.dp)
+                                                shape = AppCorners.BadgeShape
                                             ) {
                                                 Text(
                                                     strings.installedOnDeviceBadge,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                 )
                                             }
                                         }
@@ -922,19 +1160,25 @@ private fun MonitoredAppsSubPage(
                                 }
                             }
                             if (idx < filteredPresets.lastIndex) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                                HorizontalDivider(
+                                    thickness = 0.75.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                )
                             }
                         }
 
                         if (customPackages.isNotEmpty()) {
-                            HorizontalDivider()
+                            HorizontalDivider(
+                                thickness = 0.75.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(strings.customPackagesHeader, style = MaterialTheme.typography.labelMedium)
                             customPackages.forEach { pkg ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(AppCorners.ControlShape)
                                         .clickable { onTogglePackage(pkg) }
                                         .padding(vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -953,8 +1197,9 @@ private fun MonitoredAppsSubPage(
 
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = AppCorners.CardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -969,7 +1214,7 @@ private fun MonitoredAppsSubPage(
                             onValueChange = { customPkgInput = it },
                             placeholder = { Text(strings.customPackagePlaceholder) },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = AppCorners.ControlShape,
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("custom_package_input")
@@ -981,7 +1226,7 @@ private fun MonitoredAppsSubPage(
                                     customPkgInput = ""
                                 }
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = AppCorners.ControlShape,
                             modifier = Modifier
                                 .height(48.dp)
                                 .testTag("add_custom_package_button")
@@ -1009,23 +1254,20 @@ private fun LanguageSubPage(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("language_subpage"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 108.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    IconButton(
+                    SubPageBackButton(
                         onClick = onBack,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("language_subpage_back")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
-                    }
+                        contentDescription = strings.back,
+                        testTag = "language_subpage_back"
+                    )
                     Column {
                         Text(strings.languageSubpageTitle, style = MaterialTheme.typography.headlineSmall)
                         Text(
@@ -1046,17 +1288,22 @@ private fun LanguageSubPage(
                 }
 
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = AppCorners.CardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                         } else {
                             MaterialTheme.colorScheme.surface
                         }
                     ),
+                    border = if (selected) {
+                        BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+                    } else {
+                        BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(AppCorners.CardShape)
                         .clickable { onSelectLanguage(lang) }
                         .testTag("lang_option_${lang.code}")
                 ) {
@@ -1071,6 +1318,27 @@ private fun LanguageSubPage(
                             selected = selected,
                             onClick = { onSelectLanguage(lang) }
                         )
+                        Surface(
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            shape = AppCorners.BadgeShape
+                        ) {
+                            Text(
+                                text = lang.code.uppercase(),
+                                fontFamily = MonoAmountFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = lang.nativeLabel,

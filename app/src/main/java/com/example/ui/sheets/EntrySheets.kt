@@ -64,11 +64,14 @@ import com.example.ui.SentenceParseState
 import com.example.ui.components.ReceiptImagePreview
 import com.example.ui.components.SourceTagChip
 import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.theme.AppCorners
 import com.example.ui.theme.PendingAmber
 import com.example.ui.theme.PendingContainer
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
 import java.time.LocalDate
+
+private val SheetTopShape = RoundedCornerShape(topStart = AppCorners.Hero, topEnd = AppCorners.Hero)
 
 @Composable
 private fun glassSheetContainerColor(transparencyPercent: Int): Color {
@@ -91,22 +94,29 @@ fun ScanSourceChooserDialog(
     val strings = LocalAppStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = AppCorners.HeroShape,
         containerColor = glassSheetContainerColor(transparencyPercent),
         title = { Text(strings.scanReceiptBtn) },
         text = { Text(strings.scanChooserDesc) },
         confirmButton = {
-            Button(onClick = {
-                onDismiss()
-                onTakePhoto()
-            }) {
+            Button(
+                onClick = {
+                    onDismiss()
+                    onTakePhoto()
+                },
+                shape = AppCorners.ControlShape
+            ) {
                 Text(strings.scanChooserCamera)
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = {
-                onDismiss()
-                onPickGallery()
-            }) {
+            OutlinedButton(
+                onClick = {
+                    onDismiss()
+                    onPickGallery()
+                },
+                shape = AppCorners.ControlShape
+            ) {
                 Text(strings.scanChooserGallery)
             }
         }
@@ -148,6 +158,7 @@ fun ManualEntrySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = SheetTopShape,
         containerColor = glassSheetContainerColor(transparencyPercent)
     ) {
         Column(
@@ -177,6 +188,7 @@ fun ManualEntrySheet(
                                 TransactionType.TRANSFER -> "充值转账"
                             }
                         },
+                        shape = AppCorners.ControlShape,
                         label = { Text(strings.typeLabel(t)) }
                     )
                 }
@@ -193,6 +205,7 @@ fun ManualEntrySheet(
                 prefix = { Text("RM ") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
+                shape = AppCorners.ControlShape,
                 isError = errorMsg != null,
                 supportingText = errorMsg?.let { { Text(it) } },
                 modifier = Modifier
@@ -209,6 +222,7 @@ fun ManualEntrySheet(
                     FilterChip(
                         selected = category == cat,
                         onClick = { category = cat },
+                        shape = AppCorners.ControlShape,
                         label = { Text(strings.categoryLabel(cat)) },
                         modifier = Modifier.testTag("manual_category_$cat")
                     )
@@ -221,6 +235,7 @@ fun ManualEntrySheet(
                 label = { Text(strings.merchantOptionalLabel) },
                 placeholder = { Text(strings.merchantOptionalPlaceholder) },
                 singleLine = true,
+                shape = AppCorners.ControlShape,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("manual_merchant_input")
@@ -235,6 +250,7 @@ fun ManualEntrySheet(
                     FilterChip(
                         selected = paymentMethod == method,
                         onClick = { paymentMethod = method },
+                        shape = AppCorners.ControlShape,
                         label = { Text(strings.paymentMethodLabel(method)) }
                     )
                 }
@@ -245,6 +261,7 @@ fun ManualEntrySheet(
                 onValueChange = { dateText = it },
                 label = { Text(strings.dateLabel) },
                 singleLine = true,
+                shape = AppCorners.ControlShape,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -253,6 +270,7 @@ fun ManualEntrySheet(
                 onValueChange = { note = it },
                 label = { Text(strings.noteOptionalLabel) },
                 singleLine = true,
+                shape = AppCorners.ControlShape,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -269,9 +287,10 @@ fun ManualEntrySheet(
                     onSave(type, cents, merchant, category, paymentMethod, ts, note)
                     onDismiss()
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = AppCorners.ControlShape,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(48.dp)
                     .testTag("manual_save_button")
             ) {
                 Text(strings.saveBillBtn)
@@ -297,6 +316,7 @@ fun SentenceEntrySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = SheetTopShape,
         containerColor = glassSheetContainerColor(transparencyPercent)
     ) {
         Column(
@@ -320,6 +340,7 @@ fun SentenceEntrySheet(
                 label = { Text(strings.sentenceInputLabel) },
                 placeholder = { Text(strings.sentencePlaceholder) },
                 minLines = 2,
+                shape = AppCorners.ControlShape,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("sentence_input")
@@ -330,6 +351,7 @@ fun SentenceEntrySheet(
                 FilterChip(
                     selected = false,
                     onClick = { inputText = example },
+                    shape = AppCorners.ControlShape,
                     label = { Text("${strings.sentenceFillExamplePrefix}$example") }
                 )
             }
@@ -337,9 +359,10 @@ fun SentenceEntrySheet(
             Button(
                 onClick = { onParseSentence(inputText) },
                 enabled = inputText.isNotBlank() && sentenceState !is SentenceParseState.Parsing,
-                shape = RoundedCornerShape(14.dp),
+                shape = AppCorners.ControlShape,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(48.dp)
                     .testTag("sentence_parse_button")
             ) {
                 if (sentenceState is SentenceParseState.Parsing) {
@@ -352,6 +375,8 @@ fun SentenceEntrySheet(
             }
 
             when (sentenceState) {
+                SentenceParseState.Idle,
+                SentenceParseState.Parsing -> Unit
                 is SentenceParseState.Error -> {
                     Text(
                         text = sentenceState.message,
@@ -366,7 +391,7 @@ fun SentenceEntrySheet(
                     if (sentenceState.missingApiKey) {
                         Surface(
                             color = PendingContainer,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = AppCorners.ControlShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -406,7 +431,7 @@ fun SentenceEntrySheet(
                     editableItems.forEachIndexed { index, item ->
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = AppCorners.ControlShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -425,7 +450,7 @@ fun SentenceEntrySheet(
                                     )
                                     IconButton(
                                         onClick = { editableItems.removeAt(index) },
-                                        modifier = Modifier.size(28.dp)
+                                        modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(Icons.Filled.Delete, contentDescription = strings.sentenceRemoveItemDesc, modifier = Modifier.size(16.dp))
                                     }
@@ -452,9 +477,10 @@ fun SentenceEntrySheet(
                     Button(
                         onClick = { onConfirmItems(editableItems.toList()) },
                         enabled = editableItems.isNotEmpty(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = AppCorners.ControlShape,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(48.dp)
                             .testTag("sentence_confirm_save_button")
                     ) {
                         Icon(Icons.Filled.Check, contentDescription = null)
@@ -462,7 +488,6 @@ fun SentenceEntrySheet(
                         Text(strings.sentenceConfirmAllBtn(editableItems.size))
                     }
                 }
-                else -> Unit
             }
         }
     }
@@ -494,6 +519,7 @@ fun ReceiptScanSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = SheetTopShape,
         containerColor = glassSheetContainerColor(transparencyPercent)
     ) {
         Column(
@@ -507,6 +533,7 @@ fun ReceiptScanSheet(
             Text(strings.receiptSheetTitle, style = MaterialTheme.typography.headlineSmall)
 
             when (state) {
+                ReceiptScanState.Idle -> Unit
                 is ReceiptScanState.Recognizing -> {
                     ReceiptImagePreview(
                         uriString = state.imageUri,
@@ -555,7 +582,7 @@ fun ReceiptScanSheet(
                     if (state.missingApiKey) {
                         Surface(
                             color = PendingContainer,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = AppCorners.ControlShape,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("receipt_missing_api_key_banner")
@@ -574,7 +601,7 @@ fun ReceiptScanSheet(
                                         onDismiss()
                                         onOpenApiKeySettings()
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = AppCorners.ControlShape,
                                     modifier = Modifier.testTag("receipt_go_configure_api_key")
                                 ) {
                                     Text(strings.configureApiKeyNowBtn)
@@ -584,7 +611,7 @@ fun ReceiptScanSheet(
                     } else if (state.errorNotice != null) {
                         Surface(
                             color = PendingContainer,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = AppCorners.ControlShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
@@ -597,7 +624,7 @@ fun ReceiptScanSheet(
                     } else if (parsed.unclearFields.isNotEmpty()) {
                         Surface(
                             color = PendingContainer,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = AppCorners.ControlShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -620,6 +647,7 @@ fun ReceiptScanSheet(
                             FilterChip(
                                 selected = type == t,
                                 onClick = { type = t },
+                                shape = AppCorners.ControlShape,
                                 label = { Text(strings.typeLabel(t)) }
                             )
                         }
@@ -636,6 +664,7 @@ fun ReceiptScanSheet(
                         prefix = { Text("RM ") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
+                        shape = AppCorners.ControlShape,
                         isError = validationError != null || amountText.isBlank(),
                         supportingText = {
                             val msg = validationError ?: if (amountText.isBlank()) strings.receiptAmountUnclearHint else null
@@ -652,6 +681,7 @@ fun ReceiptScanSheet(
                         label = { Text(strings.receiptMerchantLabel) },
                         placeholder = { Text(strings.receiptMerchantPlaceholder) },
                         singleLine = true,
+                        shape = AppCorners.ControlShape,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("receipt_merchant_input")
@@ -666,6 +696,7 @@ fun ReceiptScanSheet(
                             FilterChip(
                                 selected = category == cat,
                                 onClick = { category = cat },
+                                shape = AppCorners.ControlShape,
                                 label = { Text(strings.categoryLabel(cat)) }
                             )
                         }
@@ -677,6 +708,7 @@ fun ReceiptScanSheet(
                         label = { Text(strings.receiptDateTimeLabel) },
                         placeholder = { Text("YYYY-MM-DD HH:mm") },
                         singleLine = true,
+                        shape = AppCorners.ControlShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -689,6 +721,7 @@ fun ReceiptScanSheet(
                             FilterChip(
                                 selected = paymentMethod == method,
                                 onClick = { paymentMethod = method },
+                                shape = AppCorners.ControlShape,
                                 label = { Text(strings.paymentMethodLabel(method)) }
                             )
                         }
@@ -699,6 +732,7 @@ fun ReceiptScanSheet(
                         onValueChange = { transactionRef = it },
                         label = { Text(strings.receiptRefLabel) },
                         singleLine = true,
+                        shape = AppCorners.ControlShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -707,6 +741,7 @@ fun ReceiptScanSheet(
                         onValueChange = { note = it },
                         label = { Text(strings.noteOptionalLabel) },
                         singleLine = true,
+                        shape = AppCorners.ControlShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -730,15 +765,15 @@ fun ReceiptScanSheet(
                                 note
                             )
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = AppCorners.ControlShape,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(48.dp)
                             .testTag("receipt_save_button")
                     ) {
                         Text(strings.receiptSaveBtn)
                     }
                 }
-                else -> Unit
             }
         }
     }
@@ -765,6 +800,7 @@ fun PendingReviewSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = SheetTopShape,
         containerColor = glassSheetContainerColor(transparencyPercent)
     ) {
         Column(
@@ -798,7 +834,7 @@ fun PendingReviewSheet(
 
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = AppCorners.CardShape,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -839,6 +875,7 @@ fun PendingReviewSheet(
                                     FilterChip(
                                         selected = type == t,
                                         onClick = { type = t },
+                                        shape = AppCorners.ControlShape,
                                         label = { Text(strings.typeLabel(t)) }
                                     )
                                 }
@@ -854,6 +891,7 @@ fun PendingReviewSheet(
                                 prefix = { Text("RM ") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
+                                shape = AppCorners.ControlShape,
                                 isError = error != null,
                                 supportingText = error?.let { { Text(it) } },
                                 modifier = Modifier.fillMaxWidth()
@@ -864,6 +902,7 @@ fun PendingReviewSheet(
                                 onValueChange = { merchant = it },
                                 label = { Text(strings.pendingMerchantLabel) },
                                 singleLine = true,
+                                shape = AppCorners.ControlShape,
                                 modifier = Modifier.fillMaxWidth()
                             )
 
@@ -872,6 +911,7 @@ fun PendingReviewSheet(
                                     FilterChip(
                                         selected = category == cat,
                                         onClick = { category = cat },
+                                        shape = AppCorners.ControlShape,
                                         label = { Text(strings.categoryLabel(cat)) }
                                     )
                                 }
@@ -883,7 +923,10 @@ fun PendingReviewSheet(
                             ) {
                                 OutlinedButton(
                                     onClick = { onDeletePending(tx.id) },
-                                    modifier = Modifier.weight(1f)
+                                    shape = AppCorners.ControlShape,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
                                 ) {
                                     Text(strings.pendingIgnoreDeleteBtn)
                                 }
@@ -896,7 +939,10 @@ fun PendingReviewSheet(
                                         }
                                         onConfirmPending(tx, cents, merchant, category, type, tx.paymentMethod)
                                     },
-                                    modifier = Modifier.weight(1.4f)
+                                    shape = AppCorners.ControlShape,
+                                    modifier = Modifier
+                                        .weight(1.4f)
+                                        .height(48.dp)
                                 ) {
                                     Text(strings.pendingConfirmBtn)
                                 }
@@ -938,6 +984,7 @@ fun TransactionEditSheet(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
+            shape = AppCorners.HeroShape,
             containerColor = glassSheetContainerColor(transparencyPercent),
             title = { Text(strings.deleteDialogTitle) },
             text = { Text(strings.deleteDialogBody(transaction.merchant)) },
@@ -963,6 +1010,7 @@ fun TransactionEditSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = SheetTopShape,
         containerColor = glassSheetContainerColor(transparencyPercent)
     ) {
         Column(
@@ -997,6 +1045,7 @@ fun TransactionEditSheet(
                     FilterChip(
                         selected = type == t,
                         onClick = { type = t },
+                        shape = AppCorners.ControlShape,
                         label = { Text(strings.typeLabel(t)) }
                     )
                 }
@@ -1009,6 +1058,7 @@ fun TransactionEditSheet(
                             TransactionStatus.POSTED
                         }
                     },
+                    shape = AppCorners.ControlShape,
                     label = { Text(strings.statusLabel(status)) }
                 )
             }
@@ -1023,6 +1073,7 @@ fun TransactionEditSheet(
                 prefix = { Text("RM ") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
+                shape = AppCorners.ControlShape,
                 isError = errorMsg != null,
                 supportingText = errorMsg?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth()
@@ -1033,6 +1084,7 @@ fun TransactionEditSheet(
                 onValueChange = { merchant = it },
                 label = { Text(strings.editMerchantLabel) },
                 singleLine = true,
+                shape = AppCorners.ControlShape,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -1045,6 +1097,7 @@ fun TransactionEditSheet(
                     FilterChip(
                         selected = category == cat,
                         onClick = { category = cat },
+                        shape = AppCorners.ControlShape,
                         label = { Text(strings.categoryLabel(cat)) }
                     )
                 }
@@ -1055,6 +1108,7 @@ fun TransactionEditSheet(
                 onValueChange = { paymentMethod = it },
                 label = { Text(strings.paymentMethodLabel) },
                 singleLine = true,
+                shape = AppCorners.ControlShape,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -1063,6 +1117,7 @@ fun TransactionEditSheet(
                 onValueChange = { dateTimeText = it },
                 label = { Text(strings.receiptDateTimeLabel) },
                 singleLine = true,
+                shape = AppCorners.ControlShape,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -1078,6 +1133,7 @@ fun TransactionEditSheet(
                 value = note,
                 onValueChange = { note = it },
                 label = { Text(strings.editNoteLabel) },
+                shape = AppCorners.ControlShape,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -1090,8 +1146,10 @@ fun TransactionEditSheet(
                 OutlinedButton(
                     onClick = { showDeleteConfirm = true },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f)
+                    shape = AppCorners.ControlShape,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
                 ) {
                     Icon(Icons.Filled.Delete, contentDescription = strings.delete)
                     Spacer(modifier = Modifier.width(6.dp))
@@ -1122,8 +1180,10 @@ fun TransactionEditSheet(
                         )
                         onDismiss()
                     },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1.5f)
+                    shape = AppCorners.ControlShape,
+                    modifier = Modifier
+                        .weight(1.5f)
+                        .height(48.dp)
                 ) {
                     Text(strings.editSaveBtn)
                 }

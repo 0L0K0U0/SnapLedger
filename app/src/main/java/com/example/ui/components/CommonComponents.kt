@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AttachFile
@@ -62,6 +62,7 @@ import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
 import com.example.ui.PendingReceiptSave
 import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.theme.AppCorners
 import com.example.ui.theme.ExpenseContainer
 import com.example.ui.theme.ExpenseRed
 import com.example.ui.theme.IncomeContainer
@@ -97,7 +98,7 @@ fun CategoryIconBadge(category: String, type: TransactionType) {
     Box(
         modifier = Modifier
             .size(44.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(AppCorners.ControlShape)
             .background(bg),
         contentAlignment = Alignment.Center
     ) {
@@ -142,7 +143,7 @@ fun SourceTagChip(source: RecordSource, hasReceipt: Boolean = false) {
     ) {
         Surface(
             color = bg,
-            shape = RoundedCornerShape(6.dp)
+            shape = AppCorners.BadgeShape
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -160,7 +161,7 @@ fun SourceTagChip(source: RecordSource, hasReceipt: Boolean = false) {
         if (hasReceipt && source != RecordSource.RECEIPT) {
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f),
-                shape = RoundedCornerShape(6.dp)
+                shape = AppCorners.BadgeShape
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -213,14 +214,15 @@ fun TransactionRowCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(AppCorners.CardShape)
             .clickable(onClick = onClick)
             .testTag("transaction_card_${transaction.id}"),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
-        shape = RoundedCornerShape(18.dp)
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = AppCorners.CardShape
     ) {
         Row(
             modifier = Modifier
@@ -247,7 +249,7 @@ fun TransactionRowCard(
                     if (transaction.status == TransactionStatus.PENDING) {
                         Surface(
                             color = PendingContainer,
-                            shape = RoundedCornerShape(6.dp)
+                            shape = AppCorners.BadgeShape
                         ) {
                             Text(
                                 text = strings.pendingBadge,
@@ -314,7 +316,7 @@ fun ReceiptImagePreview(
         contentScale = ContentScale.Fit,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(AppCorners.ControlShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
     )
 }
@@ -334,7 +336,7 @@ fun DuplicateMatchDialog(
         LiquidGlassSurface(
             palette = palette,
             transparencyPercent = transparencyPercent,
-            shape = RoundedCornerShape(26.dp),
+            shape = AppCorners.HeroShape,
             elevation = 14.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -374,7 +376,7 @@ fun DuplicateMatchDialog(
 
                 Surface(
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = AppCorners.ControlShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -410,16 +412,20 @@ fun DuplicateMatchDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = onAttachToExisting,
+                        shape = AppCorners.ControlShape,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(48.dp)
                             .testTag("attach_to_existing_button")
                     ) {
                         Text(strings.duplicateAttachBtn)
                     }
                     OutlinedButton(
                         onClick = onSaveAsSeparate,
+                        shape = AppCorners.ControlShape,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(48.dp)
                             .testTag("save_separate_button")
                     ) {
                         Text(strings.duplicateSeparateBtn)

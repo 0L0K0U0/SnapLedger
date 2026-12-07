@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -50,6 +50,7 @@ import com.example.domain.TransactionType
 import com.example.ui.components.TransactionRowCard
 import com.example.ui.i18n.AppStrings
 import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.theme.AppCorners
 import java.time.LocalDate
 
 private enum class BillFilter {
@@ -136,7 +137,7 @@ fun BillsScreen(
                 OutlinedButton(
                     onClick = { onExportCsv(filtered) },
                     enabled = filtered.isNotEmpty(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = AppCorners.ControlShape,
                     modifier = Modifier.testTag("export_csv_button")
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = strings.exportCsv, modifier = Modifier.size(18.dp))
@@ -150,6 +151,7 @@ fun BillsScreen(
                 InputChip(
                     selected = true,
                     onClick = onClearDateFilter,
+                    shape = AppCorners.ControlShape,
                     label = { Text("${strings.dateFilterPrefix}$selectedDateFilter") },
                     trailingIcon = {
                         Icon(Icons.Filled.Close, contentDescription = strings.clearDateFilterDesc, modifier = Modifier.size(16.dp))
@@ -173,7 +175,7 @@ fun BillsScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = AppCorners.ControlShape,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("bills_search_input")
@@ -188,6 +190,7 @@ fun BillsScreen(
                     FilterChip(
                         selected = selectedFilter == filter,
                         onClick = { selectedFilter = filter },
+                        shape = AppCorners.ControlShape,
                         label = { Text(filter.localizedLabel(strings)) }
                     )
                 }
@@ -204,7 +207,8 @@ fun BillsScreen(
                 ) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(20.dp)
+                        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                        shape = AppCorners.CardShape
                     ) {
                         Column(
                             modifier = Modifier.padding(24.dp),

@@ -49,14 +49,28 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
-    outline = DarkOutline
+    outline = DarkOutline,
+    outlineVariant = DarkOutlineVariant
 )
 
+object AppCorners {
+    val Badge = 8.dp
+    val Control = 14.dp
+    val Card = 20.dp
+    val Hero = 26.dp
+
+    val BadgeShape = RoundedCornerShape(Badge)
+    val ControlShape = RoundedCornerShape(Control)
+    val CardShape = RoundedCornerShape(Card)
+    val HeroShape = RoundedCornerShape(Hero)
+}
+
 val AppShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = AppCorners.BadgeShape,
+    small = AppCorners.ControlShape,
+    medium = AppCorners.CardShape,
+    large = AppCorners.HeroShape,
+    extraLarge = AppCorners.HeroShape
 )
 
 @Composable

@@ -415,6 +415,48 @@ data class AppStrings(
             DayOfWeek.SUNDAY -> "A"
         }
     }
+
+    val settingsSectionPreferences: String
+        get() = when (language) {
+            AppLanguage.ZH -> "AI 与偏好"
+            AppLanguage.EN -> "AI & Preferences"
+            AppLanguage.MS -> "AI & Keutamaan"
+        }
+
+    val settingsSectionAppearance: String
+        get() = when (language) {
+            AppLanguage.ZH -> "外观与小组件"
+            AppLanguage.EN -> "Appearance & Widgets"
+            AppLanguage.MS -> "Penampilan & Widget"
+        }
+
+    val settingsSectionAutoLog: String
+        get() = when (language) {
+            AppLanguage.ZH -> "自动记账引擎"
+            AppLanguage.EN -> "Auto-Log Engine"
+            AppLanguage.MS -> "Enjin Auto-Rekod"
+        }
+
+    val settingsSectionPrivacy: String
+        get() = when (language) {
+            AppLanguage.ZH -> "隐私与指南"
+            AppLanguage.EN -> "Privacy & Guide"
+            AppLanguage.MS -> "Privasi & Panduan"
+        }
+
+    val settingsHeroAiLabel: String
+        get() = when (language) {
+            AppLanguage.ZH -> "AI 引擎"
+            AppLanguage.EN -> "AI Engine"
+            AppLanguage.MS -> "Enjin AI"
+        }
+
+    val settingsHeroAutoLogLabel: String
+        get() = when (language) {
+            AppLanguage.ZH -> "自动记账"
+            AppLanguage.EN -> "Auto-Log"
+            AppLanguage.MS -> "Auto-Rekod"
+        }
 }
 
 private val zhStrings = AppStrings(

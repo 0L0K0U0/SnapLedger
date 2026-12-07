@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.example.AppTab
 import com.example.ui.i18n.AppStrings
 import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.theme.AppCorners
 
 /**
  * Shared floating navigation state across all tabs.
@@ -183,7 +183,7 @@ fun FloatingLiquidNavOverlay(
             LiquidGlassSurface(
                 palette = palette,
                 transparencyPercent = transparencyPercent,
-                shape = RoundedCornerShape(32.dp),
+                shape = CircleShape,
                 elevation = 10.dp,
                 modifier = Modifier
                     .widthIn(max = 372.dp)
@@ -212,7 +212,7 @@ fun FloatingLiquidNavOverlay(
                             modifier = Modifier
                                 .width(pillWidth)
                                 .height(48.dp)
-                                .clip(RoundedCornerShape(24.dp))
+                                .clip(CircleShape)
                                 .background(pillBg)
                                 .clickable { onSelectTab(tab) }
                                 .testTag("nav_${tab.routeId}"),
@@ -265,7 +265,7 @@ fun FloatingLiquidNavOverlay(
             LiquidGlassSurface(
                 palette = palette,
                 transparencyPercent = transparencyPercent,
-                shape = RoundedCornerShape(22.dp),
+                shape = AppCorners.CardShape,
                 elevation = 12.dp,
                 modifier = Modifier
                     .width(168.dp)
@@ -280,8 +280,8 @@ fun FloatingLiquidNavOverlay(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(46.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .height(48.dp)
+                                .clip(AppCorners.ControlShape)
                                 .background(if (selected) palette.activePillColor else Color.Transparent)
                                 .clickable {
                                     onSelectTab(tab)

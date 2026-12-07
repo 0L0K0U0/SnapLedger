@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -65,6 +65,7 @@ import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.components.TransactionRowCard
 import com.example.ui.components.rememberHeroGlassPalette
 import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.theme.AppCorners
 import com.example.ui.theme.MonoAmountFontFamily
 import com.example.ui.theme.PendingAmber
 import com.example.ui.theme.PendingContainer
@@ -153,9 +154,9 @@ fun HomeScreen(
 
                     Surface(
                         color = statusBg,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = CircleShape,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(CircleShape)
                             .clickable {
                                 if (!notificationPermissionGranted) {
                                     onOpenSettings()
@@ -195,7 +196,7 @@ fun HomeScreen(
                 LiquidGlassSurface(
                     palette = heroPalette,
                     transparencyPercent = glassTransparencyPercent,
-                    shape = RoundedCornerShape(26.dp),
+                    shape = AppCorners.HeroShape,
                     elevation = 10.dp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -273,7 +274,7 @@ fun HomeScreen(
                         ) {
                             Surface(
                                 color = heroPalette.activePillColor,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = AppCorners.ControlShape,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
@@ -296,7 +297,7 @@ fun HomeScreen(
 
                             Surface(
                                 color = heroPalette.activePillColor,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = AppCorners.ControlShape,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
@@ -338,7 +339,7 @@ fun HomeScreen(
                     ) {
                         Button(
                             onClick = onTakePhotoClick,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = AppCorners.ControlShape,
                             contentPadding = PaddingValues(vertical = 14.dp, horizontal = 14.dp),
                             modifier = Modifier
                                 .weight(1.35f)
@@ -355,7 +356,7 @@ fun HomeScreen(
 
                         FilledTonalButton(
                             onClick = onPickGalleryClick,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = AppCorners.ControlShape,
                             contentPadding = PaddingValues(vertical = 14.dp, horizontal = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -377,7 +378,7 @@ fun HomeScreen(
                     ) {
                         OutlinedButton(
                             onClick = onManualEntryClick,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = AppCorners.ControlShape,
                             contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -394,7 +395,7 @@ fun HomeScreen(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = AppCorners.ControlShape,
                             contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -413,10 +414,11 @@ fun HomeScreen(
                 item {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = PendingContainer),
-                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(0.75.dp, PendingAmber.copy(alpha = 0.25f)),
+                        shape = AppCorners.CardShape,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(AppCorners.CardShape)
                             .clickable(onClick = onOpenSettings)
                     ) {
                         Row(
@@ -462,10 +464,11 @@ fun HomeScreen(
                 item {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = PendingContainer),
-                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(0.75.dp, PendingAmber.copy(alpha = 0.25f)),
+                        shape = AppCorners.CardShape,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(AppCorners.CardShape)
                             .clickable(onClick = onOpenPendingQueue)
                             .testTag("pending_queue_card")
                     ) {
@@ -549,8 +552,9 @@ fun HomeScreen(
             if (recentAll.isEmpty()) {
                 item {
                     Card(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = AppCorners.CardShape,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -567,7 +571,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(156.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(AppCorners.ControlShape)
                             )
                             Text(
                                 text = strings.emptyTitle,
