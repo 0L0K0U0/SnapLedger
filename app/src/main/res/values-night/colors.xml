@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Unified Emerald Liquid Glass Widget Tokens (Dark) -->
+    <color name="widget_surface">#E6122923</color>
+    <color name="widget_border">#4D7AD9BD</color>
+    <color name="widget_pill_bg">#297AD9BD</color>
+    <color name="widget_text_primary">#FFE7F7F1</color>
+    <color name="widget_text_secondary">#FF9FC6BA</color>
+    <color name="widget_accent">#FF7AD9BD</color>
+    <color name="widget_pending_bg">#FF432A08</color>
+    <color name="widget_pending_fg">#FFF3B867</color>
+</resources>

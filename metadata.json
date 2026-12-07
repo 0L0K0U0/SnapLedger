@@ -1,0 +1,6 @@
+{
+  "name": "随手记",
+  "description": "面向马来西亚日常消费的本地 AI 记账应用，支持付款通知自动记账、拍照识收据、自然语言记账与查账。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

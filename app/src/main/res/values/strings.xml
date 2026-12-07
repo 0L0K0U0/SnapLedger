@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">随手记</string>
+    <string name="notification_listener_label">随手记 · 付款通知自动记账</string>
+    <string name="tab_home">首页</string>
+    <string name="tab_bills">账单</string>
+    <string name="tab_stats">统计查账</string>
+    <string name="tab_settings">设置</string>
+    <string name="action_scan_receipt">拍照记账</string>
+    <string name="action_manual_entry">手动记账</string>
+    <string name="action_sentence_entry">一句话记账</string>
+    <string name="widget_today_label">今日支出 (2×2)</string>
+    <string name="widget_today_desc">显示今日支出总额与笔数，支持隐藏金额，点击直达今日账单</string>
+    <string name="widget_quick_add_label">快速记账 (4×1)</string>
+    <string name="widget_quick_add_desc">一键打开拍收据、手动记或一句话记账</string>
+    <string name="widget_weekly_label">近七天支出 (4×2)</string>
+    <string name="widget_weekly_desc">七日柱状对比与合计，点击某天直达当天明细</string>
+    <string name="widget_pending_label">待确认账单 (4×2)</string>
+    <string name="widget_pending_desc">显示待确认笔数与最新一笔，点击进入核对</string>
+</resources>

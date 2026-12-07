@@ -1,0 +1,186 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.domain.AiProvider
+import com.example.domain.AppLanguage
+import com.example.domain.AutoRecordMode
+import com.example.domain.MalaysianPaymentApps
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "suishouji_settings")
+
+data class ActiveAiConfig(
+    val provider: AiProvider = AiProvider.GEMINI,
+    val model: String = provider.defaultModel,
+    val baseUrl: String = provider.defaultBaseUrl
+)
+
+interface ActiveAiConfigProvider {
+    suspend fun getActiveAiConfig(): ActiveAiConfig
+}
+
+class InMemoryAiConfigProvider(
+    var config: ActiveAiConfig = ActiveAiConfig()
+) : ActiveAiConfigProvider {
+    override suspend fun getActiveAiConfig(): ActiveAiConfig = config
+}
+
+data class AutoRecordSettings(
+    val enabled: Boolean = true,
+    val mode: AutoRecordMode = AutoRecordMode.DIRECT,
+    val selectedPackages: Set<String> = MalaysianPaymentApps.defaultPackageSet,
+    val onboardingDismissed: Boolean = false,
+    val glassTransparencyPercent: Int = 35,
+    val hideWidgetAmount: Boolean = false,
+    val language: AppLanguage = AppLanguage.ZH,
+    val activeAiProvider: AiProvider = AiProvider.GEMINI,
+    val providerModels: Map<AiProvider, String> = emptyMap(),
+    val providerBaseUrls: Map<AiProvider, String> = emptyMap()
+) {
+    fun modelFor(provider: AiProvider): String =
+        providerModels[provider]?.trim()?.takeIf { it.isNotEmpty() } ?: provider.defaultModel
+
+    fun baseUrlFor(provider: AiProvider): String =
+        providerBaseUrls[provider]?.trim()?.takeIf { it.isNotEmpty() } ?: provider.defaultBaseUrl
+
+    fun activeAiConfig(): ActiveAiConfig = ActiveAiConfig(
+        provider = activeAiProvider,
+        model = modelFor(activeAiProvider),
+        baseUrl = baseUrlFor(activeAiProvider)
+    )
+}
+
+class SettingsRepository(private val context: Context) : ActiveAiConfigProvider {
+
+    private object Keys {
+        val AUTO_ENABLED = booleanPreferencesKey("auto_record_enabled")
+        val AUTO_MODE = stringPreferencesKey("auto_record_mode")
+        val SELECTED_PACKAGES = stringSetPreferencesKey("selected_packages")
+        val ONBOARDING_DISMISSED = booleanPreferencesKey("onboarding_dismissed")
+        val GLASS_TRANSPARENCY = intPreferencesKey("glass_transparency_percent")
+        val HIDE_WIDGET_AMOUNT = booleanPreferencesKey("hide_widget_amount")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val ACTIVE_AI_PROVIDER = stringPreferencesKey("active_ai_provider")
+        fun modelKey(provider: AiProvider) = stringPreferencesKey("ai_model_${provider.id}")
+        fun baseUrlKey(provider: AiProvider) = stringPreferencesKey("ai_base_url_${provider.id}")
+    }
+
+    val settingsFlow: Flow<AutoRecordSettings> = context.settingsDataStore.data.map { prefs ->
+        val modeName = prefs[Keys.AUTO_MODE] ?: AutoRecordMode.DIRECT.name
+        val mode = AutoRecordMode.entries.firstOrNull { it.name == modeName } ?: AutoRecordMode.DIRECT
+        val transparency = (prefs[Keys.GLASS_TRANSPARENCY] ?: 35).coerceIn(0, 80)
+        val langCode = prefs[Keys.APP_LANGUAGE] ?: AppLanguage.ZH.code
+        val language = AppLanguage.entries.firstOrNull { it.code == langCode } ?: AppLanguage.ZH
+        val activeProvider = AiProvider.fromId(prefs[Keys.ACTIVE_AI_PROVIDER])
+        val models = AiProvider.entries.mapNotNull { p ->
+            prefs[Keys.modelKey(p)]?.trim()?.takeIf { it.isNotEmpty() }?.let { p to it }
+        }.toMap()
+        val baseUrls = AiProvider.entries.mapNotNull { p ->
+            prefs[Keys.baseUrlKey(p)]?.trim()?.takeIf { it.isNotEmpty() }?.let { p to it }
+        }.toMap()
+
+        AutoRecordSettings(
+            enabled = prefs[Keys.AUTO_ENABLED] ?: true,
+            mode = mode,
+            selectedPackages = prefs[Keys.SELECTED_PACKAGES] ?: MalaysianPaymentApps.defaultPackageSet,
+            onboardingDismissed = prefs[Keys.ONBOARDING_DISMISSED] ?: false,
+            glassTransparencyPercent = transparency,
+            hideWidgetAmount = prefs[Keys.HIDE_WIDGET_AMOUNT] ?: false,
+            language = language,
+            activeAiProvider = activeProvider,
+            providerModels = models,
+            providerBaseUrls = baseUrls
+        )
+    }
+
+    suspend fun getCurrentSettings(): AutoRecordSettings = settingsFlow.first()
+
+    override suspend fun getActiveAiConfig(): ActiveAiConfig = getCurrentSettings().activeAiConfig()
+
+    suspend fun setAutoRecordEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.AUTO_ENABLED] = enabled }
+    }
+
+    suspend fun setAutoRecordMode(mode: AutoRecordMode) {
+        context.settingsDataStore.edit { it[Keys.AUTO_MODE] = mode.name }
+    }
+
+    suspend fun setGlassTransparencyPercent(percent: Int) {
+        val clamped = percent.coerceIn(0, 80)
+        context.settingsDataStore.edit { it[Keys.GLASS_TRANSPARENCY] = clamped }
+    }
+
+    suspend fun setHideWidgetAmount(hide: Boolean) {
+        context.settingsDataStore.edit { it[Keys.HIDE_WIDGET_AMOUNT] = hide }
+    }
+
+    suspend fun setAppLanguage(language: AppLanguage) {
+        context.settingsDataStore.edit { it[Keys.APP_LANGUAGE] = language.code }
+    }
+
+    suspend fun setActiveAiProvider(provider: AiProvider) {
+        context.settingsDataStore.edit { it[Keys.ACTIVE_AI_PROVIDER] = provider.id }
+    }
+
+    suspend fun setProviderModel(provider: AiProvider, model: String) {
+        val trimmed = model.trim()
+        context.settingsDataStore.edit { prefs ->
+            if (trimmed.isEmpty()) {
+                prefs.remove(Keys.modelKey(provider))
+            } else {
+                prefs[Keys.modelKey(provider)] = trimmed
+            }
+        }
+    }
+
+    suspend fun setProviderBaseUrl(provider: AiProvider, baseUrl: String) {
+        val trimmed = baseUrl.trim()
+        context.settingsDataStore.edit { prefs ->
+            if (trimmed.isEmpty()) {
+                prefs.remove(Keys.baseUrlKey(provider))
+            } else {
+                prefs[Keys.baseUrlKey(provider)] = trimmed
+            }
+        }
+    }
+
+    suspend fun resetDefaultPackages() {
+        context.settingsDataStore.edit { it[Keys.SELECTED_PACKAGES] = MalaysianPaymentApps.defaultPackageSet }
+    }
+
+    suspend fun togglePackage(packageName: String) {
+        context.settingsDataStore.edit { prefs ->
+            val current = (prefs[Keys.SELECTED_PACKAGES] ?: MalaysianPaymentApps.defaultPackageSet).toMutableSet()
+            if (current.contains(packageName)) {
+                current.remove(packageName)
+            } else {
+                current.add(packageName)
+            }
+            prefs[Keys.SELECTED_PACKAGES] = current
+        }
+    }
+
+    suspend fun addCustomPackage(packageName: String) {
+        val trimmed = packageName.trim()
+        if (trimmed.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val current = (prefs[Keys.SELECTED_PACKAGES] ?: MalaysianPaymentApps.defaultPackageSet).toMutableSet()
+            current.add(trimmed)
+            prefs[Keys.SELECTED_PACKAGES] = current
+        }
+    }
+
+    suspend fun dismissOnboarding() {
+        context.settingsDataStore.edit { it[Keys.ONBOARDING_DISMISSED] = true }
+    }
+}

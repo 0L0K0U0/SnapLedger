@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Unified Emerald Liquid Glass Widget Tokens (Light) -->
+    <color name="widget_surface">#E6EEF8F4</color>
+    <color name="widget_border">#440F5C4D</color>
+    <color name="widget_pill_bg">#1A0F5C4D</color>
+    <color name="widget_text_primary">#FF0B362D</color>
+    <color name="widget_text_secondary">#FF466960</color>
+    <color name="widget_accent">#FF0F5C4D</color>
+    <color name="widget_pending_bg">#FFFFF0D8</color>
+    <color name="widget_pending_fg">#FFC06C00</color>
+</resources>
