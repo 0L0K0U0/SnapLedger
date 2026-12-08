@@ -115,7 +115,8 @@ data class AutoRecordSettings(
     val defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE,
     val activeAiProvider: AiProvider = AiProvider.GEMINI,
     val providerModels: Map<AiProvider, String> = emptyMap(),
-    val providerBaseUrls: Map<AiProvider, String> = emptyMap()
+    val providerBaseUrls: Map<AiProvider, String> = emptyMap(),
+    val hideMonthlyAmounts: Boolean = false
 ) {
     fun modelFor(provider: AiProvider): String =
         providerModels[provider]?.trim()?.takeIf { it.isNotEmpty() } ?: provider.defaultModel
@@ -138,6 +139,7 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
         val SELECTED_PACKAGES = stringSetPreferencesKey("selected_packages")
         val ONBOARDING_DISMISSED = booleanPreferencesKey("onboarding_dismissed")
         val HIDE_WIDGET_AMOUNT = booleanPreferencesKey("hide_widget_amount")
+        val HIDE_MONTHLY_AMOUNTS = booleanPreferencesKey("hide_monthly_amounts")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val REGION_CODE = stringPreferencesKey("region_code")
         val TIMEZONE_ID = stringPreferencesKey("timezone_id")
@@ -178,7 +180,8 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
             defaultCurrency = defaultCurrency,
             activeAiProvider = activeProvider,
             providerModels = models,
-            providerBaseUrls = baseUrls
+            providerBaseUrls = baseUrls,
+            hideMonthlyAmounts = prefs[Keys.HIDE_MONTHLY_AMOUNTS] ?: false
         )
     }
 
@@ -196,6 +199,12 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
 
     suspend fun setHideWidgetAmount(hide: Boolean) {
         context.settingsDataStore.edit { it[Keys.HIDE_WIDGET_AMOUNT] = hide }
+    }
+
+    suspend fun toggleMonthlyAmounts() {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.HIDE_MONTHLY_AMOUNTS] = !(prefs[Keys.HIDE_MONTHLY_AMOUNTS] ?: false)
+        }
     }
 
     suspend fun setAppLanguage(language: AppLanguage) {

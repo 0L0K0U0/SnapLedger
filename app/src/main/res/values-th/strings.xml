@@ -47,6 +47,8 @@
     <string name="next_month_desc">เดือนถัดไป</string>
     <string name="currency_timezone_badge">%1$s · %2$s</string>
     <string name="monthly_balance">ยอดคงเหลือเดือนนี้</string>
+    <string name="show_monthly_amounts">แสดงยอดเงินเดือนนี้</string>
+    <string name="hide_monthly_amounts">ซ่อนยอดเงินเดือนนี้</string>
     <string name="monthly_expense">รายจ่าย</string>
     <string name="monthly_income">รายรับ</string>
     <string name="monthly_transfer_summary">เติมเงิน / โอนเงินเดือนนี้ %1$s (ไม่นับรวมในรายจ่าย)</string>

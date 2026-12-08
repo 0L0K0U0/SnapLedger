@@ -33,6 +33,8 @@ import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PendingActions
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -87,6 +89,7 @@ fun HomeScreen(
     onSentenceEntryClick: () -> Unit,
     onOpenPendingQueue: () -> Unit,
     onTogglePauseAutoRecord: (Boolean) -> Unit,
+    onToggleMonthlyAmounts: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAllBills: () -> Unit,
     onTransactionClick: (TransactionEntity) -> Unit,
@@ -102,6 +105,10 @@ fun HomeScreen(
     val appRes = LocalAppRes.current
     val config = LocalDisplayConfig.current
     val financeColors = LocalFinanceColors.current
+    val amountsHidden = settings.hideMonthlyAmounts
+
+    fun monthlyAmount(amount: Long, currency: String): String =
+        if (amountsHidden) "••••" else MoneyFormatter.format(amount, currency, config.regionLocale)
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -267,16 +274,32 @@ fun HomeScreen(
                                 }
                             }
 
-                            val currencyList = summary.currencySummaries
-                            if (currencyList.size <= 1) {
-                                val primaryCur = currencyList.firstOrNull()?.currency ?: config.defaultCurrency
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = appRes.str(R.string.monthly_balance),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = financeColors.heroContentSecondary
                                 )
+                                IconButton(
+                                    onClick = onToggleMonthlyAmounts,
+                                    modifier = Modifier.size(48.dp).testTag("monthly_amounts_visibility_toggle")
+                                ) {
+                                    Icon(
+                                        imageVector = if (amountsHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                        contentDescription = appRes.str(
+                                            if (amountsHidden) R.string.show_monthly_amounts else R.string.hide_monthly_amounts
+                                        ),
+                                        tint = financeColors.heroContentSecondary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+
+                            val currencyList = summary.currencySummaries
+                            if (currencyList.size <= 1) {
+                                val primaryCur = currencyList.firstOrNull()?.currency ?: config.defaultCurrency
                                 Text(
-                                    text = MoneyFormatter.format(summary.balanceCents, primaryCur, config.regionLocale),
+                                    text = monthlyAmount(summary.balanceCents, primaryCur),
                                     fontFamily = MonoAmountFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.displaySmall.copy(
@@ -305,7 +328,7 @@ fun HomeScreen(
                                                 color = financeColors.heroContentSecondary
                                             )
                                             Text(
-                                                text = MoneyFormatter.format(summary.expenseCents, primaryCur, config.regionLocale),
+                                                text = monthlyAmount(summary.expenseCents, primaryCur),
                                                 fontFamily = MonoAmountFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 style = MaterialTheme.typography.titleMedium.copy(
@@ -332,7 +355,7 @@ fun HomeScreen(
                                                 color = financeColors.heroContentSecondary
                                             )
                                             Text(
-                                                text = MoneyFormatter.format(summary.incomeCents, primaryCur, config.regionLocale),
+                                                text = monthlyAmount(summary.incomeCents, primaryCur),
                                                 fontFamily = MonoAmountFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 style = MaterialTheme.typography.titleMedium.copy(
@@ -349,7 +372,7 @@ fun HomeScreen(
                                     Text(
                                         text = appRes.str(
                                             R.string.monthly_transfer_summary,
-                                            MoneyFormatter.format(summary.transferCents, primaryCur, config.regionLocale)
+                                            monthlyAmount(summary.transferCents, primaryCur)
                                         ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = financeColors.heroContentSecondary
@@ -357,12 +380,6 @@ fun HomeScreen(
                                 }
                             } else {
                                 // Multi-currency separate balances inside the Hero card
-                                Text(
-                                    text = appRes.str(R.string.monthly_balance),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = financeColors.heroContentSecondary
-                                )
-
                                 currencyList.forEachIndexed { idx, cs ->
                                     Surface(
                                         color = financeColors.heroSubCardBg,
@@ -388,7 +405,7 @@ fun HomeScreen(
                                                     color = financeColors.heroContentSecondary
                                                 )
                                                 Text(
-                                                    text = MoneyFormatter.format(cs.balanceCents, cs.currency, config.regionLocale),
+                                                    text = monthlyAmount(cs.balanceCents, cs.currency),
                                                     fontFamily = MonoAmountFontFamily,
                                                     fontWeight = FontWeight.Bold,
                                                     style = MaterialTheme.typography.titleLarge.copy(
@@ -411,7 +428,7 @@ fun HomeScreen(
                                             ) {
                                                 Text(
                                                     text = "${appRes.str(R.string.monthly_expense)}: ${
-                                                        MoneyFormatter.format(cs.expenseCents, cs.currency, config.regionLocale)
+                                                        monthlyAmount(cs.expenseCents, cs.currency)
                                                     }",
                                                     fontFamily = MonoAmountFontFamily,
                                                     style = MaterialTheme.typography.labelMedium.copy(
@@ -422,7 +439,7 @@ fun HomeScreen(
                                                 )
                                                 Text(
                                                     text = "${appRes.str(R.string.monthly_income)}: ${
-                                                        MoneyFormatter.format(cs.incomeCents, cs.currency, config.regionLocale)
+                                                        monthlyAmount(cs.incomeCents, cs.currency)
                                                     }",
                                                     fontFamily = MonoAmountFontFamily,
                                                     style = MaterialTheme.typography.labelMedium.copy(
@@ -437,7 +454,7 @@ fun HomeScreen(
                                                 Text(
                                                     text = appRes.str(
                                                         R.string.monthly_transfer_summary,
-                                                        MoneyFormatter.format(cs.transferCents, cs.currency, config.regionLocale)
+                                                        monthlyAmount(cs.transferCents, cs.currency)
                                                     ),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = financeColors.heroContentSecondary

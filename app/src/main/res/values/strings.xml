@@ -47,6 +47,8 @@
     <string name="next_month_desc">下个月</string>
     <string name="currency_timezone_badge">%1$s · %2$s</string>
     <string name="monthly_balance">本月结余</string>
+    <string name="show_monthly_amounts">显示本月金额</string>
+    <string name="hide_monthly_amounts">隐藏本月金额</string>
     <string name="monthly_expense">本月支出</string>
     <string name="monthly_income">本月收入</string>
     <string name="monthly_transfer_summary">本月钱包充值/账户转账 %1$s（已自动排除出支出统计）</string>

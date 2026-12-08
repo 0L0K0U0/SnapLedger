@@ -468,6 +468,7 @@ fun SuishoujiApp(
                                     showPendingSheet = true
                                 },
                                 onTogglePauseAutoRecord = viewModel::setAutoRecordEnabled,
+                                onToggleMonthlyAmounts = viewModel::toggleMonthlyAmounts,
                                 onOpenSettings = { navigateToTab(AppTab.SETTINGS) },
                                 onOpenAllBills = {
                                     selectedDateFilter = null

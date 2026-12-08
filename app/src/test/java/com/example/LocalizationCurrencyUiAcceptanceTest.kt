@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -261,6 +262,7 @@ class LocalizationCurrencyUiAcceptanceTest {
                                     onSentenceEntryClick = {},
                                     onOpenPendingQueue = {},
                                     onTogglePauseAutoRecord = {},
+                                    onToggleMonthlyAmounts = {},
                                     onOpenSettings = { currentTab = AppTab.SETTINGS },
                                     onOpenAllBills = { currentTab = AppTab.BILLS },
                                     onTransactionClick = {}
@@ -315,6 +317,7 @@ class LocalizationCurrencyUiAcceptanceTest {
         )
         var activeLang by mutableStateOf(AppLanguage.ZH_TW)
         var darkMode by mutableStateOf(false)
+        var hideMonthlyAmounts by mutableStateOf(false)
 
         val multiCurrencySummary = MonthlySummary(
             yearMonth = YearMonth.of(2026, 12),
@@ -353,7 +356,7 @@ class LocalizationCurrencyUiAcceptanceTest {
                         HomeScreen(
                             summary = multiCurrencySummary,
                             transactions = emptyList(),
-                            settings = AutoRecordSettings(language = activeLang),
+                            settings = AutoRecordSettings(language = activeLang, hideMonthlyAmounts = hideMonthlyAmounts),
                             notificationPermissionGranted = true,
                             onPreviousMonth = {},
                             onNextMonth = {},
@@ -363,6 +366,7 @@ class LocalizationCurrencyUiAcceptanceTest {
                             onSentenceEntryClick = {},
                             onOpenPendingQueue = {},
                             onTogglePauseAutoRecord = {},
+                            onToggleMonthlyAmounts = { hideMonthlyAmounts = !hideMonthlyAmounts },
                             onOpenSettings = {},
                             onOpenAllBills = {},
                             onTransactionClick = {}
@@ -386,6 +390,14 @@ class LocalizationCurrencyUiAcceptanceTest {
             assertTrue(pluralOne.contains("1"))
             assertTrue(pluralThree.contains("3"))
         }
+
+        val visibility = composeRule.onNodeWithTag("monthly_amounts_visibility_toggle")
+        visibility.performClick()
+        composeRule.onNodeWithTag("monthly_balance_text").assertTextEquals("••••")
+        visibility.performClick()
+        val locale = buildAccessor(activeLang).config.regionLocale
+        composeRule.onNodeWithTag("monthly_balance_text")
+            .assertTextEquals(MoneyFormatter.format(254950L, "MYR", locale))
     }
 
     @Test
@@ -473,6 +485,7 @@ class LocalizationCurrencyUiAcceptanceTest {
         repo.setTimezoneId("Asia/Bangkok")
         repo.setTimeFormat(TimeFormatMode.HOUR_12)
         repo.setDefaultCurrency("THB")
+        repo.toggleMonthlyAmounts()
 
         // Simulate reading from a fresh repository instance after app restart
         val reloaded = SettingsRepository(context).getCurrentSettings()
@@ -481,6 +494,7 @@ class LocalizationCurrencyUiAcceptanceTest {
         assertEquals("Asia/Bangkok", reloaded.timezoneId)
         assertEquals(TimeFormatMode.HOUR_12, reloaded.timeFormat)
         assertEquals("THB", reloaded.defaultCurrency)
+        assertTrue(reloaded.hideMonthlyAmounts)
 
         // Legacy "zh" maps cleanly to ZH_CN without crash
         assertEquals(AppLanguage.ZH_CN, AppLanguage.fromCode("zh"))
@@ -794,6 +808,7 @@ class LocalizationCurrencyUiAcceptanceTest {
                                     onSentenceEntryClick = {},
                                     onOpenPendingQueue = {},
                                     onTogglePauseAutoRecord = {},
+                                    onToggleMonthlyAmounts = {},
                                     onOpenSettings = {},
                                     onOpenAllBills = {},
                                     onTransactionClick = {}

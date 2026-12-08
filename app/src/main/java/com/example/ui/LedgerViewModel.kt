@@ -169,7 +169,7 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val settings: StateFlow<AutoRecordSettings> = settingsRepository.settingsFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AutoRecordSettings())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AutoRecordSettings(hideMonthlyAmounts = true))
 
     val displayConfig: StateFlow<LedgerDisplayConfig> = settings
         .map { DisplayConfigResolver.resolve(getApplication(), it) }
@@ -264,6 +264,12 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun nextMonth() {
         _selectedMonth.value = _selectedMonth.value.plusMonths(1)
+    }
+
+    fun toggleMonthlyAmounts() {
+        viewModelScope.launch {
+            settingsRepository.toggleMonthlyAmounts()
+        }
     }
 
     fun setHideWidgetAmount(hide: Boolean) {

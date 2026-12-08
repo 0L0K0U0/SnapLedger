@@ -2,6 +2,7 @@ package com.example.notification
 
 import android.Manifest
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,16 +18,21 @@ import com.example.data.AppDatabase
 import com.example.data.SettingsRepository
 import com.example.data.TransactionRepository
 import com.example.domain.LocalNotificationParser
-import com.example.domain.MalaysiaTime
+import com.example.domain.LedgerTime
 import com.example.domain.NotificationParseOutcome
 import com.example.domain.TransactionStatus
+import com.example.ui.i18n.DisplayConfigResolver
+import com.example.widget.WidgetUpdater
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
 private const val TAG = "PaymentNotifListener"
+private const val RECOVERY_WINDOW_MILLIS = 24L * 60 * 60 * 1_000
 
 object NotificationPermissionHelper {
     fun isNotificationListenerEnabled(context: Context): Boolean {
@@ -77,14 +83,44 @@ object NotificationPermissionHelper {
 class PaymentNotificationListenerService : NotificationListenerService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val notifications = Channel<StatusBarNotification>(Channel.UNLIMITED)
 
     private val settingsRepository by lazy { SettingsRepository(applicationContext) }
     private val transactionRepository by lazy {
         TransactionRepository(AppDatabase.getInstance(applicationContext).transactionDao())
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        serviceScope.launch {
+            for (notification in notifications) {
+                processNotification(notification)
+            }
+        }
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        val now = LedgerTime.nowMillis()
+        // Android only exposes notifications still active when the listener reconnects.
+        activeNotifications.orEmpty()
+            .filter { it.postTime in (now - RECOVERY_WINDOW_MILLIS)..now }
+            .sortedBy { it.postTime }
+            .forEach(::onNotificationPosted)
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        if (NotificationPermissionHelper.isNotificationListenerEnabled(this)) {
+            requestRebind(ComponentName(this, PaymentNotificationListenerService::class.java))
+        }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        if (sbn == null) return
+        if (sbn != null) notifications.trySend(sbn)
+    }
+
+    private suspend fun processNotification(sbn: StatusBarNotification) {
         val pkg = sbn.packageName ?: return
         if (pkg == applicationContext.packageName) return
 
@@ -97,65 +133,49 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-        val postTime = sbn.postTime.takeIf { it > 0L } ?: MalaysiaTime.nowMillis()
+        val postTime = sbn.postTime.takeIf { it > 0L } ?: LedgerTime.nowMillis()
         val notificationKey = "$pkg|${sbn.key}|${sbn.id}"
 
-        serviceScope.launch {
-            try {
-                val settings = settingsRepository.getCurrentSettings()
-                if (!settings.enabled) {
-                    return@launch
-                }
-                if (pkg !in settings.selectedPackages) {
-                    return@launch
-                }
+        try {
+            val settings = settingsRepository.getCurrentSettings()
+            if (!settings.enabled || pkg !in settings.selectedPackages) return
 
-                val appLabel = resolveAppLabel(pkg)
-                // Strictly local on-device parsing; raw notification text never leaves the device
-                when (
-                    val outcome = LocalNotificationParser.parse(
-                        packageName = pkg,
-                        title = title,
-                        text = text,
-                        bigText = bigText,
-                        postTimeMillis = postTime,
-                        appLabel = appLabel
-                    )
-                ) {
-                    is NotificationParseOutcome.Ignored -> {
-                        Log.d(TAG, "Ignored notification from $pkg: ${outcome.reason}")
-                    }
-                    is NotificationParseOutcome.ParsedTransaction -> {
-                        val ingestOutcome = transactionRepository.ingestNotificationWithOutcome(
-                            parsed = outcome,
-                            notificationKey = notificationKey,
-                            mode = settings.mode
-                        )
-                        if (ingestOutcome != null) {
-                            if (ingestOutcome.status == TransactionStatus.PENDING) {
-                                val displayConfig = com.example.ui.i18n.DisplayConfigResolver.resolve(
-                                    applicationContext,
-                                    settings
-                                )
-                                PendingTransactionNotifier.notifyPendingTransaction(
-                                    context = applicationContext,
-                                    entity = ingestOutcome.entity,
-                                    config = displayConfig
-                                )
-                            } else {
-                                PendingTransactionNotifier.cancelForTransaction(
-                                    context = applicationContext,
-                                    transactionId = ingestOutcome.transactionId
-                                )
-                            }
-                        }
-                        com.example.widget.WidgetUpdater.refreshAllAsync(applicationContext)
-                        Log.d(TAG, "Ingested local notification transaction id=${ingestOutcome?.transactionId} status=${ingestOutcome?.status} from $pkg")
-                    }
+            // Strictly local on-device parsing; raw notification text never leaves the device.
+            val outcome = LocalNotificationParser.parse(
+                packageName = pkg,
+                title = title,
+                text = text,
+                bigText = bigText,
+                postTimeMillis = postTime,
+                appLabel = resolveAppLabel(pkg)
+            )
+            when (outcome) {
+                is NotificationParseOutcome.Ignored -> {
+                    Log.d(TAG, "Ignored notification from $pkg: ${outcome.reason}")
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to process notification from $pkg", e)
+                is NotificationParseOutcome.ParsedTransaction -> {
+                    val recorded = transactionRepository.ingestNotificationWithOutcome(
+                        parsed = outcome,
+                        notificationKey = notificationKey,
+                        mode = settings.mode
+                    ) ?: return
+                    if (recorded.status == TransactionStatus.PENDING) {
+                        PendingTransactionNotifier.notifyPendingTransaction(
+                            context = applicationContext,
+                            entity = recorded.entity,
+                            config = DisplayConfigResolver.resolve(applicationContext, settings)
+                        )
+                    } else {
+                        PendingTransactionNotifier.cancelForTransaction(applicationContext, recorded.transactionId)
+                    }
+                    WidgetUpdater.refreshAllAsync(applicationContext)
+                    Log.d(TAG, "Ingested local notification transaction id=${recorded.transactionId} status=${recorded.status} from $pkg")
+                }
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to process notification from $pkg", e)
         }
     }
 
@@ -169,7 +189,8 @@ class PaymentNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+        notifications.cancel()
         serviceScope.cancel()
+        super.onDestroy()
     }
 }

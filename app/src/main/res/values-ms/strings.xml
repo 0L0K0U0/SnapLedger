@@ -47,6 +47,8 @@
     <string name="next_month_desc">Bulan seterusnya</string>
     <string name="currency_timezone_badge">%1$s · %2$s</string>
     <string name="monthly_balance">Baki Bulanan</string>
+    <string name="show_monthly_amounts">Tunjukkan amaun bulanan</string>
+    <string name="hide_monthly_amounts">Sembunyikan amaun bulanan</string>
     <string name="monthly_expense">Perbelanjaan</string>
     <string name="monthly_income">Pendapatan</string>
     <string name="monthly_transfer_summary">Tambah Nilai / Pindahan bulan ini: %1$s (dikecualikan daripada perbelanjaan)</string>
