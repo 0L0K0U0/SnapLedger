@@ -115,7 +115,8 @@ fun SettingsScreen(
     onLoadStoredApiKey: suspend (AiProvider) -> String,
     onSaveProviderConfig: (AiProvider, String, String, String, String) -> Unit,
     onClearProviderKey: (AiProvider, String) -> Unit,
-    onTestProviderConnection: (AiProvider, String, String, String) -> Unit,
+    onTestProviderConnection: (AiProvider, String, String, String, Boolean) -> Unit,
+    onListModels: suspend (AiProvider, String, String) -> List<String>,
     onResetApiKeyTestState: () -> Unit,
     onShowMessage: (String) -> Unit,
     onGlassTransparencyChange: (Int) -> Unit,
@@ -178,6 +179,7 @@ fun SettingsScreen(
                 onSaveProviderConfig = onSaveProviderConfig,
                 onClearProviderKey = onClearProviderKey,
                 onTestConnection = onTestProviderConnection,
+                onListModels = onListModels,
                 onResetTestState = onResetApiKeyTestState,
                 onShowMessage = onShowMessage,
                 onBack = { onSubPageChange(SettingsSubPage.MAIN) }

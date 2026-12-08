@@ -89,7 +89,8 @@ sealed interface ApiKeyTestUiState {
     data class Success(
         val provider: AiProvider,
         val modelName: String,
-        val latencyMs: Long
+        val latencyMs: Long,
+        val receipt: Boolean
     ) : ApiKeyTestUiState
     data class Failure(
         val provider: AiProvider,
@@ -292,20 +293,29 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    suspend fun listProviderModels(provider: AiProvider, key: String, baseUrl: String): List<String> =
+        aiRepository.listModels(provider, key, baseUrl)
+
+    private var connectionTestJob: Job? = null
+
     fun testProviderConnection(
         provider: AiProvider,
         candidateKey: String,
         model: String,
-        baseUrl: String
+        baseUrl: String,
+        testReceipt: Boolean
     ) {
-        viewModelScope.launch {
+        connectionTestJob?.cancel()
+        connectionTestJob = viewModelScope.launch {
             _apiKeyTestState.value = ApiKeyTestUiState.Testing
-            when (val outcome = aiRepository.testConnection(provider, candidateKey, model, baseUrl)) {
+            val probe = if (testReceipt) withContext(Dispatchers.Default) { ImageStorageHelper.receiptProbeJpeg() } else null
+            when (val outcome = aiRepository.testConnection(provider, candidateKey, model, baseUrl, probe)) {
                 is ConnectionTestOutcome.Success -> {
                     _apiKeyTestState.value = ApiKeyTestUiState.Success(
                         provider = outcome.provider,
                         modelName = outcome.modelName,
-                        latencyMs = outcome.latencyMs
+                        latencyMs = outcome.latencyMs,
+                        receipt = testReceipt
                     )
                 }
                 is ConnectionTestOutcome.Failure -> {
@@ -320,6 +330,7 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun resetApiKeyTestState() {
+        connectionTestJob?.cancel()
         _apiKeyTestState.value = ApiKeyTestUiState.Idle
     }
 

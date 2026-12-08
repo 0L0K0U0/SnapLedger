@@ -24,21 +24,26 @@
 
 | 服务商 | 默认推荐模型 | 拍照识图 | 默认接口地址 | 密钥要求 |
 | :--- | :--- | :---: | :--- | :--- |
-| **Gemini** | `gemini-2.5-flash` | 支持 | `https://generativelanguage.googleapis.com` | `AIza...`（免费层可用） |
-| **OpenAI (GPT)** | `gpt-4o-mini` | 支持 | `https://api.openai.com` | `sk-...` |
-| **Anthropic (Claude)** | `claude-sonnet-4-20250514` | 支持 | `https://api.anthropic.com` | `sk-ant-...` |
-| **DeepSeek** | `deepseek-chat` | 仅文本（可选 `deepseek-flash` 或切换视觉引擎） | `https://api.deepseek.com` | `sk-...` |
+| **Gemini** | `gemini-3.8-flash` | 支持 | `https://generativelanguage.googleapis.com` | Google AI Studio API Key |
+| **OpenAI (GPT)** | `gpt-6-luna` | 支持 | `https://api.openai.com` | `sk-...` |
+| **Anthropic (Claude)** | `claude-sonnet-5-5` | 支持 | `https://api.anthropic.com` | `sk-ant-...` |
+| **DeepSeek** | `deepseek-flash` | 支持（`deepseek-v4-pro` 仅文本） | `https://api.deepseek.com` | `sk-...` |
 | **Ollama (本地/局域网)** | `qwen2.5vl` | 支持（需多模态模型） | `http://10.0.2.2:11434` / 局域网 IP | **无需 API Key** |
+
+官方地址分别使用 Gemini Interactions、OpenAI Responses、Claude Messages、DeepSeek Chat Completions 和 Ollama Chat。Gemini 和 OpenAI 的官方请求均设置 `store: false`。OpenAI 兼容网关默认使用 Chat Completions，也可以填写完整的 `/responses` 地址。Gemini 兼容网关可填写 Base URL 使用 generateContent，或填写完整的 `/interactions` 地址。
+
+升级时，应用会一次性替换官方默认地址下匹配的旧预设。自定义中转地址和自定义模型 ID 会保留。新配置的 Gemini 主模型在超时或暂时性服务错误时会尝试 `gemini-3.5-flash-lite`。
 
 ### 如何在应用内配置 API Key 或 Ollama
 
 1. 打开 **随手记 / SnapLedger** → 底部 **设置 → AI 模型与 API Key（自带配额）**。
 2. 在顶部选择你想使用的服务商（Gemini / GPT / Claude / DeepSeek / Ollama），页面下方附有对应服务商的 **4 步引导教程卡片**与官网直达按钮。
-3. **真机连接电脑端 Ollama**：
+3. 输入地址和密钥后，点击 **读取服务端模型**，或手动填写模型 ID。**测试连接**验证文本回复，**测试收据识别**发送应用生成的示例收据，核对模型返回的 JSON 金额。测试使用所选模型的配额。
+4. **真机连接电脑端 Ollama**：
    - 在电脑安装 Ollama 并拉取视觉模型：`ollama pull qwen2.5vl`（或纯文本 `ollama pull qwen2.5:7b`）。
    - 设置环境变量 `OLLAMA_HOST=0.0.0.0:11434` 后重启 Ollama，确保电脑防火墙放行 `11434` 端口。
    - 在应用内 Base URL 填入 `http://<电脑局域网IP>:11434`，留空 API Key，点击 **「测试连接」** → **「保存并设为当前」**。
-4. 所有 API Key 均通过系统 `AndroidKeyStore`（AES-256-GCM）按服务商独立加密保存在本机私有存储中。
+5. 所有 API Key 均通过系统 `AndroidKeyStore`（AES-256-GCM）按服务商独立加密保存在本机私有存储中。
 
 ---
 

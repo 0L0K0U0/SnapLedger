@@ -474,6 +474,7 @@ fun SuishoujiApp(
                                 onSaveProviderConfig = viewModel::saveProviderConfig,
                                 onClearProviderKey = viewModel::clearProviderKey,
                                 onTestProviderConnection = viewModel::testProviderConnection,
+                                onListModels = viewModel::listProviderModels,
                                 onResetApiKeyTestState = viewModel::resetApiKeyTestState,
                                 onShowMessage = viewModel::showMessage,
                                 onGlassTransparencyChange = viewModel::updateGlassTransparency,

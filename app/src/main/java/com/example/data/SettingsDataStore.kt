@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -17,7 +18,43 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "suishouji_settings")
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "suishouji_settings",
+    produceMigrations = { listOf(ModelPresetMigration) }
+)
+
+internal object ModelPresetMigration : DataMigration<Preferences> {
+    private val migrated = booleanPreferencesKey("model_presets_2026_12")
+    private val replacements = mapOf(
+        AiProvider.GEMINI to mapOf("gemini-2.5-flash" to "gemini-3.5-flash-lite", "gemini-2.5-pro" to "gemini-3.8-flash"),
+        AiProvider.OPENAI to listOf("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini").associateWith { AiProvider.OPENAI.defaultModel },
+        AiProvider.CLAUDE to mapOf(
+            "claude-sonnet-4-20250514" to AiProvider.CLAUDE.defaultModel,
+            "claude-3-7-sonnet-latest" to AiProvider.CLAUDE.defaultModel,
+            "claude-3-5-haiku-latest" to "claude-haiku-5-5"
+        ),
+        AiProvider.DEEPSEEK to mapOf("deepseek-chat" to AiProvider.DEEPSEEK.defaultModel, "deepseek-reasoner" to AiProvider.DEEPSEEK.defaultModel)
+    )
+
+    override suspend fun shouldMigrate(currentData: Preferences) = currentData[migrated] != true
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val prefs = currentData.toMutablePreferences()
+        for ((provider, retired) in replacements) {
+            val base = prefs[stringPreferencesKey("ai_base_url_${provider.id}")]?.trim()?.trimEnd('/').orEmpty()
+            val officialUrls = setOf("", provider.defaultBaseUrl, "${provider.defaultBaseUrl}/v1")
+            val officialBeta = provider == AiProvider.GEMINI && base == "${provider.defaultBaseUrl}/v1beta"
+            if (base !in officialUrls && !officialBeta) continue
+            val key = stringPreferencesKey("ai_model_${provider.id}")
+            val old = prefs[key]?.trim() ?: continue
+            retired[old]?.let { prefs[key] = it }
+        }
+        prefs[migrated] = true
+        return prefs
+    }
+
+    override suspend fun cleanUp() = Unit
+}
 
 data class ActiveAiConfig(
     val provider: AiProvider = AiProvider.GEMINI,

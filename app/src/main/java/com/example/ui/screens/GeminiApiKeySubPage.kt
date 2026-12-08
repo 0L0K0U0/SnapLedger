@@ -62,6 +62,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -112,8 +113,10 @@ fun GeminiApiKeySubPage(
         provider: AiProvider,
         candidateKey: String,
         model: String,
-        baseUrl: String
+        baseUrl: String,
+        testReceipt: Boolean
     ) -> Unit,
+    onListModels: suspend (AiProvider, String, String) -> List<String>,
     onResetTestState: () -> Unit,
     onShowMessage: (String) -> Unit,
     onBack: () -> Unit
@@ -124,9 +127,9 @@ fun GeminiApiKeySubPage(
     val cardBorder = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
 
     var editingProvider by rememberSaveable { mutableStateOf(settings.activeAiProvider) }
-    var keyInput by rememberSaveable { mutableStateOf("") }
-    var modelInput by rememberSaveable { mutableStateOf(settings.modelFor(editingProvider)) }
-    var baseUrlInput by rememberSaveable { mutableStateOf(settings.baseUrlFor(editingProvider)) }
+    var keyInput by remember(editingProvider) { mutableStateOf("") }
+    var modelInput by rememberSaveable(editingProvider) { mutableStateOf(settings.modelFor(editingProvider)) }
+    var baseUrlInput by rememberSaveable(editingProvider) { mutableStateOf(settings.baseUrlFor(editingProvider)) }
     var showCustomEndpoint by rememberSaveable {
         mutableStateOf(
             editingProvider == AiProvider.OLLAMA ||
@@ -140,12 +143,12 @@ fun GeminiApiKeySubPage(
 
     LaunchedEffect(editingProvider) {
         keyVisible = false
-        keyInput = onLoadStoredApiKey(editingProvider)
         modelInput = settings.modelFor(editingProvider)
         val savedUrl = settings.baseUrlFor(editingProvider)
         baseUrlInput = savedUrl
         showCustomEndpoint = editingProvider == AiProvider.OLLAMA || savedUrl != editingProvider.defaultBaseUrl
         onResetTestState()
+        keyInput = onLoadStoredApiKey(editingProvider)
     }
 
     val trimmedKey = keyInput.trim()
@@ -450,7 +453,7 @@ fun GeminiApiKeySubPage(
                         )
 
                         Text(
-                            text = strings.aiModelSuggestedLabel,
+                            text = strings.modelSetup.aiModelSuggestedLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -476,6 +479,22 @@ fun GeminiApiKeySubPage(
                                     }
                                 )
                             }
+                        }
+
+                        var showModels by remember(editingProvider, trimmedBaseUrl, trimmedKey) { mutableStateOf(false) }
+                        TextButton(onClick = { showModels = true }, enabled = canTest) {
+                            Text(strings.modelSetup.fetchModels)
+                        }
+                        if (showModels) {
+                            ModelListDialog(
+                                load = { onListModels(editingProvider, trimmedKey, trimmedBaseUrl) },
+                                select = {
+                                    modelInput = it
+                                    onResetTestState()
+                                    showModels = false
+                                },
+                                dismiss = { showModels = false }
+                            )
                         }
 
                         // Endpoint Base URL (always open for Ollama; toggleable for cloud proxies/relays)
@@ -578,7 +597,8 @@ fun GeminiApiKeySubPage(
                                         editingProvider,
                                         trimmedKey,
                                         trimmedModel,
-                                        trimmedBaseUrl
+                                        trimmedBaseUrl,
+                                        false
                                     )
                                 },
                                 enabled = canTest,
@@ -620,6 +640,11 @@ fun GeminiApiKeySubPage(
                             }
                         }
 
+                        TextButton(
+                            onClick = { onTestConnection(editingProvider, trimmedKey, trimmedModel, trimmedBaseUrl, true) },
+                            enabled = canTest
+                        ) { Text(strings.modelSetup.testReceipt) }
+
                         when (testState) {
                             ApiKeyTestUiState.Idle,
                             ApiKeyTestUiState.Testing -> Unit
@@ -644,7 +669,7 @@ fun GeminiApiKeySubPage(
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Text(
-                                            text = strings.apiKeyTestSuccess(
+                                            text = if (testState.receipt) strings.modelSetup.receiptTestSuccess else strings.apiKeyTestSuccess(
                                                 "${testState.provider.shortName} · ${testState.modelName}",
                                                 testState.latencyMs
                                             ),
@@ -660,6 +685,7 @@ fun GeminiApiKeySubPage(
                                     GeminiErrorCategory.INVALID_KEY -> strings.apiKeyTestInvalid
                                     GeminiErrorCategory.QUOTA_EXCEEDED -> strings.apiKeyTestQuota
                                     GeminiErrorCategory.INVALID_ENDPOINT -> strings.apiKeyTestInvalidEndpoint
+                                    GeminiErrorCategory.INVALID_RESPONSE -> strings.modelSetup.probeMismatch
                                     GeminiErrorCategory.MODEL_NOT_FOUND -> strings.apiKeyTestModelNotFound
                                     GeminiErrorCategory.NETWORK -> strings.apiKeyTestNetworkFor(testState.provider)
                                     GeminiErrorCategory.SERVER -> strings.apiKeyTestServer(testState.httpStatus)

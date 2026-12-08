@@ -26,6 +26,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -39,9 +40,9 @@ import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 private const val TAG = "AiRepository"
-const val PRIMARY_GEMINI_MODEL = "gemini-2.5-flash"
-const val FALLBACK_GEMINI_MODEL = "gemini-2.5-flash-lite"
-private const val ANTHROPIC_VERSION = "2023-06-01"
+val PRIMARY_GEMINI_MODEL = AiProvider.GEMINI.defaultModel
+const val FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite"
+private const val ANTHROPIC_VERSION = "2026-10-21"
 private const val PRIMARY_TIMEOUT_MS = 30_000L
 private const val FALLBACK_TIMEOUT_MS = 45_000L
 
@@ -58,6 +59,7 @@ enum class GeminiErrorCategory {
     INVALID_KEY,
     QUOTA_EXCEEDED,
     INVALID_ENDPOINT,
+    INVALID_RESPONSE,
     MODEL_NOT_FOUND,
     NETWORK,
     SERVER
@@ -105,6 +107,9 @@ data class GeminiHttpResponse(
 )
 
 interface ProviderHttpTransport {
+    suspend fun getJson(url: String, headers: Map<String, String>): GeminiHttpResponse
+
+
     suspend fun postJson(
         url: String,
         headers: Map<String, String>,
@@ -122,23 +127,24 @@ class OkHttpProviderTransport(
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
+    override suspend fun getJson(url: String, headers: Map<String, String>): GeminiHttpResponse =
+        execute(Request.Builder().url(url), headers)
+
     override suspend fun postJson(
         url: String,
         headers: Map<String, String>,
         requestJson: String
-    ): GeminiHttpResponse = withContext(Dispatchers.IO) {
-        val builder = Request.Builder()
-            .url(url)
-            .addHeader("Content-Type", "application/json")
-        for ((k, v) in headers) {
-            builder.addHeader(k, v)
+    ): GeminiHttpResponse = execute(
+        Request.Builder().url(url).post(requestJson.toRequestBody(jsonMediaType)), headers
+    )
+
+    private suspend fun execute(builder: Request.Builder, headers: Map<String, String>): GeminiHttpResponse =
+        withContext(Dispatchers.IO) {
+            for ((name, value) in headers) builder.addHeader(name, value)
+            client.newCall(builder.build()).execute().use { response ->
+                GeminiHttpResponse(response.code, response.body?.string().orEmpty())
+            }
         }
-        val request = builder.post(requestJson.toRequestBody(jsonMediaType)).build()
-        client.newCall(request).execute().use { response ->
-            val bodyStr = response.body?.string().orEmpty()
-            GeminiHttpResponse(statusCode = response.code, body = bodyStr)
-        }
-    }
 }
 
 class AiRepository(
@@ -172,7 +178,7 @@ class AiRepository(
         }
         val scheme = uri.scheme?.lowercase().orEmpty()
         val host = uri.host.orEmpty()
-        if (scheme !in setOf("http", "https") || host.isBlank()) {
+        if (scheme !in setOf("http", "https") || host.isBlank() || uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) {
             throw GeminiApiException(
                 category = GeminiErrorCategory.INVALID_ENDPOINT,
                 message = "Endpoint must be a valid http:// or https:// URL"
@@ -181,12 +187,22 @@ class AiRepository(
 
         return when (provider) {
             AiProvider.GEMINI -> {
-                if (base.contains("/v1beta")) "$base/models/$model:generateContent"
-                else "$base/v1beta/models/$model:generateContent"
+                val root = when {
+                    base.endsWith(":generateContent") && "/models/" in base -> base.substringBeforeLast("/models/")
+                    base.endsWith("/v1beta") || base.endsWith("/v1") -> base
+                    else -> "$base/v1beta"
+                }
+                when {
+                    base.endsWith("/interactions") -> base
+                    base.endsWith(":generateContent") -> "$root/models/${model.removePrefix("models/")}:generateContent"
+                    uri.host.equals("generativelanguage.googleapis.com", true) && !base.endsWith("/v1") -> "$root/interactions"
+                    else -> "$root/models/${model.removePrefix("models/")}:generateContent"
+                }
             }
             AiProvider.OPENAI -> {
                 when {
-                    base.endsWith("/chat/completions") -> base
+                    base.endsWith("/responses") || base.endsWith("/chat/completions") -> base
+                    uri.host.equals("api.openai.com", true) -> "${base.removeSuffix("/v1")}/v1/responses"
                     base.endsWith("/v1") -> "$base/chat/completions"
                     else -> "$base/v1/chat/completions"
                 }
@@ -215,7 +231,7 @@ class AiRepository(
         }
     }
 
-    private fun buildHeaders(provider: AiProvider, apiKey: String?): Map<String, String> {
+    private fun buildHeaders(provider: AiProvider, apiKey: String?, url: String): Map<String, String> {
         val key = apiKey?.trim().orEmpty()
         return when (provider) {
             AiProvider.GEMINI -> mapOf("x-goog-api-key" to key)
@@ -223,7 +239,7 @@ class AiRepository(
             AiProvider.DEEPSEEK -> mapOf("Authorization" to "Bearer $key")
             AiProvider.CLAUDE -> mapOf(
                 "x-api-key" to key,
-                "anthropic-version" to ANTHROPIC_VERSION
+                "anthropic-version" to if (URI(url).host.equals("api.anthropic.com", true)) ANTHROPIC_VERSION else "2023-06-01"
             )
             AiProvider.OLLAMA -> {
                 if (key.isNotEmpty()) mapOf("Authorization" to "Bearer $key") else emptyMap()
@@ -231,61 +247,89 @@ class AiRepository(
         }
     }
 
-    private fun buildReceiptSchema(): Map<String, Any?> = mapOf(
-        "type" to "OBJECT",
-        "properties" to mapOf(
-            "merchant" to mapOf("type" to "STRING"),
-            "amountPaid" to mapOf("type" to "NUMBER", "nullable" to true),
-            "currency" to mapOf("type" to "STRING"),
-            "dateTimeIso" to mapOf("type" to "STRING"),
-            "paymentMethod" to mapOf("type" to "STRING"),
-            "transactionRef" to mapOf("type" to "STRING"),
-            "suggestedCategory" to mapOf("type" to "STRING", "enum" to CategoryCatalog.allCategories),
-            "type" to mapOf("type" to "STRING", "enum" to listOf("EXPENSE", "INCOME", "TRANSFER")),
-            "unclearFields" to mapOf("type" to "ARRAY", "items" to mapOf("type" to "STRING"))
-        )
+    private fun objectSchema(vararg fields: Pair<String, Any?>): Map<String, Any?> = mapOf(
+        "type" to "object",
+        "properties" to mapOf(*fields),
+        "required" to fields.map { it.first },
+        "additionalProperties" to false
     )
 
-    private fun buildSentenceSchema(): Map<String, Any?> = mapOf(
-        "type" to "OBJECT",
-        "properties" to mapOf(
-            "items" to mapOf(
-                "type" to "ARRAY",
-                "items" to mapOf(
-                    "type" to "OBJECT",
-                    "properties" to mapOf(
-                        "amount" to mapOf("type" to "NUMBER"),
-                        "merchant" to mapOf("type" to "STRING"),
-                        "category" to mapOf("type" to "STRING", "enum" to CategoryCatalog.allCategories),
-                        "type" to mapOf("type" to "STRING", "enum" to listOf("EXPENSE", "INCOME", "TRANSFER")),
-                        "paymentMethod" to mapOf("type" to "STRING"),
-                        "dateOffsetDays" to mapOf("type" to "INTEGER"),
-                        "note" to mapOf("type" to "STRING")
-                    )
-                )
+    private fun buildReceiptSchema(): Map<String, Any?> = objectSchema(
+        "merchant" to mapOf("type" to "string"),
+        "amountPaid" to mapOf("type" to listOf("number", "null")),
+        "currency" to mapOf("type" to "string"),
+        "dateTimeIso" to mapOf("type" to "string"),
+        "paymentMethod" to mapOf("type" to "string"),
+        "transactionRef" to mapOf("type" to "string"),
+        "suggestedCategory" to mapOf("type" to "string", "enum" to CategoryCatalog.allCategories),
+        "type" to mapOf("type" to "string", "enum" to listOf("EXPENSE", "INCOME", "TRANSFER")),
+        "unclearFields" to mapOf("type" to "array", "items" to mapOf("type" to "string"))
+    )
+
+    private fun buildSentenceSchema(): Map<String, Any?> = objectSchema(
+        "items" to mapOf(
+            "type" to "array",
+            "items" to objectSchema(
+                "amount" to mapOf("type" to "number"),
+                "merchant" to mapOf("type" to "string"),
+                "category" to mapOf("type" to "string", "enum" to CategoryCatalog.allCategories),
+                "type" to mapOf("type" to "string", "enum" to listOf("EXPENSE", "INCOME", "TRANSFER")),
+                "paymentMethod" to mapOf("type" to "string"),
+                "dateOffsetDays" to mapOf("type" to "integer"),
+                "note" to mapOf("type" to "string")
             )
         )
     )
 
-    private fun buildQuerySchema(): Map<String, Any?> = mapOf(
-        "type" to "OBJECT",
-        "properties" to mapOf(
-            "startDate" to mapOf("type" to "STRING"),
-            "endDate" to mapOf("type" to "STRING"),
-            "keyword" to mapOf("type" to "STRING", "nullable" to true),
-            "category" to mapOf("type" to "STRING", "nullable" to true),
-            "paymentMethod" to mapOf("type" to "STRING", "nullable" to true),
-            "type" to mapOf("type" to "STRING", "enum" to listOf("EXPENSE", "INCOME", "TRANSFER")),
-            "summaryLabel" to mapOf("type" to "STRING")
-        )
+    private fun buildQuerySchema(): Map<String, Any?> = objectSchema(
+        "startDate" to mapOf("type" to "string"),
+        "endDate" to mapOf("type" to "string"),
+        "keyword" to mapOf("type" to listOf("string", "null")),
+        "category" to mapOf("type" to listOf("string", "null")),
+        "paymentMethod" to mapOf("type" to listOf("string", "null")),
+        "type" to mapOf("type" to "string", "enum" to listOf("EXPENSE", "INCOME", "TRANSFER")),
+        "summaryLabel" to mapOf("type" to "string")
     )
+
+    private fun buildInteractionsPayload(
+        model: String, prompt: String, image: String?, schema: Map<String, Any?>?, maxTokens: Int
+    ): String {
+        val parts = mutableListOf(mapOf("type" to "text", "text" to prompt))
+        if (image != null) parts.add(mapOf("type" to "image", "mime_type" to "image/jpeg", "data" to image))
+        val body = linkedMapOf<String, Any?>(
+            "model" to model.removePrefix("models/"), "input" to parts, "store" to false,
+            "generation_config" to mapOf("max_output_tokens" to maxTokens)
+        )
+        if (schema != null) {
+            body["response_format"] = mapOf("type" to "text", "mime_type" to "application/json", "schema" to schema)
+        }
+        return SimpleJson.stringify(body)
+    }
+
+    private fun buildResponsesPayload(
+        model: String, prompt: String, image: String?, schema: Map<String, Any?>?, maxTokens: Int
+    ): String {
+        val parts = mutableListOf(mapOf("type" to "input_text", "text" to prompt))
+        if (image != null) parts.add(mapOf("type" to "input_image", "image_url" to "data:image/jpeg;base64,$image"))
+        val body = linkedMapOf<String, Any?>(
+            "model" to model, "input" to listOf(mapOf("role" to "user", "content" to parts)),
+            "max_output_tokens" to maxTokens, "store" to false
+        )
+        if (schema != null) {
+            body["text"] = mapOf("format" to mapOf(
+                "type" to "json_schema", "name" to "ledger_result", "schema" to schema, "strict" to true
+            ))
+        }
+        return SimpleJson.stringify(body)
+    }
 
     private fun buildProviderPayload(
         provider: AiProvider,
+        officialClaude: Boolean,
         model: String,
         promptText: String,
         expectJson: Boolean,
-        geminiSchema: Map<String, Any?>?,
+        schema: Map<String, Any?>?,
         imageBase64Jpeg: String? = null,
         maxTokens: Int = 2048
     ): String {
@@ -307,9 +351,9 @@ class AiRepository(
                 val generationConfig = linkedMapOf<String, Any?>(
                     "maxOutputTokens" to maxTokens
                 )
-                if (expectJson && geminiSchema != null) {
+                if (expectJson && schema != null) {
                     generationConfig["responseMimeType"] = "application/json"
-                    generationConfig["responseSchema"] = geminiSchema
+                    generationConfig["responseJsonSchema"] = schema
                 }
                 SimpleJson.stringify(
                     mapOf(
@@ -344,7 +388,7 @@ class AiRepository(
 
                 val body = linkedMapOf<String, Any?>(
                     "model" to model,
-                    "max_tokens" to maxTokens,
+                    (if (provider == AiProvider.OPENAI) "max_completion_tokens" else "max_tokens") to maxTokens,
                     "messages" to messages
                 )
                 if (expectJson) {
@@ -381,6 +425,9 @@ class AiRepository(
                 )
                 if (expectJson) {
                     body["system"] = "Respond with strict valid JSON only. Do not include markdown backticks or explanation."
+                    if (officialClaude && schema != null) {
+                        body["output_config"] = mapOf("format" to mapOf("type" to "json_schema", "schema" to schema))
+                    }
                 }
                 SimpleJson.stringify(body)
             }
@@ -399,7 +446,7 @@ class AiRepository(
                     "messages" to listOf(msg)
                 )
                 if (expectJson) {
-                    body["format"] = "json"
+                    body["format"] = schema ?: "json"
                 }
                 SimpleJson.stringify(body)
             }
@@ -419,7 +466,7 @@ class AiRepository(
                     for (item in parts) {
                         @Suppress("UNCHECKED_CAST")
                         val part = item as? Map<String, Any?> ?: continue
-                        append(part.str("text"))
+                        if (part["thought"] != true) append(part.str("text"))
                     }
                 }
             }
@@ -514,21 +561,29 @@ class AiRepository(
         apiKey: String?,
         promptText: String,
         expectJson: Boolean,
-        geminiSchema: Map<String, Any?>? = null,
+        schema: Map<String, Any?>? = null,
         imageBase64Jpeg: String? = null,
         maxTokens: Int = 2048
     ): String {
         val url = buildEndpointUrl(provider, baseUrl, model)
-        val headers = buildHeaders(provider, apiKey)
-        val payload = buildProviderPayload(
-            provider = provider,
-            model = model,
-            promptText = promptText,
-            expectJson = expectJson,
-            geminiSchema = geminiSchema,
-            imageBase64Jpeg = imageBase64Jpeg,
-            maxTokens = maxTokens
-        )
+        val interactions = provider == AiProvider.GEMINI && url.endsWith("/interactions")
+        val responses = provider == AiProvider.OPENAI && url.endsWith("/responses")
+        val headers = buildHeaders(provider, apiKey, url).toMutableMap()
+        if (interactions) headers["Api-Revision"] = "2026-05-20"
+        val payload = when {
+            interactions -> buildInteractionsPayload(model, promptText, imageBase64Jpeg, schema, maxTokens)
+            responses -> buildResponsesPayload(model, promptText, imageBase64Jpeg, schema, maxTokens)
+            else -> buildProviderPayload(
+                provider = provider,
+                officialClaude = provider == AiProvider.CLAUDE && URI(url).host.equals("api.anthropic.com", true),
+                model = model,
+                promptText = promptText,
+                expectJson = expectJson,
+                schema = schema,
+                imageBase64Jpeg = imageBase64Jpeg,
+                maxTokens = maxTokens
+            )
+        }
 
         val resp = try {
             transport.postJson(url, headers, payload)
@@ -545,7 +600,20 @@ class AiRepository(
             val (category, msg) = parseErrorCategory(resp.statusCode, resp.body)
             throw GeminiApiException(category = category, httpStatus = resp.statusCode, message = msg)
         }
-        return extractResponseText(provider, resp.body)
+        return if (interactions || responses) {
+            val root = SimpleJson.parseObject(resp.body)
+            val items = root.arr(if (interactions) "steps" else "output").orEmpty()
+            val messageType = if (interactions) "model_output" else "message"
+            val textType = if (interactions) "text" else "output_text"
+            val text = items.filterIsInstance<Map<*, *>>()
+                .filter { it["type"] == messageType }
+                .flatMap { (it["content"] as? List<*>).orEmpty() }
+                .filterIsInstance<Map<*, *>>()
+                .filter { it["type"] == textType }
+                .mapNotNull { it["text"] as? String }
+                .joinToString("")
+            cleanJsonFences(text)
+        } else extractResponseText(provider, resp.body)
     }
 
     private suspend fun invokeConfiguredAi(
@@ -553,7 +621,7 @@ class AiRepository(
         apiKey: String?,
         promptText: String,
         expectJson: Boolean,
-        geminiSchema: Map<String, Any?>? = null,
+        schema: Map<String, Any?>? = null,
         imageBase64Jpeg: String? = null,
         maxTokens: Int = 2048
     ): String {
@@ -567,7 +635,7 @@ class AiRepository(
                     apiKey = apiKey,
                     promptText = promptText,
                     expectJson = expectJson,
-                    geminiSchema = geminiSchema,
+                    schema = schema,
                     imageBase64Jpeg = imageBase64Jpeg,
                     maxTokens = maxTokens
                 )
@@ -595,18 +663,61 @@ class AiRepository(
                 apiKey = apiKey,
                 promptText = promptText,
                 expectJson = expectJson,
-                geminiSchema = geminiSchema,
+                schema = schema,
                 imageBase64Jpeg = imageBase64Jpeg,
                 maxTokens = maxTokens
             )
         }
     }
 
+    suspend fun listModels(provider: AiProvider, key: String, baseUrl: String): List<String> {
+        val endpoint = buildEndpointUrl(provider, baseUrl, provider.defaultModel)
+        val listUrl = when (provider) {
+            AiProvider.GEMINI -> endpoint.substringBefore("/models/").removeSuffix("/interactions") + "/models"
+            AiProvider.OPENAI -> endpoint.removeSuffix("/chat/completions").removeSuffix("/responses") + "/models"
+            AiProvider.CLAUDE -> endpoint.removeSuffix("/messages") + "/models"
+            AiProvider.DEEPSEEK -> endpoint.removeSuffix("/chat/completions") + "/models"
+            AiProvider.OLLAMA -> endpoint.removeSuffix("/chat") + "/tags"
+        }.toHttpUrl()
+        val headers = buildHeaders(provider, key, listUrl.toString())
+        val models = linkedSetOf<String>()
+        val seenCursors = mutableSetOf<String>()
+        var url = listUrl
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val response = transport.getJson(url.toString(), headers)
+            if (response.statusCode !in 200..299) {
+                val (category, message) = parseErrorCategory(response.statusCode, response.body)
+                throw GeminiApiException(category, response.statusCode, message)
+            }
+            val page = SimpleJson.parseObject(response.body)
+            val nameBased = provider == AiProvider.GEMINI || provider == AiProvider.OLLAMA
+            val entries = requireNotNull(page.arr(if (nameBased) "models" else "data"))
+            for (entry in entries.filterIsInstance<Map<*, *>>()) {
+                val methods = entry["supportedGenerationMethods"] as? List<*>
+                if (provider == AiProvider.GEMINI && methods != null && "generateContent" !in methods &&
+                    !(endpoint.endsWith("/interactions") && "createInteraction" in methods)) continue
+                val id = entry[if (nameBased) "name" else "id"] as? String ?: continue
+                if (id.isNotBlank()) models += if (provider == AiProvider.GEMINI) id.removePrefix("models/") else id
+            }
+            val cursor = when {
+                provider == AiProvider.GEMINI -> page.nullableStr("nextPageToken")
+                provider == AiProvider.CLAUDE && page["has_more"] == true -> page.nullableStr("last_id")
+                else -> null
+            } ?: break
+            check(seenCursors.add(cursor)) { "Repeated model list cursor" }
+            val param = if (provider == AiProvider.GEMINI) "pageToken" else "after_id"
+            url = listUrl.newBuilder().addQueryParameter(param, cursor).build()
+        }
+        return models.toList()
+    }
+
     suspend fun testConnection(
         provider: AiProvider,
         candidateKey: String,
         model: String,
-        baseUrl: String
+        baseUrl: String,
+        receiptImage: String? = null
     ): ConnectionTestOutcome {
         val trimmedKey = candidateKey.trim()
         val effectiveModel = model.trim().ifEmpty { provider.defaultModel }
@@ -622,17 +733,26 @@ class AiRepository(
 
         val startMs = System.currentTimeMillis()
         return try {
-            withTimeout(20_000L) {
+            val reply = withTimeout(if (provider == AiProvider.OLLAMA) 60_000L else 45_000L) {
                 callSingleProvider(
                     provider = provider,
                     model = effectiveModel,
                     baseUrl = effectiveUrl,
                     apiKey = trimmedKey.takeIf { it.isNotEmpty() },
-                    promptText = "Reply with OK.",
-                    expectJson = false,
-                    maxTokens = 12
+                    promptText = if (receiptImage == null) "Reply with exactly OK." else
+                        "Read the receipt total. Return JSON with the numeric field amountPaid.",
+                    expectJson = receiptImage != null,
+                    schema = if (receiptImage == null) null else objectSchema("amountPaid" to mapOf("type" to "number")),
+                    imageBase64Jpeg = receiptImage,
+                    maxTokens = 1024
                 )
             }
+            val valid = if (receiptImage == null) {
+                reply.trim().removeSuffix(".").equals("OK", true)
+            } else {
+                runCatching { SimpleJson.parseObject(reply).dbl("amountPaid") == 12.50 }.getOrDefault(false)
+            }
+            if (!valid) throw GeminiApiException(GeminiErrorCategory.INVALID_RESPONSE, message = "Unexpected probe response")
             val elapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)
             ConnectionTestOutcome.Success(
                 provider = provider,
@@ -695,7 +815,7 @@ class AiRepository(
         val key = resolveKeyOrNull(config.provider) ?: throw MissingApiKeyException(config.provider)
 
         if (config.provider == AiProvider.DEEPSEEK &&
-            config.model.lowercase() in setOf("deepseek-chat", "deepseek-reasoner")
+            config.model.lowercase() in setOf("deepseek-v4-pro", "deepseek-chat", "deepseek-reasoner")
         ) {
             throw VisionNotSupportedException(config.provider, config.model)
         }
@@ -721,7 +841,7 @@ class AiRepository(
             apiKey = key.takeIf { it.isNotEmpty() },
             promptText = promptText,
             expectJson = true,
-            geminiSchema = buildReceiptSchema(),
+            schema = buildReceiptSchema(),
             imageBase64Jpeg = imageBase64
         )
         if (jsonStr.isBlank()) {
@@ -799,7 +919,7 @@ class AiRepository(
                 apiKey = key.takeIf { it.isNotEmpty() },
                 promptText = prompt,
                 expectJson = true,
-                geminiSchema = buildSentenceSchema()
+                schema = buildSentenceSchema()
             )
             if (jsonStr.isBlank()) {
                 throw IllegalStateException("Empty AI response")
@@ -889,7 +1009,7 @@ class AiRepository(
                 apiKey = key.takeIf { it.isNotEmpty() },
                 promptText = prompt,
                 expectJson = true,
-                geminiSchema = buildQuerySchema()
+                schema = buildQuerySchema()
             )
             if (jsonStr.isBlank()) {
                 return QueryAiResult(LocalQueryParser.parse(question, today), usedOfflineFallback = true, activeProvider = config.provider)

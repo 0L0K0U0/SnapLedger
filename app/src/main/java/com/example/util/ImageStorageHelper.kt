@@ -14,6 +14,22 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 object ImageStorageHelper {
+    fun receiptProbeJpeg(): String {
+        val bitmap = Bitmap.createBitmap(400, 120, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(android.graphics.Color.WHITE)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.BLACK
+                textSize = 36f
+            }
+            canvas.drawText("TOTAL  RM 12.50", 20f, 76f, paint)
+            return com.example.ai.encodeBitmapToBase64Jpeg(bitmap)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
 
     fun createCameraCaptureUri(context: Context): Pair<Uri, File> {
         val dir = File(context.cacheDir, "camera").apply { mkdirs() }

@@ -9,6 +9,16 @@ import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
 import java.time.DayOfWeek
 
+data class ModelSetupStrings(
+    val aiModelSuggestedLabel: String,
+    val fetchModels: String,
+    val modelListFailure: String,
+    val modelListEmpty: String,
+    val testReceipt: String,
+    val receiptTestSuccess: String,
+    val probeMismatch: String,
+)
+
 data class AppStrings(
     val language: AppLanguage,
     val appBrandTitle: String,
@@ -222,7 +232,7 @@ data class AppStrings(
     val apiKeySubpageSubtitle: String,
     val aiProviderSectionLabel: String,
     val aiModelInputLabel: String,
-    val aiModelSuggestedLabel: String,
+    val modelSetup: ModelSetupStrings,
     val aiBaseUrlInputLabel: String,
     val aiAdvancedEndpointToggle: String,
     val aiOllamaPresetsLabel: String,
@@ -672,7 +682,15 @@ private val zhStrings = AppStrings(
     apiKeySubpageSubtitle = "自由切换云端或本地模型 · 密钥仅加密保存于本机",
     aiProviderSectionLabel = "选择 AI 服务商",
     aiModelInputLabel = "模型名称 (Model ID)",
-    aiModelSuggestedLabel = "常用模型快速填入",
+    modelSetup = ModelSetupStrings(
+        aiModelSuggestedLabel = "常用模型快速填入",
+        fetchModels = "读取服务端模型",
+        modelListFailure = "无法读取模型列表，请检查地址和密钥，或手动输入模型 ID。",
+        modelListEmpty = "服务端没有返回可选模型。",
+        testReceipt = "测试收据识别（示例图片）",
+        receiptTestSuccess = "模型已从示例收据中正确读出 RM12.50。",
+        probeMismatch = "模型有响应，但测试结果不符合预期。",
+    ),
     aiBaseUrlInputLabel = "接口地址 (Base URL)",
     aiAdvancedEndpointToggle = "自定义接口地址 / 代理（选填）",
     aiOllamaPresetsLabel = "Ollama 常用地址预设",
@@ -684,7 +702,7 @@ private val zhStrings = AppStrings(
     },
     apiKeyPlaceholderFor = { p ->
         when (p) {
-            AiProvider.GEMINI -> "粘贴以 AIza 开头的密钥"
+            AiProvider.GEMINI -> "粘贴 Google AI Studio 的 API 密钥"
             AiProvider.OPENAI -> "粘贴以 sk- 开头的 OpenAI API Key"
             AiProvider.CLAUDE -> "粘贴以 sk-ant- 开头的 Anthropic Key"
             AiProvider.DEEPSEEK -> "粘贴以 sk- 开头的 DeepSeek API Key"
@@ -704,7 +722,7 @@ private val zhStrings = AppStrings(
     apiKeyTestingBtn = "测试中…",
     apiKeyFormatWarningFor = { p ->
         when (p) {
-            AiProvider.GEMINI -> "提示：标准 Gemini API Key 通常以 AIza 开头且长度约 39 位，请核对是否复制完整。"
+            AiProvider.GEMINI -> "提示：请从 Google AI Studio 复制完整密钥。"
             AiProvider.OPENAI -> "提示：OpenAI API Key 通常以 sk- 开头，请核对是否复制完整。"
             AiProvider.CLAUDE -> "提示：Anthropic Claude Key 通常以 sk-ant- 开头，请核对是否复制完整。"
             AiProvider.DEEPSEEK -> "提示：DeepSeek API Key 通常以 sk- 开头，请核对是否复制完整。"
@@ -751,26 +769,26 @@ private val zhStrings = AppStrings(
     apiKeyTutorialStepsFor = { p ->
         when (p) {
             AiProvider.GEMINI -> listOf(
-                "打开 Google AI Studio 并登录" to "点击下方「前往 Google AI Studio」按钮，用 Google 账号登录（提供免费层额度，支持拍照识图）。",
-                "创建专属 API Key" to "点击「Create API key」，选择或新建 Google Cloud 项目后复制 AIza... 密钥。",
+                "打开 Google AI Studio 并登录" to "点击下方「前往 Google AI Studio」按钮，用 Google 账号登录并查看项目可用额度。",
+                "创建专属 API Key" to "点击「Create API key」，选择或新建 Google Cloud 项目后复制完整密钥。",
                 "粘贴并测试连接" to "回到本页点「粘贴」→「测试连接」，绿色成功后点击「保存并设为当前」。",
-                "配额与隐私说明" to "密钥仅通过 AndroidKeyStore 加密保存在本机，绝不上传第三方服务器。"
+                "配额与隐私说明" to "密钥在本机加密保存，请求会携带密钥发往你设置的接口地址。"
             )
             AiProvider.OPENAI -> listOf(
                 "登录 OpenAI 控制台" to "点击下方前往 OpenAI Platform 并登录账号，确认账户内有可用 API 额度。",
-                "创建 Secret Key" to "在 API Keys 页面点击「Create new secret key」，复制 sk-... 密钥（默认模型推荐 gpt-4o-mini，支持收据识图）。",
+                "创建 Secret Key" to "在 API Keys 页面点击「Create new secret key」，复制 sk-... 密钥（默认模型推荐 ${AiProvider.OPENAI.defaultModel}，支持收据识图）。",
                 "填写密钥与可选中转地址" to "粘贴密钥后点击「测试连接」；若使用兼容代理，可展开「自定义接口地址」填入代理 Base URL。",
                 "安全保存" to "点击「保存并设为当前」，密钥会加密保存在本机并自动设为当前全局 AI 引擎。"
             )
             AiProvider.CLAUDE -> listOf(
                 "登录 Anthropic Console" to "点击下方前往 Anthropic Console，登录后进入 Settings → API Keys。",
-                "生成并复制密钥" to "点击「Create Key」复制 sk-ant-... 密钥，默认模型推荐 claude-sonnet-4-20250514（支持高精度收据识图）。",
+                "生成并复制密钥" to "点击「Create Key」复制 sk-ant-... 密钥，默认模型推荐 ${AiProvider.CLAUDE.defaultModel}（支持高精度收据识图）。",
                 "测试并启用" to "粘贴密钥后点「测试连接」验证 x-api-key 鉴权，确认绿色成功提示后保存。",
                 "隐私保护" to "所有密钥独立加密保存，不会与其他服务商混淆，可随时清除。"
             )
             AiProvider.DEEPSEEK -> listOf(
                 "登录 DeepSeek 开放平台" to "点击下方前往 DeepSeek 开放平台，登录后在「API keys」页面创建密钥。",
-                "了解模型能力区别" to "deepseek-chat 与 deepseek-reasoner 适合一句话拆账与查账；如需 DeepSeek 识图请选支持视觉的模型，或用 Gemini/GPT/Claude 拍收据。",
+                "了解模型能力区别" to "deepseek-flash 支持收据识图和文字记账。deepseek-v4-pro 仅支持文字。",
                 "粘贴密钥并测试" to "复制 sk-... 密钥，回到本页粘贴并点击「测试连接」确认成功。",
                 "保存并切换" to "点击「保存并设为当前」即可把 DeepSeek 设为当前记账与查账助手。"
             )
@@ -1005,7 +1023,15 @@ private val enStrings = AppStrings(
     apiKeySubpageSubtitle = "Switch cloud or local Ollama models · Keys stay encrypted on device",
     aiProviderSectionLabel = "AI Provider",
     aiModelInputLabel = "Model Name",
-    aiModelSuggestedLabel = "Quick Model Presets",
+    modelSetup = ModelSetupStrings(
+        aiModelSuggestedLabel = "Quick Model Presets",
+        fetchModels = "Load available models",
+        modelListFailure = "Could not load models. Check the URL and key, or enter a model ID.",
+        modelListEmpty = "The server returned no available models.",
+        testReceipt = "Test receipt recognition (sample image)",
+        receiptTestSuccess = "The model correctly read RM12.50 from the sample receipt.",
+        probeMismatch = "The model responded, but the test result was incorrect.",
+    ),
     aiBaseUrlInputLabel = "Endpoint Base URL",
     aiAdvancedEndpointToggle = "Custom Base URL / Proxy (Optional)",
     aiOllamaPresetsLabel = "Ollama Quick URL Presets",
@@ -1017,7 +1043,7 @@ private val enStrings = AppStrings(
     },
     apiKeyPlaceholderFor = { p ->
         when (p) {
-            AiProvider.GEMINI -> "Paste key starting with AIza..."
+            AiProvider.GEMINI -> "Paste your Google AI Studio key"
             AiProvider.OPENAI -> "Paste OpenAI key starting with sk-..."
             AiProvider.CLAUDE -> "Paste Anthropic key starting with sk-ant-..."
             AiProvider.DEEPSEEK -> "Paste DeepSeek key starting with sk-..."
@@ -1037,7 +1063,7 @@ private val enStrings = AppStrings(
     apiKeyTestingBtn = "Testing…",
     apiKeyFormatWarningFor = { p ->
         when (p) {
-            AiProvider.GEMINI -> "Tip: Gemini API keys usually start with AIza (~39 characters)."
+            AiProvider.GEMINI -> "Tip: Copy the complete key from Google AI Studio."
             AiProvider.OPENAI -> "Tip: OpenAI API keys usually start with sk-."
             AiProvider.CLAUDE -> "Tip: Anthropic Claude keys usually start with sk-ant-."
             AiProvider.DEEPSEEK -> "Tip: DeepSeek API keys usually start with sk-."
@@ -1084,26 +1110,26 @@ private val enStrings = AppStrings(
     apiKeyTutorialStepsFor = { p ->
         when (p) {
             AiProvider.GEMINI -> listOf(
-                "Open Google AI Studio & Sign In" to "Tap the button below and sign in with your Google account (free tier available without billing).",
-                "Create an API Key" to "Click \"Create API key\" and copy your AIza... key.",
+                "Open Google AI Studio & Sign In" to "Tap the button below and sign in with your Google account to check the project's available quota.",
+                "Create an API Key" to "Click \"Create API key\" and copy the complete key.",
                 "Paste & Test Connection" to "Paste the key above, tap Test Connection, then Save & Activate.",
-                "Privacy & Encryption" to "Stored encrypted with AndroidKeyStore on your device only."
+                "Privacy & Encryption" to "The key is encrypted on your device and sent to the endpoint you configure."
             )
             AiProvider.OPENAI -> listOf(
                 "Sign In to OpenAI Platform" to "Open OpenAI Platform below and make sure your account has active API credits.",
-                "Create a Secret Key" to "Create a new sk-... key. Recommended model: gpt-4o-mini (supports receipt vision).",
+                "Create a Secret Key" to "Create a new sk-... key. Recommended model: ${AiProvider.OPENAI.defaultModel} (supports receipt vision).",
                 "Test & Optional Proxy" to "Paste the key and tap Test Connection. Expand Custom Base URL if you use an OpenAI-compatible proxy.",
                 "Save & Activate" to "Tap Save & Activate to encrypt the key on-device and set GPT as your active AI."
             )
             AiProvider.CLAUDE -> listOf(
                 "Open Anthropic Console" to "Sign in to Anthropic Console and open Settings → API Keys.",
-                "Generate sk-ant- Key" to "Create a key and select claude-sonnet-4-20250514 (supports vision OCR) or Haiku.",
+                "Generate sk-ant- Key" to "Create a key and select ${AiProvider.CLAUDE.defaultModel} (supports vision OCR) or Haiku.",
                 "Verify Connection" to "Paste above and tap Test Connection to verify x-api-key authentication.",
                 "Encrypted Per-Provider Storage" to "Your Claude key is stored separately and encrypted via AndroidKeyStore."
             )
             AiProvider.DEEPSEEK -> listOf(
                 "Open DeepSeek Platform" to "Sign in to platform.deepseek.com and create an API key under API keys.",
-                "Model Capabilities" to "deepseek-chat & deepseek-reasoner excel at quick-note splitting and ledger queries. Use deepseek-flash (or Gemini/GPT/Claude) for receipt photos.",
+                "Model Capabilities" to "Use deepseek-flash for receipt photos and text. deepseek-v4-pro accepts text only.",
                 "Paste & Test" to "Paste your sk-... key and run Test Connection.",
                 "Save & Activate" to "Tap Save & Activate to use DeepSeek for smart parsing."
             )
@@ -1338,7 +1364,15 @@ private val msStrings = AppStrings(
     apiKeySubpageSubtitle = "Tukar model awan atau Ollama tempatan · Kunci kekal disulitkan pada peranti",
     aiProviderSectionLabel = "Pilih Penyedia AI",
     aiModelInputLabel = "Nama Model",
-    aiModelSuggestedLabel = "Pilihan Model Pantas",
+    modelSetup = ModelSetupStrings(
+        aiModelSuggestedLabel = "Pilihan Model Pantas",
+        fetchModels = "Muatkan senarai model",
+        modelListFailure = "Senarai model gagal dimuatkan. Semak URL dan kunci atau masukkan ID model.",
+        modelListEmpty = "Pelayan tidak mengembalikan sebarang model.",
+        testReceipt = "Uji imbasan resit (imej contoh)",
+        receiptTestSuccess = "Model berjaya membaca RM12.50 daripada resit contoh.",
+        probeMismatch = "Model memberi respons tetapi hasil ujian tidak tepat.",
+    ),
     aiBaseUrlInputLabel = "Alamat Pelayan (Base URL)",
     aiAdvancedEndpointToggle = "Alamat Pelayan Tersuai / Proksi (Pilihan)",
     aiOllamaPresetsLabel = "Praset URL Pantas Ollama",
@@ -1350,7 +1384,7 @@ private val msStrings = AppStrings(
     },
     apiKeyPlaceholderFor = { p ->
         when (p) {
-            AiProvider.GEMINI -> "Tampal kunci bermula dengan AIza..."
+            AiProvider.GEMINI -> "Tampal kunci Google AI Studio anda"
             AiProvider.OPENAI -> "Tampal kunci OpenAI bermula dengan sk-..."
             AiProvider.CLAUDE -> "Tampal kunci Anthropic bermula dengan sk-ant-..."
             AiProvider.DEEPSEEK -> "Tampal kunci DeepSeek bermula dengan sk-..."
@@ -1370,7 +1404,7 @@ private val msStrings = AppStrings(
     apiKeyTestingBtn = "Menguji…",
     apiKeyFormatWarningFor = { p ->
         when (p) {
-            AiProvider.GEMINI -> "Petua: Kunci API Gemini lazimnya bermula dengan AIza (~39 aksara)."
+            AiProvider.GEMINI -> "Petua: Salin kunci penuh daripada Google AI Studio."
             AiProvider.OPENAI -> "Petua: Kunci API OpenAI lazimnya bermula dengan sk-."
             AiProvider.CLAUDE -> "Petua: Kunci API Claude lazimnya bermula dengan sk-ant-."
             AiProvider.DEEPSEEK -> "Petua: Kunci API DeepSeek lazimnya bermula dengan sk-."
@@ -1417,26 +1451,26 @@ private val msStrings = AppStrings(
     apiKeyTutorialStepsFor = { p ->
         when (p) {
             AiProvider.GEMINI -> listOf(
-                "Buka Google AI Studio & Log Masuk" to "Ketik butang di bawah dan log masuk dengan akaun Google anda (percuma).",
-                "Jana Kunci API" to "Klik \"Create API key\" dan salin kunci AIza...",
+                "Buka Google AI Studio & Log Masuk" to "Ketik butang di bawah dan log masuk dengan akaun Google untuk menyemak kuota projek anda.",
+                "Jana Kunci API" to "Klik \"Create API key\" dan salin kunci penuh",
                 "Tampal & Uji Sambungan" to "Tampal kunci, ketik Uji Sambungan, kemudian Simpan & Aktifkan.",
-                "Keselamatan Peranti" to "Kunci disulitkan melalui AndroidKeyStore pada telefon anda sahaja."
+                "Keselamatan Peranti" to "Kunci disulitkan pada telefon dan dihantar ke alamat API yang anda tetapkan."
             )
             AiProvider.OPENAI -> listOf(
                 "Log Masuk OpenAI Platform" to "Buka pautan di bawah dan pastikan baki kredit API mencukupi.",
-                "Cipta Secret Key" to "Hasilkan kunci sk-... dan guna model gpt-4o-mini untuk sokongan imbasan resit.",
+                "Cipta Secret Key" to "Hasilkan kunci sk-... dan guna model ${AiProvider.OPENAI.defaultModel} untuk sokongan imbasan resit.",
                 "Uji & Proksi Pilihan" to "Tampal kunci dan uji sambungan. Buka Base URL tersuai jika anda guna proksi.",
                 "Simpan & Aktifkan" to "Ketik Simpan & Aktifkan untuk guna GPT sebagai pembantu AI utama."
             )
             AiProvider.CLAUDE -> listOf(
                 "Buka Anthropic Console" to "Log masuk dan pergi ke Settings → API Keys.",
-                "Jana Kunci sk-ant-" to "Salin kunci dan pilih claude-sonnet-4-20250514 (sokong gambar resit) atau Haiku.",
+                "Jana Kunci sk-ant-" to "Salin kunci dan pilih ${AiProvider.CLAUDE.defaultModel} (sokong gambar resit) atau Haiku.",
                 "Sahkan Sambungan" to "Tampal kunci di atas dan ketik Uji Sambungan.",
                 "Simpanan Disulitkan" to "Kunci Claude disimpan secara berasingan dan disulitkan pada peranti."
             )
             AiProvider.DEEPSEEK -> listOf(
                 "Buka DeepSeek Platform" to "Log masuk ke platform.deepseek.com dan bina kunci API baharu.",
-                "Perbezaan Model" to "deepseek-chat & deepseek-reasoner sesuai untuk ayat pantas & carian bil. Pilih deepseek-flash atau penyedia lain untuk gambar resit.",
+                "Perbezaan Model" to "Gunakan deepseek-flash untuk gambar resit dan teks. deepseek-v4-pro menerima teks sahaja.",
                 "Tampal & Uji" to "Tampal kunci sk-... dan jalankan Uji Sambungan.",
                 "Simpan & Aktifkan" to "Ketik Simpan & Aktifkan untuk menggunakan DeepSeek."
             )

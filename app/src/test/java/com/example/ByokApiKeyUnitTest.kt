@@ -8,8 +8,12 @@ import com.example.ai.GeminiErrorCategory
 import com.example.ai.GeminiHttpResponse
 import com.example.ai.MissingApiKeyException
 import com.example.ai.PRIMARY_GEMINI_MODEL
+import com.example.ai.SimpleJson
 import com.example.ai.ProviderHttpTransport
 import com.example.ai.VisionNotSupportedException
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.example.data.ModelPresetMigration
 import com.example.data.ActiveAiConfig
 import com.example.data.HexCodec
 import com.example.data.InMemoryAiConfigProvider
@@ -23,6 +27,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+
+private abstract class TestTransport : ProviderHttpTransport {
+    override suspend fun getJson(url: String, headers: Map<String, String>): GeminiHttpResponse = error("Unexpected GET")
+    override suspend fun postJson(url: String, headers: Map<String, String>, requestJson: String): GeminiHttpResponse =
+        error("Unexpected POST")
+}
 
 class ByokApiKeyUnitTest {
 
@@ -65,7 +75,7 @@ class ByokApiKeyUnitTest {
     @Test
     fun `missing api key immediately uses local rules for sentence and query without network`() = runTest {
         var transportCalls = 0
-        val spyTransport = object : ProviderHttpTransport {
+        val spyTransport = object : TestTransport() {
             override suspend fun postJson(
                 url: String,
                 headers: Map<String, String>,
@@ -100,12 +110,12 @@ class ByokApiKeyUnitTest {
     fun `buildEndpointUrl normalizes all 5 providers and rejects non-http schemes`() {
         val repo = AiRepository()
         assertEquals(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-            repo.buildEndpointUrl(AiProvider.GEMINI, "https://generativelanguage.googleapis.com/", "gemini-2.5-flash")
+            "https://generativelanguage.googleapis.com/v1beta/interactions",
+            repo.buildEndpointUrl(AiProvider.GEMINI, "https://generativelanguage.googleapis.com/", "gemini-3.5-flash-lite")
         )
         assertEquals(
-            "https://api.openai.com/v1/chat/completions",
-            repo.buildEndpointUrl(AiProvider.OPENAI, "https://api.openai.com", "gpt-4o-mini")
+            "https://api.openai.com/v1/responses",
+            repo.buildEndpointUrl(AiProvider.OPENAI, "https://api.openai.com", "gpt-6-luna")
         )
         assertEquals(
             "https://my-proxy.example.com/v1/chat/completions",
@@ -113,11 +123,11 @@ class ByokApiKeyUnitTest {
         )
         assertEquals(
             "https://api.anthropic.com/v1/messages",
-            repo.buildEndpointUrl(AiProvider.CLAUDE, "https://api.anthropic.com", "claude-sonnet-4-20250514")
+            repo.buildEndpointUrl(AiProvider.CLAUDE, "https://api.anthropic.com", "claude-sonnet-5-5")
         )
         assertEquals(
             "https://api.deepseek.com/chat/completions",
-            repo.buildEndpointUrl(AiProvider.DEEPSEEK, "https://api.deepseek.com/", "deepseek-chat")
+            repo.buildEndpointUrl(AiProvider.DEEPSEEK, "https://api.deepseek.com/", "deepseek-v4-pro")
         )
         assertEquals(
             "http://192.168.1.50:11434/api/chat",
@@ -142,11 +152,11 @@ class ByokApiKeyUnitTest {
             configProvider = InMemoryAiConfigProvider(
                 ActiveAiConfig(
                     provider = AiProvider.OPENAI,
-                    model = "gpt-4o-mini",
+                    model = "gpt-6-luna",
                     baseUrl = "https://api.openai.com"
                 )
             ),
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(
                     url: String,
                     headers: Map<String, String>,
@@ -154,15 +164,17 @@ class ByokApiKeyUnitTest {
                 ): GeminiHttpResponse {
                     capturedUrl = url
                     capturedAuth = headers["Authorization"].orEmpty()
+                    assertEquals(false, SimpleJson.parseObject(requestJson)["store"])
+                    assertTrue(requestJson.contains("json_schema"))
                     return if (requestJson.contains("image_url")) {
                         GeminiHttpResponse(
                             200,
-                            """{"choices":[{"message":{"content":"{\"merchant\":\"Village Park\",\"amountPaid\":24.50,\"currency\":\"MYR\",\"dateTimeIso\":\"2026-12-07 12:30\",\"paymentMethod\":\"GrabPay\",\"transactionRef\":\"GP-998\",\"suggestedCategory\":\"餐饮\",\"type\":\"EXPENSE\",\"unclearFields\":[]}"}}]}"""
+                            """{"output":[{"type":"message","content":[{"type":"output_text","text":"{\"merchant\":\"Village Park\",\"amountPaid\":24.50,\"currency\":\"MYR\",\"dateTimeIso\":\"2026-12-07 12:30\",\"paymentMethod\":\"GrabPay\",\"transactionRef\":\"GP-998\",\"suggestedCategory\":\"餐饮\",\"type\":\"EXPENSE\",\"unclearFields\":[]}"}]}]}"""
                         )
                     } else {
                         GeminiHttpResponse(
                             200,
-                            """{"choices":[{"message":{"content":"{\"items\":[{\"amount\":9.5,\"merchant\":\"Kopi\",\"category\":\"餐饮\",\"type\":\"EXPENSE\",\"paymentMethod\":\"现金\",\"dateOffsetDays\":0,\"note\":\"kopi\"}]}"}}]}"""
+                            """{"output":[{"type":"message","content":[{"type":"output_text","text":"{\"items\":[{\"amount\":9.5,\"merchant\":\"Kopi\",\"category\":\"餐饮\",\"type\":\"EXPENSE\",\"paymentMethod\":\"现金\",\"dateOffsetDays\":0,\"note\":\"kopi\"}]}"}]}]}"""
                         )
                     }
                 }
@@ -170,7 +182,7 @@ class ByokApiKeyUnitTest {
         )
 
         val sentence = repo.parseSentence("kopi 9.50")
-        assertEquals("https://api.openai.com/v1/chat/completions", capturedUrl)
+        assertEquals("https://api.openai.com/v1/responses", capturedUrl)
         assertEquals("Bearer sk-openai-user-key", capturedAuth)
         assertFalse(sentence.usedOfflineFallback)
         assertEquals(950L, sentence.items.first().amountCents)
@@ -190,11 +202,11 @@ class ByokApiKeyUnitTest {
             configProvider = InMemoryAiConfigProvider(
                 ActiveAiConfig(
                     provider = AiProvider.CLAUDE,
-                    model = "claude-sonnet-4-20250514",
+                    model = "claude-sonnet-5-5",
                     baseUrl = "https://api.anthropic.com"
                 )
             ),
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(
                     url: String,
                     headers: Map<String, String>,
@@ -215,23 +227,23 @@ class ByokApiKeyUnitTest {
         val receipt = repo.parseReceiptFromBase64("ZmFrZQ==")
         assertEquals("https://api.anthropic.com/v1/messages", capturedUrl)
         assertEquals("sk-ant-user-key", capturedKey)
-        assertEquals("2023-06-01", capturedVersion)
+        assertEquals("2026-10-21", capturedVersion)
         assertEquals("Mixue", receipt.merchant)
         assertEquals(700L, receipt.amountCents)
     }
 
     @Test
-    fun `deepseek handles text parsing and throws VisionNotSupportedException for deepseek-chat receipt OCR`() = runTest {
+    fun `deepseek handles text parsing and throws VisionNotSupportedException for deepseek-v4-pro receipt OCR`() = runTest {
         val repoChat = AiRepository(
             apiKeyStorage = InMemoryApiKeyStorage(mapOf(AiProvider.DEEPSEEK to "sk-deepseek-key")),
             configProvider = InMemoryAiConfigProvider(
                 ActiveAiConfig(
                     provider = AiProvider.DEEPSEEK,
-                    model = "deepseek-chat",
+                    model = "deepseek-v4-pro",
                     baseUrl = "https://api.deepseek.com"
                 )
             ),
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(
                     url: String,
                     headers: Map<String, String>,
@@ -255,7 +267,7 @@ class ByokApiKeyUnitTest {
         try {
             repoChat.parseReceiptFromBase64("ZmFrZQ==")
         } catch (e: VisionNotSupportedException) {
-            threwVisionUnsupported = e.provider == AiProvider.DEEPSEEK && e.model == "deepseek-chat"
+            threwVisionUnsupported = e.provider == AiProvider.DEEPSEEK && e.model == "deepseek-v4-pro"
         }
         assertTrue(threwVisionUnsupported)
     }
@@ -273,7 +285,7 @@ class ByokApiKeyUnitTest {
                     baseUrl = "http://192.168.1.88:11434"
                 )
             ),
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(
                     url: String,
                     headers: Map<String, String>,
@@ -303,7 +315,7 @@ class ByokApiKeyUnitTest {
         val repoNoKey = AiRepository(
             apiKeyStorage = InMemoryApiKeyStorage(emptyMap()),
             configProvider = InMemoryAiConfigProvider(ActiveAiConfig(provider = AiProvider.CLAUDE)),
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(
                     url: String,
                     headers: Map<String, String>,
@@ -326,17 +338,138 @@ class ByokApiKeyUnitTest {
     }
 
     @Test
+    fun `Gemini uses a stateless image interaction and ignores thought steps`() = runTest {
+        val repo = AiRepository(transport = object : TestTransport() {
+            override suspend fun postJson(url: String, headers: Map<String, String>, requestJson: String): GeminiHttpResponse {
+                assertEquals("https://generativelanguage.googleapis.com/v1beta/interactions", url)
+                val request = SimpleJson.parseObject(requestJson)
+                assertEquals(false, request["store"])
+                val parts = request["input"] as List<*>
+                val image = parts.filterIsInstance<Map<*, *>>().single { it["type"] == "image" }
+                assertEquals("image/jpeg", image["mime_type"])
+                assertEquals("sample", image["data"])
+                val format = request["response_format"] as Map<*, *>
+                assertEquals("application/json", format["mime_type"])
+                assertEquals("object", (format["schema"] as Map<*, *>)["type"])
+                return GeminiHttpResponse(200, """{"steps":[{"type":"thought","content":[{"type":"text","text":"internal"}]},{"type":"model_output","content":[{"type":"text","text":"{\"amountPaid\":12.5}"}]}]}""")
+            }
+        })
+        val p = AiProvider.GEMINI
+        assertTrue(repo.testConnection(p, "key", p.defaultModel, p.defaultBaseUrl, "sample") is ConnectionTestOutcome.Success)
+    }
+
+    @Test
+    fun `custom gateway keeps chat completions and supports an explicit responses endpoint`() = runTest {
+        val chat = "https://relay.example/v1/chat/completions"
+        val responses = "https://relay.example/v1/responses"
+        val repo = AiRepository(transport = object : TestTransport() {
+            override suspend fun postJson(url: String, headers: Map<String, String>, requestJson: String): GeminiHttpResponse {
+                val request = SimpleJson.parseObject(requestJson)
+                assertEquals("Bearer key", headers["Authorization"])
+                return when (url) {
+                    chat -> {
+                        assertTrue(request.containsKey("messages"))
+                        assertTrue(request.containsKey("max_completion_tokens"))
+                        GeminiHttpResponse(200, """{"choices":[{"message":{"content":"OK"}}]}""")
+                    }
+                    responses -> {
+                        assertTrue(request.containsKey("input"))
+                        assertEquals(false, request["store"])
+                        GeminiHttpResponse(200, """{"output":[{"type":"message","content":[{"type":"output_text","text":"OK"}]}]}""")
+                    }
+                    else -> error("Unexpected URL: $url")
+                }
+            }
+        })
+        for (base in listOf("https://relay.example", chat, responses)) {
+            assertTrue(repo.testConnection(AiProvider.OPENAI, "key", "custom", base) is ConnectionTestOutcome.Success)
+        }
+        assertEquals("https://relay.example/v1beta/models/custom:generateContent",
+            repo.buildEndpointUrl(AiProvider.GEMINI, "https://relay.example/v1beta", "models/custom"))
+    }
+
+    @Test
+    fun `model discovery uses provider endpoints and follows Gemini pagination`() = runTest {
+        val urls = mutableListOf<String>()
+        val repo = AiRepository(transport = object : TestTransport() {
+            override suspend fun getJson(url: String, headers: Map<String, String>): GeminiHttpResponse {
+                urls += url
+                val body = when {
+                    "pageToken=" in url -> """{"models":[{"name":"models/second"}]}"""
+                    "/v1beta/models" in url -> {
+                        assertEquals("key", headers["x-goog-api-key"])
+                        """{"models":[{"name":"models/first","supportedGenerationMethods":["generateContent"]},{"name":"models/embed","supportedGenerationMethods":["embedContent"]}],"nextPageToken":"next"}"""
+                    }
+                    "/api/tags" in url -> """{"models":[{"name":"local:latest"}]}"""
+                    else -> """{"data":[{"id":"custom-id"}]}"""
+                }
+                return GeminiHttpResponse(200, body)
+            }
+        })
+        for (provider in AiProvider.entries) {
+            val result = repo.listModels(provider, "key", provider.defaultBaseUrl)
+            val expected = when (provider) {
+                AiProvider.GEMINI -> listOf("first", "second")
+                AiProvider.OLLAMA -> listOf("local:latest")
+                else -> listOf("custom-id")
+            }
+            assertEquals(expected, result)
+        }
+        assertEquals(listOf(
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            "https://generativelanguage.googleapis.com/v1beta/models?pageToken=next",
+            "https://api.openai.com/v1/models", "https://api.anthropic.com/v1/models",
+            "https://api.deepseek.com/models", "http://10.0.2.2:11434/api/tags"
+        ), urls)
+    }
+
+    @Test
+    fun `text probe rejects empty success and receipt probe checks the amount in image JSON`() = runTest {
+        var body = "{}"
+        var lastPayload = ""
+        val repo = AiRepository(transport = object : TestTransport() {
+            override suspend fun postJson(url: String, headers: Map<String, String>, requestJson: String): GeminiHttpResponse {
+                lastPayload = requestJson
+                return GeminiHttpResponse(200, body)
+            }
+        })
+        val p = AiProvider.DEEPSEEK
+        suspend fun probe(image: String? = null) = repo.testConnection(p, "key", p.defaultModel, p.defaultBaseUrl, image)
+        assertEquals(GeminiErrorCategory.INVALID_RESPONSE, (probe() as ConnectionTestOutcome.Failure).category)
+        body = """{"choices":[{"message":{"content":"{\"amountPaid\":5.0}"}}]}"""
+        assertTrue(probe("sample") is ConnectionTestOutcome.Failure)
+        body = """{"choices":[{"message":{"content":"{\"amountPaid\":12.50}"}}]}"""
+        assertTrue(probe("sample") is ConnectionTestOutcome.Success)
+        assertTrue(lastPayload.contains("data:image/jpeg;base64,sample"))
+        assertFalse(lastPayload.contains("12.50"))
+    }
+
+    @Test
+    fun `preset migration preserves custom gateways and user models`() = runTest {
+        val p = AiProvider.CLAUDE
+        val modelKey = stringPreferencesKey("ai_model_claude")
+        val urlKey = stringPreferencesKey("ai_base_url_claude")
+        val oldModel = "claude-sonnet-4-20250514"
+        val migrated = ModelPresetMigration.migrate(preferencesOf(modelKey to oldModel))
+        assertEquals(p.defaultModel, migrated[modelKey])
+        assertFalse(ModelPresetMigration.shouldMigrate(migrated))
+        assertEquals(oldModel, ModelPresetMigration.migrate(preferencesOf(modelKey to oldModel, urlKey to "https://relay.test"))[modelKey])
+        assertEquals("custom", ModelPresetMigration.migrate(preferencesOf(modelKey to "custom"))[modelKey])
+    }
+
+    @Test
     fun `connection tester categorizes 200 ok, 401 invalid, 429 quota, 404 model, invalid url, and network failure`() = runTest {
         val repoOk = AiRepository(
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(
                     url: String,
                     headers: Map<String, String>,
                     requestJson: String
                 ): GeminiHttpResponse {
-                    assertTrue(url.contains(PRIMARY_GEMINI_MODEL))
+                    assertEquals(PRIMARY_GEMINI_MODEL, SimpleJson.parseObject(requestJson)["model"])
+                    assertEquals("2026-05-20", headers["Api-Revision"])
                     assertEquals("AIzaMyOwnKey9876543210", headers["x-goog-api-key"])
-                    return GeminiHttpResponse(200, """{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}""")
+                    return GeminiHttpResponse(200, """{"steps":[{"type":"model_output","content":[{"type":"text","text":"OK"}]}]}""")
                 }
             }
         )
@@ -350,25 +483,25 @@ class ByokApiKeyUnitTest {
         assertEquals(AiProvider.GEMINI, (okOutcome as ConnectionTestOutcome.Success).provider)
 
         val repoInvalid = AiRepository(
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(url: String, headers: Map<String, String>, requestJson: String) =
                     GeminiHttpResponse(401, """{"error":{"message":"invalid_api_key"}}""")
             }
         )
-        val invalidOutcome = repoInvalid.testConnection(AiProvider.OPENAI, "sk-bad", "gpt-4o-mini", AiProvider.OPENAI.defaultBaseUrl)
+        val invalidOutcome = repoInvalid.testConnection(AiProvider.OPENAI, "sk-bad", "gpt-6-luna", AiProvider.OPENAI.defaultBaseUrl)
         assertEquals(GeminiErrorCategory.INVALID_KEY, (invalidOutcome as ConnectionTestOutcome.Failure).category)
 
         val repoQuota = AiRepository(
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(url: String, headers: Map<String, String>, requestJson: String) =
                     GeminiHttpResponse(429, """{"error":{"status":"RESOURCE_EXHAUSTED"}}""")
             }
         )
-        val quotaOutcome = repoQuota.testConnection(AiProvider.DEEPSEEK, "sk-ds", "deepseek-chat", AiProvider.DEEPSEEK.defaultBaseUrl)
+        val quotaOutcome = repoQuota.testConnection(AiProvider.DEEPSEEK, "sk-ds", "deepseek-v4-pro", AiProvider.DEEPSEEK.defaultBaseUrl)
         assertEquals(GeminiErrorCategory.QUOTA_EXCEEDED, (quotaOutcome as ConnectionTestOutcome.Failure).category)
 
         val repoNotFound = AiRepository(
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(url: String, headers: Map<String, String>, requestJson: String) =
                     GeminiHttpResponse(404, """{"error":"model 'unknown-model' not found"}""")
             }
@@ -380,7 +513,7 @@ class ByokApiKeyUnitTest {
         assertEquals(GeminiErrorCategory.INVALID_ENDPOINT, (badUrlOutcome as ConnectionTestOutcome.Failure).category)
 
         val repoNet = AiRepository(
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(url: String, headers: Map<String, String>, requestJson: String): GeminiHttpResponse =
                     throw IOException("No route to host")
             }
@@ -390,25 +523,25 @@ class ByokApiKeyUnitTest {
     }
 
     @Test
-    fun `primary gemini model 503 automatically falls back to fallback flash lite model`() = runTest {
-        val calledUrls = mutableListOf<String>()
+    fun `primary gemini model 503 automatically falls back to current fallback model`() = runTest {
+        val calledModels = mutableListOf<String>()
         val repo = AiRepository(
             apiKeyStorage = InMemoryApiKeyStorage("AIzaUserOwnKey000011112222"),
             configProvider = InMemoryAiConfigProvider(ActiveAiConfig(provider = AiProvider.GEMINI)),
-            transport = object : ProviderHttpTransport {
+            transport = object : TestTransport() {
                 override suspend fun postJson(
                     url: String,
                     headers: Map<String, String>,
                     requestJson: String
                 ): GeminiHttpResponse {
-                    calledUrls.add(url)
+                    calledModels.add(SimpleJson.parseObject(requestJson)["model"] as String)
                     assertEquals("AIzaUserOwnKey000011112222", headers["x-goog-api-key"])
-                    return if (url.contains("$PRIMARY_GEMINI_MODEL:")) {
+                    return if (calledModels.last() == PRIMARY_GEMINI_MODEL) {
                         GeminiHttpResponse(503, """{"error":{"message":"Service Unavailable"}}""")
                     } else {
                         GeminiHttpResponse(
                             200,
-                            """{"candidates":[{"content":{"parts":[{"text":"{\"items\":[{\"amount\":15.5,\"merchant\":\"Mamak\",\"category\":\"餐饮\",\"type\":\"EXPENSE\",\"paymentMethod\":\"现金\",\"dateOffsetDays\":0,\"note\":\"午餐 15.5\"}]}"}]}}]}"""
+                            """{"steps":[{"type":"model_output","content":[{"type":"text","text":"{\"items\":[{\"amount\":15.5,\"merchant\":\"Mamak\",\"category\":\"餐饮\",\"type\":\"EXPENSE\",\"paymentMethod\":\"现金\",\"dateOffsetDays\":0,\"note\":\"午餐 15.5\"}]}"}]}]}"""
                         )
                     }
                 }
@@ -416,9 +549,7 @@ class ByokApiKeyUnitTest {
         )
 
         val res = repo.parseSentence("午餐 15.5")
-        assertEquals(2, calledUrls.size)
-        assertTrue(calledUrls[0].contains("$PRIMARY_GEMINI_MODEL:"))
-        assertTrue(calledUrls[1].contains("$FALLBACK_GEMINI_MODEL:"))
+        assertEquals(listOf(PRIMARY_GEMINI_MODEL, FALLBACK_GEMINI_MODEL), calledModels)
         assertFalse(res.usedOfflineFallback)
         assertEquals(1550L, res.items.first().amountCents)
     }

@@ -35,44 +35,44 @@ enum class AiProvider(
     GEMINI(
         id = "gemini",
         shortName = "Gemini",
-        defaultModel = "gemini-2.5-flash",
+        defaultModel = "gemini-3.8-flash",
         defaultBaseUrl = "https://generativelanguage.googleapis.com",
         requiresApiKey = true,
         supportsVisionByDefault = true,
-        suggestedModels = listOf("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"),
+        suggestedModels = listOf("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-neon"),
         consoleUrl = "https://aistudio.google.com/apikey",
-        keyPrefixHint = "AIza"
+        keyPrefixHint = null
     ),
     OPENAI(
         id = "openai",
         shortName = "GPT",
-        defaultModel = "gpt-4o-mini",
+        defaultModel = "gpt-6-luna",
         defaultBaseUrl = "https://api.openai.com",
         requiresApiKey = true,
         supportsVisionByDefault = true,
-        suggestedModels = listOf("gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"),
+        suggestedModels = listOf("gpt-6-luna", "gpt-6.1-terra"),
         consoleUrl = "https://platform.openai.com/api-keys",
         keyPrefixHint = "sk-"
     ),
     CLAUDE(
         id = "claude",
         shortName = "Claude",
-        defaultModel = "claude-sonnet-4-20250514",
+        defaultModel = "claude-sonnet-5-5",
         defaultBaseUrl = "https://api.anthropic.com",
         requiresApiKey = true,
         supportsVisionByDefault = true,
-        suggestedModels = listOf("claude-sonnet-4-20250514", "claude-3-5-haiku-latest", "claude-3-7-sonnet-latest"),
+        suggestedModels = listOf("claude-sonnet-5-5", "claude-haiku-5-5"),
         consoleUrl = "https://console.anthropic.com/settings/keys",
         keyPrefixHint = "sk-ant-"
     ),
     DEEPSEEK(
         id = "deepseek",
         shortName = "DeepSeek",
-        defaultModel = "deepseek-chat",
+        defaultModel = "deepseek-flash",
         defaultBaseUrl = "https://api.deepseek.com",
         requiresApiKey = true,
-        supportsVisionByDefault = false,
-        suggestedModels = listOf("deepseek-chat", "deepseek-flash", "deepseek-reasoner"),
+        supportsVisionByDefault = true,
+        suggestedModels = listOf("deepseek-flash", "deepseek-v4-pro"),
         consoleUrl = "https://platform.deepseek.com/api_keys",
         keyPrefixHint = "sk-"
     ),
@@ -83,7 +83,7 @@ enum class AiProvider(
         defaultBaseUrl = "http://10.0.2.2:11434",
         requiresApiKey = false,
         supportsVisionByDefault = true,
-        suggestedModels = listOf("qwen2.5vl", "qwen2.5:7b", "llama3.2", "gemma3"),
+        suggestedModels = listOf("qwen2.5vl", "qwen3-vl:4b", "gemma3", "qwen2.5:7b"),
         consoleUrl = "https://ollama.com/download",
         keyPrefixHint = null
     );
