@@ -20,8 +20,35 @@ import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "suishouji_settings",
-    produceMigrations = { listOf(ModelPresetMigration) }
+    produceMigrations = { listOf(ModelPresetMigration, MonitoredPackageMigration) }
 )
+
+internal object MonitoredPackageMigration : DataMigration<Preferences> {
+    private val migrated = booleanPreferencesKey("monitored_packages_2026_12")
+    private val selectedPackagesKey = stringSetPreferencesKey("selected_packages")
+    private val packageReplacements = mapOf(
+        "my.com.maybank2u.m2umobile" to "com.maybank2u.life",
+        "com.ambank.amonline" to "com.ambank.ambankonline"
+    )
+
+    internal fun migratePackageSet(packages: Set<String>): Set<String> =
+        packages.mapTo(LinkedHashSet()) { pkg -> packageReplacements[pkg] ?: pkg }
+
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+        currentData[migrated] != true
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val prefs = currentData.toMutablePreferences()
+        val existing = prefs[selectedPackagesKey]
+        if (existing != null) {
+            prefs[selectedPackagesKey] = migratePackageSet(existing)
+        }
+        prefs[migrated] = true
+        return prefs
+    }
+
+    override suspend fun cleanUp() = Unit
+}
 
 internal object ModelPresetMigration : DataMigration<Preferences> {
     private val migrated = booleanPreferencesKey("model_presets_2026_12")

@@ -5,6 +5,12 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
+sealed interface NotificationMatchResult {
+    data object Unique : NotificationMatchResult
+    data class ExactDuplicate(val existing: TransactionEntity) : NotificationMatchResult
+    data class SuspectedDuplicate(val existing: TransactionEntity) : NotificationMatchResult
+}
+
 object DeduplicationEngine {
 
     private const val RECEIPT_MATCH_WINDOW_MS = 48L * 60L * 60L * 1000L
@@ -69,27 +75,71 @@ object DeduplicationEngine {
         merchant: String,
         paymentMethod: String,
         timestampMillis: Long
-    ): TransactionEntity? {
-        // 1. Exact notification key (notification updated / re-delivered by Android)
-        existing.firstOrNull { it.notificationKey == notificationKey }?.let { return it }
+    ): TransactionEntity? = (matchNotification(
+        existing = existing,
+        notificationKey = notificationKey,
+        textHash = textHash,
+        transactionRef = transactionRef,
+        amountCents = amountCents,
+        merchant = merchant,
+        paymentMethod = paymentMethod,
+        timestampMillis = timestampMillis
+    ) as? NotificationMatchResult.ExactDuplicate)?.existing
 
-        // 2. Same transaction reference
+    fun matchNotification(
+        existing: List<TransactionEntity>,
+        notificationKey: String,
+        textHash: String,
+        transactionRef: String?,
+        amountCents: Long,
+        merchant: String,
+        paymentMethod: String,
+        timestampMillis: Long
+    ): NotificationMatchResult {
         val normRef = transactionRef?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+        val normMethod = paymentMethod.trim()
+
+        // 1. Same bank/paymentMethod + same transaction reference => definitively the same transaction
         if (normRef != null) {
-            existing.firstOrNull {
-                !it.transactionRef.isNullOrBlank() && it.transactionRef.trim().uppercase() == normRef
-            }?.let { return it }
+            existing.firstOrNull { tx ->
+                tx.paymentMethod.equals(normMethod, ignoreCase = true) &&
+                    !tx.transactionRef.isNullOrBlank() &&
+                    tx.transactionRef.trim().uppercase() == normRef
+            }?.let { return NotificationMatchResult.ExactDuplicate(it) }
         }
 
-        // 3. Same notification content hash or identical amount+method+merchant pushed twice within 10 mins
-        return existing.firstOrNull { tx ->
+        // 2. Match the original Android delivery. Banks can reuse the same key and text.
+        existing.firstOrNull { tx ->
+            if (!tx.paymentMethod.equals(normMethod, ignoreCase = true)) return@firstOrNull false
+            val existingRef = tx.transactionRef?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+            if (normRef != null && existingRef != null && existingRef != normRef) {
+                return@firstOrNull false
+            }
+            tx.notificationTextHash == textHash &&
+                tx.notificationKey == notificationKey &&
+                tx.timestampMillis == timestampMillis
+        }?.let { return NotificationMatchResult.ExactDuplicate(it) }
+
+        // 3. If both transactions have explicit, different refs, NEVER merge or treat as suspected duplicate
+        if (normRef != null) {
+            return NotificationMatchResult.Unique
+        }
+
+        // 4. Keep similar notifications without a reference as separate records for review.
+        val normMerchant = normalizeMerchant(merchant)
+        val suspected = existing.firstOrNull { tx ->
+            if (!tx.paymentMethod.equals(normMethod, ignoreCase = true)) return@firstOrNull false
             val delta = abs(tx.timestampMillis - timestampMillis)
-            delta <= NOTIFICATION_REPEAT_WINDOW_MS && (
-                tx.notificationTextHash == textHash ||
-                    (tx.amountCents == amountCents &&
-                        tx.paymentMethod.equals(paymentMethod, ignoreCase = true) &&
-                        merchantSimilarity(normalizeMerchant(tx.merchant), normalizeMerchant(merchant)) >= 0.7)
-                )
+            delta <= NOTIFICATION_REPEAT_WINDOW_MS &&
+                amountCents > 0L &&
+                tx.amountCents == amountCents &&
+                (tx.notificationTextHash == textHash ||
+                    merchantSimilarity(normalizeMerchant(tx.merchant), normMerchant) >= 0.7)
+        }
+        return if (suspected != null) {
+            NotificationMatchResult.SuspectedDuplicate(suspected)
+        } else {
+            NotificationMatchResult.Unique
         }
     }
 

@@ -126,7 +126,7 @@ data class MonitoredAppInfo(
 object MalaysianPaymentApps {
     val presets: List<MonitoredAppInfo> = listOf(
         MonitoredAppInfo("my.com.tngdigital.ewallet", "Touch 'n Go eWallet", "Touch 'n Go eWallet", true),
-        MonitoredAppInfo("my.com.maybank2u.m2umobile", "MAE by Maybank2u", "Maybank MAE", true),
+        MonitoredAppInfo("com.maybank2u.life", "MAE by Maybank2u", "Maybank MAE", true),
         MonitoredAppInfo("com.grabtaxi.passenger", "Grab (GrabPay)", "GrabPay", true),
         MonitoredAppInfo("com.cimbmalaysia.octo", "CIMB OCTO", "CIMB OCTO", false),
         MonitoredAppInfo("com.cimbclicks.android", "CIMB Clicks", "CIMB", false),
@@ -137,7 +137,7 @@ object MalaysianPaymentApps {
         MonitoredAppInfo("my.com.hongleongbank.hlbconnect", "HLB Connect", "Hong Leong", false),
         MonitoredAppInfo("com.bigpayme.app", "BigPay", "BigPay", false),
         MonitoredAppInfo("com.bankislam.bimbmobile", "GO by Bank Islam", "Bank Islam", false),
-        MonitoredAppInfo("com.ambank.amonline", "AmOnline", "AmBank", false)
+        MonitoredAppInfo("com.ambank.ambankonline", "AmOnline", "AmBank", false)
     )
 
     val defaultPackageSet: Set<String> = presets.filter { it.isDefaultSelected }.map { it.packageName }.toSet()

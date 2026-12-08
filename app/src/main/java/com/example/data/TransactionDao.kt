@@ -31,6 +31,28 @@ interface TransactionDao {
     @Update
     suspend fun update(entity: TransactionEntity)
 
+    @Query(
+        """
+        UPDATE transactions
+        SET status = :postedStatus,
+            isAmountUnclear = 0,
+            isStatusUnclear = 0,
+            needsReviewReason = NULL,
+            updatedAtMillis = :updatedAtMillis
+        WHERE id = :id
+          AND status = :pendingStatus
+          AND isAmountUnclear = 0
+          AND isStatusUnclear = 0
+          AND amountCents > 0
+        """
+    )
+    suspend fun confirmIfEligible(
+        id: Long,
+        postedStatus: TransactionStatus = TransactionStatus.POSTED,
+        pendingStatus: TransactionStatus = TransactionStatus.PENDING,
+        updatedAtMillis: Long
+    ): Int
+
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
 }

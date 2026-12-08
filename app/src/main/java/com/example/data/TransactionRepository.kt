@@ -5,18 +5,42 @@ import com.example.domain.DeduplicationEngine
 import com.example.domain.DuplicateCandidate
 import com.example.domain.MalaysiaTime
 import com.example.domain.MoneyFormatter
+import com.example.domain.NotificationMatchResult
 import com.example.domain.NotificationParseOutcome
 import com.example.domain.ParsedSentenceItem
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+data class IngestNotificationOutcome(
+    val transactionId: Long,
+    val status: TransactionStatus,
+    val entity: TransactionEntity
+)
+
+sealed interface ConfirmByIdOutcome {
+    data class Confirmed(val entity: TransactionEntity) : ConfirmByIdOutcome
+    data class AlreadyPosted(val entity: TransactionEntity) : ConfirmByIdOutcome
+    data class RequiresReview(val entity: TransactionEntity) : ConfirmByIdOutcome
+    data object NotFound : ConfirmByIdOutcome
+}
 
 class TransactionRepository(private val dao: TransactionDao) {
+
+    companion object {
+        // Shared across ViewModel, NotificationListenerService, and BroadcastReceiver instances
+        // so concurrent check-then-write operations on the ledger never race.
+        private val writeMutex = Mutex()
+    }
 
     val allTransactions: Flow<List<TransactionEntity>> = dao.observeAll()
 
     suspend fun getAllSnapshot(): List<TransactionEntity> = dao.getAllSnapshot()
+
+    suspend fun getById(id: Long): TransactionEntity? = dao.getById(id)
 
     suspend fun insertManualTransaction(
         type: TransactionType,
@@ -139,9 +163,15 @@ class TransactionRepository(private val dao: TransactionDao) {
         parsed: NotificationParseOutcome.ParsedTransaction,
         notificationKey: String,
         mode: AutoRecordMode
-    ): Long? {
+    ): Long? = ingestNotificationWithOutcome(parsed, notificationKey, mode)?.transactionId
+
+    suspend fun ingestNotificationWithOutcome(
+        parsed: NotificationParseOutcome.ParsedTransaction,
+        notificationKey: String,
+        mode: AutoRecordMode
+    ): IngestNotificationOutcome? = writeMutex.withLock {
         val existing = dao.getAllSnapshot()
-        val duplicate = DeduplicationEngine.findDuplicateForNotification(
+        val match = DeduplicationEngine.matchNotification(
             existing = existing,
             notificationKey = notificationKey,
             textHash = parsed.textHash,
@@ -164,50 +194,154 @@ class TransactionRepository(private val dao: TransactionDao) {
             null
         }
 
-        if (duplicate != null) {
-            // Update existing record if the updated notification clarifies amount/ref, without creating a duplicate row
-            val updated = duplicate.copy(
-                amountCents = if (duplicate.isAmountUnclear && !parsed.isAmountUnclear) parsed.amountCents else duplicate.amountCents,
-                isAmountUnclear = if (duplicate.isAmountUnclear && !parsed.isAmountUnclear) false else duplicate.isAmountUnclear,
-                transactionRef = duplicate.transactionRef ?: parsed.transactionRef,
-                notificationKey = notificationKey,
-                notificationTextHash = parsed.textHash,
-                status = if (duplicate.status == TransactionStatus.PENDING && !shouldBePending) {
+        when (match) {
+            is NotificationMatchResult.ExactDuplicate -> {
+                val duplicate = match.existing
+                val sameDelivery = duplicate.notificationKey == notificationKey &&
+                    duplicate.notificationTextHash == parsed.textHash &&
+                    duplicate.timestampMillis == parsed.timestampMillis
+                if (duplicate.status == TransactionStatus.POSTED || sameDelivery) {
+                    return@withLock IngestNotificationOutcome(duplicate.id, duplicate.status, duplicate)
+                }
+                val updatedIsAmountUnclear = duplicate.isAmountUnclear && parsed.isAmountUnclear
+                val updatedIsStatusUnclear = duplicate.isStatusUnclear && parsed.isStatusUnclear
+                val useIncomingAmount = !parsed.isAmountUnclear && parsed.amountCents > 0L &&
+                    (!parsed.isStatusUnclear || duplicate.isAmountUnclear)
+                val updatedAmountCents = if (useIncomingAmount) {
+                    parsed.amountCents
+                } else {
+                    duplicate.amountCents
+                }
+                val updatedShouldBePending = updatedIsAmountUnclear ||
+                    updatedIsStatusUnclear ||
+                    mode == AutoRecordMode.CONFIRM_FIRST
+                val updatedStatus = if (duplicate.status == TransactionStatus.PENDING && !updatedShouldBePending) {
                     TransactionStatus.POSTED
                 } else {
                     duplicate.status
-                },
-                needsReviewReason = if (duplicate.status == TransactionStatus.PENDING && !shouldBePending) {
-                    null
+                }
+                val updatedReviewReason = when {
+                    updatedStatus == TransactionStatus.POSTED -> null
+                    !updatedIsAmountUnclear && !updatedIsStatusUnclear ->
+                        if (mode == AutoRecordMode.CONFIRM_FIRST) "已开启“先确认”模式，待您核对后入账" else null
+                    else -> parsed.unclearReason ?: duplicate.needsReviewReason
+                }
+                val updatedMerchant = if (
+                    (duplicate.merchant.endsWith("消费") || duplicate.merchant.isBlank()) &&
+                    parsed.merchant.isNotBlank()
+                ) {
+                    parsed.merchant
                 } else {
-                    duplicate.needsReviewReason
-                },
-                updatedAtMillis = now
-            )
-            dao.update(updated)
-            return duplicate.id
-        }
+                    duplicate.merchant
+                }
+                val updated = duplicate.copy(
+                    amountCents = updatedAmountCents,
+                    isAmountUnclear = updatedIsAmountUnclear,
+                    isStatusUnclear = updatedIsStatusUnclear,
+                    merchant = updatedMerchant,
+                    transactionRef = duplicate.transactionRef ?: parsed.transactionRef,
+                    notificationKey = notificationKey,
+                    notificationTextHash = parsed.textHash,
+                    status = updatedStatus,
+                    needsReviewReason = updatedReviewReason,
+                    updatedAtMillis = now
+                )
+                dao.update(updated)
+                return@withLock IngestNotificationOutcome(
+                    transactionId = duplicate.id,
+                    status = updatedStatus,
+                    entity = updated
+                )
+            }
 
-        val entity = TransactionEntity(
-            type = parsed.type,
-            status = targetStatus,
-            amountCents = parsed.amountCents,
-            currency = "MYR",
-            merchant = parsed.merchant,
-            category = parsed.category,
-            paymentMethod = parsed.paymentMethod,
-            timestampMillis = parsed.timestampMillis,
-            source = RecordSource.NOTIFICATION,
-            transactionRef = parsed.transactionRef,
-            notificationKey = notificationKey,
-            notificationTextHash = parsed.textHash,
-            note = parsed.summaryNote,
-            needsReviewReason = reviewReason,
-            isAmountUnclear = parsed.isAmountUnclear,
-            createdAtMillis = now,
+            is NotificationMatchResult.SuspectedDuplicate -> {
+                val suspectedReason = parsed.unclearReason
+                    ?: "疑似重复付款（缺少交易编号），请核对是否为两笔消费"
+                val entity = TransactionEntity(
+                    type = parsed.type,
+                    status = TransactionStatus.PENDING,
+                    amountCents = parsed.amountCents,
+                    currency = "MYR",
+                    merchant = parsed.merchant,
+                    category = parsed.category,
+                    paymentMethod = parsed.paymentMethod,
+                    timestampMillis = parsed.timestampMillis,
+                    source = RecordSource.NOTIFICATION,
+                    transactionRef = parsed.transactionRef,
+                    notificationKey = notificationKey,
+                    notificationTextHash = parsed.textHash,
+                    note = parsed.summaryNote,
+                    needsReviewReason = suspectedReason,
+                    isAmountUnclear = parsed.isAmountUnclear,
+                    isStatusUnclear = parsed.isStatusUnclear,
+                    createdAtMillis = now,
+                    updatedAtMillis = now
+                )
+                val rowId = dao.insert(entity)
+                return@withLock IngestNotificationOutcome(
+                    transactionId = rowId,
+                    status = TransactionStatus.PENDING,
+                    entity = entity.copy(id = rowId)
+                )
+            }
+
+            NotificationMatchResult.Unique -> {
+                val entity = TransactionEntity(
+                    type = parsed.type,
+                    status = targetStatus,
+                    amountCents = parsed.amountCents,
+                    currency = "MYR",
+                    merchant = parsed.merchant,
+                    category = parsed.category,
+                    paymentMethod = parsed.paymentMethod,
+                    timestampMillis = parsed.timestampMillis,
+                    source = RecordSource.NOTIFICATION,
+                    transactionRef = parsed.transactionRef,
+                    notificationKey = notificationKey,
+                    notificationTextHash = parsed.textHash,
+                    note = parsed.summaryNote,
+                    needsReviewReason = reviewReason,
+                    isAmountUnclear = parsed.isAmountUnclear,
+                    isStatusUnclear = parsed.isStatusUnclear,
+                    createdAtMillis = now,
+                    updatedAtMillis = now
+                )
+                val rowId = dao.insert(entity)
+                return@withLock IngestNotificationOutcome(
+                    transactionId = rowId,
+                    status = targetStatus,
+                    entity = entity.copy(id = rowId)
+                )
+            }
+        }
+    }
+
+    suspend fun confirmPendingByIdIfEligible(id: Long): ConfirmByIdOutcome = writeMutex.withLock {
+        val existing = dao.getById(id) ?: return@withLock ConfirmByIdOutcome.NotFound
+        if (existing.status != TransactionStatus.PENDING) {
+            return@withLock ConfirmByIdOutcome.AlreadyPosted(existing)
+        }
+        if (!existing.canQuickConfirm()) {
+            return@withLock ConfirmByIdOutcome.RequiresReview(existing)
+        }
+        val now = MalaysiaTime.nowMillis()
+        val updatedRows = dao.confirmIfEligible(id = id, updatedAtMillis = now)
+        if (updatedRows == 0) {
+            val latest = dao.getById(id) ?: return@withLock ConfirmByIdOutcome.NotFound
+            return@withLock if (latest.status != TransactionStatus.PENDING) {
+                ConfirmByIdOutcome.AlreadyPosted(latest)
+            } else {
+                ConfirmByIdOutcome.RequiresReview(latest)
+            }
+        }
+        val confirmed = dao.getById(id) ?: existing.copy(
+            status = TransactionStatus.POSTED,
+            isAmountUnclear = false,
+            isStatusUnclear = false,
+            needsReviewReason = null,
             updatedAtMillis = now
         )
-        return dao.insert(entity)
+        ConfirmByIdOutcome.Confirmed(confirmed)
     }
 
     suspend fun updateTransaction(entity: TransactionEntity) {
@@ -221,7 +355,7 @@ class TransactionRepository(private val dao: TransactionDao) {
         category: String,
         type: TransactionType,
         paymentMethod: String
-    ) {
+    ) = writeMutex.withLock {
         dao.update(
             entity.copy(
                 amountCents = amountCents,
@@ -231,13 +365,14 @@ class TransactionRepository(private val dao: TransactionDao) {
                 paymentMethod = paymentMethod,
                 status = TransactionStatus.POSTED,
                 isAmountUnclear = false,
+                isStatusUnclear = false,
                 needsReviewReason = null,
                 updatedAtMillis = MalaysiaTime.nowMillis()
             )
         )
     }
 
-    suspend fun deleteTransaction(id: Long) {
+    suspend fun deleteTransaction(id: Long) = writeMutex.withLock {
         dao.deleteById(id)
     }
 

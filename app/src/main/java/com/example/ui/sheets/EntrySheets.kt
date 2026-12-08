@@ -783,6 +783,8 @@ fun ReceiptScanSheet(
 @Composable
 fun PendingReviewSheet(
     pendingTransactions: List<TransactionEntity>,
+    focusedTransactionId: Long? = null,
+    onShowAllPending: () -> Unit = {},
     transparencyPercent: Int = 35,
     onConfirmPending: (
         entity: TransactionEntity,
@@ -797,6 +799,18 @@ fun PendingReviewSheet(
 ) {
     val strings = LocalAppStrings.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val displayedTransactions = remember(pendingTransactions, focusedTransactionId) {
+        if (focusedTransactionId != null) {
+            val focused = pendingTransactions.firstOrNull { it.id == focusedTransactionId }
+            if (focused != null) listOf(focused) else pendingTransactions
+        } else {
+            pendingTransactions
+        }
+    }
+    val showingFocusedOnly = focusedTransactionId != null &&
+        displayedTransactions.size == 1 &&
+        pendingTransactions.size > 1
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -811,17 +825,32 @@ fun PendingReviewSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(strings.pendingSheetTitle(pendingTransactions.size), style = MaterialTheme.typography.headlineSmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    strings.pendingSheetTitle(pendingTransactions.size),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                if (showingFocusedOnly) {
+                    TextButton(onClick = onShowAllPending) {
+                        Text(strings.pendingNotification.showAllPendingBtn(pendingTransactions.size))
+                    }
+                }
+            }
             Text(
                 strings.pendingSheetSubtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (pendingTransactions.isEmpty()) {
+            if (displayedTransactions.isEmpty()) {
                 Text(strings.pendingSheetEmpty, style = MaterialTheme.typography.bodyMedium)
             } else {
-                pendingTransactions.forEach { tx ->
+                displayedTransactions.forEach { tx ->
                     var amountText by remember(tx.id) {
                         mutableStateOf(
                             if (tx.amountCents > 0L) MoneyFormatter.centsToDecimalInput(tx.amountCents) else ""

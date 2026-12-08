@@ -50,6 +50,26 @@ private class InMemoryTransactionDao : TransactionDao {
         items.value = items.value.map { if (it.id == entity.id) entity else it }
     }
 
+    override suspend fun confirmIfEligible(
+        id: Long,
+        postedStatus: TransactionStatus,
+        pendingStatus: TransactionStatus,
+        updatedAtMillis: Long
+    ): Int {
+        val current = getById(id) ?: return 0
+        if (!current.canQuickConfirm() || current.status != pendingStatus) return 0
+        update(
+            current.copy(
+                status = postedStatus,
+                isAmountUnclear = false,
+                isStatusUnclear = false,
+                needsReviewReason = null,
+                updatedAtMillis = updatedAtMillis
+            )
+        )
+        return 1
+    }
+
     override suspend fun deleteById(id: Long) {
         items.value = items.value.filterNot { it.id == id }
     }

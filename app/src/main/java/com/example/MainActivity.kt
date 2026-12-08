@@ -63,8 +63,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.TransactionEntity
+import com.example.domain.AutoRecordMode
 import com.example.domain.MalaysiaTime
 import com.example.domain.TransactionStatus
+import com.example.notification.NotificationPermissionHelper
 import com.example.ui.LedgerViewModel
 import com.example.ui.ReceiptScanState
 import com.example.ui.components.DuplicateMatchDialog
@@ -104,6 +106,7 @@ enum class AppTab(
 data class WidgetLaunchCommand(
     val action: String,
     val date: LocalDate? = null,
+    val transactionId: Long? = null,
     val seq: Long = System.nanoTime()
 )
 
@@ -146,9 +149,15 @@ class MainActivity : ComponentActivity() {
         val action = intent?.getStringExtra(WidgetIntents.EXTRA_WIDGET_ACTION) ?: return
         val dateStr = intent.getStringExtra(WidgetIntents.EXTRA_WIDGET_DATE)
         val parsedDate = dateStr?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        pendingWidgetCommand = WidgetLaunchCommand(action = action, date = parsedDate)
+        val txId = intent.getLongExtra(WidgetIntents.EXTRA_PENDING_TX_ID, -1L).takeIf { it > 0L }
+        pendingWidgetCommand = WidgetLaunchCommand(
+            action = action,
+            date = parsedDate,
+            transactionId = txId
+        )
         intent.removeExtra(WidgetIntents.EXTRA_WIDGET_ACTION)
         intent.removeExtra(WidgetIntents.EXTRA_WIDGET_DATE)
+        intent.removeExtra(WidgetIntents.EXTRA_PENDING_TX_ID)
     }
 
     private fun requestOptimalRefreshRate() {
@@ -191,6 +200,7 @@ fun SuishoujiApp(
     val apiKeyTestState by viewModel.apiKeyTestState.collectAsStateWithLifecycle()
     val glassTransparency by viewModel.effectiveGlassTransparency.collectAsStateWithLifecycle()
     val notificationGranted by viewModel.notificationPermissionGranted.collectAsStateWithLifecycle()
+    val postNotificationGranted by viewModel.postNotificationPermissionGranted.collectAsStateWithLifecycle()
     val receiptScanState by viewModel.receiptScanState.collectAsStateWithLifecycle()
     val pendingDuplicate by viewModel.pendingDuplicate.collectAsStateWithLifecycle()
     val sentenceState by viewModel.sentenceState.collectAsStateWithLifecycle()
@@ -203,6 +213,7 @@ fun SuishoujiApp(
     var showManualSheet by rememberSaveable { mutableStateOf(false) }
     var showSentenceSheet by rememberSaveable { mutableStateOf(false) }
     var showPendingSheet by rememberSaveable { mutableStateOf(false) }
+    var focusedPendingTxId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showScanChooser by rememberSaveable { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
 
@@ -252,7 +263,30 @@ fun SuishoujiApp(
             }
             WidgetIntents.ACTION_OPEN_PENDING_REVIEW -> {
                 currentTab = AppTab.HOME
+                focusedPendingTxId = null
                 showPendingSheet = true
+            }
+            WidgetIntents.ACTION_OPEN_PENDING_TX -> {
+                val txId = cmd.transactionId
+                if (txId != null) {
+                    val tx = viewModel.getTransactionById(txId)
+                    when {
+                        tx == null -> viewModel.showMessage(appStrings.pendingNotification.notFoundToast)
+                        tx.status == TransactionStatus.PENDING -> {
+                            currentTab = AppTab.HOME
+                            focusedPendingTxId = tx.id
+                            showPendingSheet = true
+                        }
+                        else -> {
+                            viewModel.showMessage(appStrings.pendingNotification.alreadyPostedToast)
+                            editingTransaction = tx
+                        }
+                    }
+                } else {
+                    currentTab = AppTab.HOME
+                    focusedPendingTxId = null
+                    showPendingSheet = true
+                }
             }
         }
         onConsumeWidgetCommand()
@@ -307,6 +341,22 @@ fun SuishoujiApp(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         uri?.let { viewModel.processReceiptUri(it) }
+    }
+
+    val postNotificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        viewModel.refreshNotificationPermission()
+    }
+
+    val requestOrManagePostNotifications = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !NotificationPermissionHelper.isPostNotificationsGranted(context)
+        ) {
+            postNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            NotificationPermissionHelper.openAppNotificationSettings(context)
+        }
     }
 
     val handlePickGallery = {
@@ -417,7 +467,10 @@ fun SuishoujiApp(
                                     viewModel.resetSentenceState()
                                     showSentenceSheet = true
                                 },
-                                onOpenPendingQueue = { showPendingSheet = true },
+                                onOpenPendingQueue = {
+                                    focusedPendingTxId = null
+                                    showPendingSheet = true
+                                },
                                 onTogglePauseAutoRecord = viewModel::setAutoRecordEnabled,
                                 onOpenSettings = {
                                     settingsSubPage = SettingsSubPage.MAIN
@@ -467,6 +520,8 @@ fun SuishoujiApp(
                                 apiKeyTestState = apiKeyTestState,
                                 glassTransparencyPercent = glassTransparency,
                                 notificationPermissionGranted = notificationGranted,
+                                postNotificationGranted = postNotificationGranted,
+                                onRequestPostNotificationPermission = requestOrManagePostNotifications,
                                 subPage = settingsSubPage,
                                 onSubPageChange = { settingsSubPage = it },
                                 onSelectLanguage = viewModel::setAppLanguage,
@@ -480,7 +535,15 @@ fun SuishoujiApp(
                                 onGlassTransparencyChange = viewModel::updateGlassTransparency,
                                 onSetHideWidgetAmount = viewModel::setHideWidgetAmount,
                                 onSetAutoRecordEnabled = viewModel::setAutoRecordEnabled,
-                                onSetAutoRecordMode = viewModel::setAutoRecordMode,
+                                onSetAutoRecordMode = { mode ->
+                                    viewModel.setAutoRecordMode(mode)
+                                    if (mode == AutoRecordMode.CONFIRM_FIRST &&
+                                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !NotificationPermissionHelper.isPostNotificationsGranted(context)
+                                    ) {
+                                        postNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                },
                                 onTogglePackage = viewModel::toggleMonitoredPackage,
                                 onResetDefaultPackages = viewModel::resetMonitoredPackages,
                                 onAddCustomPackage = viewModel::addCustomPackage
@@ -582,10 +645,15 @@ fun SuishoujiApp(
         val pendingList = transactions.filter { it.status == TransactionStatus.PENDING }
         PendingReviewSheet(
             pendingTransactions = pendingList,
+            focusedTransactionId = focusedPendingTxId,
+            onShowAllPending = { focusedPendingTxId = null },
             transparencyPercent = glassTransparency,
             onConfirmPending = viewModel::confirmPending,
             onDeletePending = viewModel::deleteTransaction,
-            onDismiss = { showPendingSheet = false }
+            onDismiss = {
+                showPendingSheet = false
+                focusedPendingTxId = null
+            }
         )
     }
 

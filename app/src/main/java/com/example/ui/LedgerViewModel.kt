@@ -31,6 +31,7 @@ import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
 import com.example.notification.NotificationPermissionHelper
+import com.example.notification.PendingTransactionNotifier
 import com.example.ui.i18n.stringsForLanguage
 import com.example.util.ImageStorageHelper
 import com.example.widget.WidgetUpdater
@@ -184,6 +185,11 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     )
     val notificationPermissionGranted: StateFlow<Boolean> = _notificationPermissionGranted.asStateFlow()
 
+    private val _postNotificationPermissionGranted = MutableStateFlow(
+        NotificationPermissionHelper.canPostNotifications(application)
+    )
+    val postNotificationPermissionGranted: StateFlow<Boolean> = _postNotificationPermissionGranted.asStateFlow()
+
     // Heavy summary aggregation runs on Dispatchers.Default to keep UI thread at 120fps
     val monthlySummary: StateFlow<MonthlySummary> = combine(
         allTransactions,
@@ -209,8 +215,15 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
     fun refreshNotificationPermission() {
+        val app = getApplication<Application>()
         _notificationPermissionGranted.value =
-            NotificationPermissionHelper.isNotificationListenerEnabled(getApplication())
+            NotificationPermissionHelper.isNotificationListenerEnabled(app)
+        _postNotificationPermissionGranted.value =
+            NotificationPermissionHelper.canPostNotifications(app)
+    }
+
+    suspend fun getTransactionById(id: Long): TransactionEntity? = withContext(Dispatchers.IO) {
+        repository.getById(id)
     }
 
     fun clearSnackbar() {
@@ -640,6 +653,7 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
                 type = type,
                 paymentMethod = paymentMethod
             )
+            PendingTransactionNotifier.cancelForTransaction(getApplication(), entity.id)
             WidgetUpdater.refreshAllAsync(getApplication())
             _snackbarMessage.value = "已确认入账"
         }
@@ -648,6 +662,9 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     fun updateTransaction(entity: TransactionEntity) {
         viewModelScope.launch {
             repository.updateTransaction(entity)
+            if (entity.status == TransactionStatus.POSTED) {
+                PendingTransactionNotifier.cancelForTransaction(getApplication(), entity.id)
+            }
             WidgetUpdater.refreshAllAsync(getApplication())
             _snackbarMessage.value = "已更新账单"
         }
@@ -656,6 +673,7 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     fun deleteTransaction(id: Long) {
         viewModelScope.launch {
             repository.deleteTransaction(id)
+            PendingTransactionNotifier.cancelForTransaction(getApplication(), id)
             WidgetUpdater.refreshAllAsync(getApplication())
             _snackbarMessage.value = "已删除账单"
         }

@@ -1,20 +1,25 @@
 package com.example.notification
 
+import android.Manifest
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.example.data.AppDatabase
 import com.example.data.SettingsRepository
 import com.example.data.TransactionRepository
 import com.example.domain.LocalNotificationParser
 import com.example.domain.MalaysiaTime
 import com.example.domain.NotificationParseOutcome
+import com.example.domain.TransactionStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,11 +34,43 @@ object NotificationPermissionHelper {
             .contains(context.packageName)
     }
 
+    fun isPostNotificationsGranted(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
+    fun canPostNotifications(context: Context): Boolean {
+        return isPostNotificationsGranted(context) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
     fun openNotificationListenerSettings(context: Context) {
         val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
+    }
+
+    fun openAppNotificationSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(fallback)
+        }
     }
 }
 
@@ -89,13 +126,27 @@ class PaymentNotificationListenerService : NotificationListenerService() {
                         Log.d(TAG, "Ignored notification from $pkg: ${outcome.reason}")
                     }
                     is NotificationParseOutcome.ParsedTransaction -> {
-                        val rowId = transactionRepository.ingestNotification(
+                        val ingestOutcome = transactionRepository.ingestNotificationWithOutcome(
                             parsed = outcome,
                             notificationKey = notificationKey,
                             mode = settings.mode
                         )
+                        if (ingestOutcome != null) {
+                            if (ingestOutcome.status == TransactionStatus.PENDING) {
+                                PendingTransactionNotifier.notifyPendingTransaction(
+                                    context = applicationContext,
+                                    entity = ingestOutcome.entity,
+                                    language = settings.language
+                                )
+                            } else {
+                                PendingTransactionNotifier.cancelForTransaction(
+                                    context = applicationContext,
+                                    transactionId = ingestOutcome.transactionId
+                                )
+                            }
+                        }
                         com.example.widget.WidgetUpdater.refreshAllAsync(applicationContext)
-                        Log.d(TAG, "Ingested local notification transaction id=$rowId from $pkg")
+                        Log.d(TAG, "Ingested local notification transaction id=${ingestOutcome?.transactionId} status=${ingestOutcome?.status} from $pkg")
                     }
                 }
             } catch (e: Exception) {
@@ -107,7 +158,7 @@ class PaymentNotificationListenerService : NotificationListenerService() {
     private fun resolveAppLabel(packageName: String): String? {
         return try {
             val appInfo = packageManager.getApplicationInfo(packageName, 0)
-            packageManager.getApplicationLabel(appInfo)?.toString()
+            packageManager.getApplicationLabel(appInfo).toString()
         } catch (_: PackageManager.NameNotFoundException) {
             null
         }

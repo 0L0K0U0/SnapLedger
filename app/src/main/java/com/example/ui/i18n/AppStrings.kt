@@ -19,6 +19,24 @@ data class ModelSetupStrings(
     val probeMismatch: String,
 )
 
+data class PendingNotificationStrings(
+    val channelName: String,
+    val channelDesc: String,
+    val reviewTitle: (String) -> String,
+    val confirmAction: String,
+    val viewDetailsAction: String,
+    val reviewAction: String,
+    val readyToConfirmHint: String,
+    val postNotifTitle: String,
+    val postNotifGrantedDesc: String,
+    val postNotifMissingDesc: String,
+    val postNotifGrantBtn: String,
+    val postNotifManageBtn: String,
+    val alreadyPostedToast: String,
+    val notFoundToast: String,
+    val showAllPendingBtn: (Int) -> String
+)
+
 data class AppStrings(
     val language: AppLanguage,
     val appBrandTitle: String,
@@ -276,6 +294,9 @@ data class AppStrings(
     val aiErrorEndpointHint: String,
     val aiErrorModelNotFoundHint: String
 ) {
+    val pendingNotification: PendingNotificationStrings
+        get() = pendingNotificationStringsFor(language)
+
     fun typeLabel(type: TransactionType): String = when (language) {
         AppLanguage.ZH -> type.labelZh
         AppLanguage.EN -> when (type) {
@@ -810,6 +831,24 @@ private val zhStrings = AppStrings(
     aiErrorModelNotFoundHint = "未找到指定的 AI 模型（404），请核对模型名称是否拼写正确。"
 )
 
+private val zhPendingNotificationStrings = PendingNotificationStrings(
+    channelName = "待确认账单提醒",
+    channelDesc = "“先确认”模式或金额待核对时，发送可一键入账或查看详情的通知提醒",
+    reviewTitle = { method -> "$method · 待核对账单" },
+    confirmAction = "确认入账",
+    viewDetailsAction = "查看详情",
+    reviewAction = "去核对",
+    readyToConfirmHint = "待确认入账",
+    postNotifTitle = "提醒发送权限（用于待确认通知）",
+    postNotifGrantedDesc = "已开启：待确认账单会在通知栏/系统胶囊提醒展示，可直接确认入账或查看详情。",
+    postNotifMissingDesc = "未开启：仍会自动生成待确认账单，可在应用内「待确认」列表核对并入账。",
+    postNotifGrantBtn = "开启提醒发送权限",
+    postNotifManageBtn = "管理提醒发送权限",
+    alreadyPostedToast = "该账单已确认入账",
+    notFoundToast = "未找到对应的待确认账单",
+    showAllPendingBtn = { count -> "查看全部待确认 ($count)" }
+)
+
 private val enStrings = AppStrings(
     language = AppLanguage.EN,
     appBrandTitle = "SnapLedger",
@@ -1149,6 +1188,24 @@ private val enStrings = AppStrings(
     aiErrorQuotaHintFor = { p -> "Your ${p.shortName} quota or rate limit was reached (429). Try again shortly or switch providers." },
     aiErrorEndpointHint = "Invalid AI Base URL configured. Check your endpoint in Settings → AI Models & API Keys.",
     aiErrorModelNotFoundHint = "Selected AI model was not found (404). Check the model ID in Settings."
+)
+
+private val enPendingNotificationStrings = PendingNotificationStrings(
+    channelName = "Pending Bill Reminders",
+    channelDesc = "Quick confirm or review reminders for pending payment notifications",
+    reviewTitle = { method -> "$method · Needs Review" },
+    confirmAction = "Confirm & Post",
+    viewDetailsAction = "View Details",
+    reviewAction = "Review",
+    readyToConfirmHint = "Waiting for confirmation",
+    postNotifTitle = "Reminder Notification Permission",
+    postNotifGrantedDesc = "Enabled: pending bills appear in the notification shade (and supported system capsules) for quick confirmation.",
+    postNotifMissingDesc = "Disabled: pending bills are still saved in-app so you can review and post them anytime.",
+    postNotifGrantBtn = "Allow Reminder Notifications",
+    postNotifManageBtn = "Manage Reminder Notifications",
+    alreadyPostedToast = "This transaction is already posted",
+    notFoundToast = "Pending transaction not found",
+    showAllPendingBtn = { count -> "View all pending ($count)" }
 )
 
 private val msStrings = AppStrings(
@@ -1491,6 +1548,30 @@ private val msStrings = AppStrings(
     aiErrorEndpointHint = "Format Base URL tidak sah. Semak alamat dalam Tetapan → Model AI & Kunci API.",
     aiErrorModelNotFoundHint = "Model AI tidak ditemui (404). Semak nama model dalam Tetapan."
 )
+
+private val msPendingNotificationStrings = PendingNotificationStrings(
+    channelName = "Peringatan Bil Menunggu",
+    channelDesc = "Peringatan untuk sahkan pantas atau semak bil yang menunggu pengesahan",
+    reviewTitle = { method -> "$method · Perlu Disemak" },
+    confirmAction = "Sahkan & Rekod",
+    viewDetailsAction = "Lihat Butiran",
+    reviewAction = "Semak",
+    readyToConfirmHint = "Menunggu pengesahan",
+    postNotifTitle = "Kebenaran Hantar Peringatan",
+    postNotifGrantedDesc = "Dibenarkan: bil menunggu akan dipaparkan di bar notifikasi untuk tindakan pantas.",
+    postNotifMissingDesc = "Tidak dibenarkan: bil menunggu masih disimpan dalam aplikasi untuk disemak bila-bila masa.",
+    postNotifGrantBtn = "Benarkan Notifikasi Peringatan",
+    postNotifManageBtn = "Urus Notifikasi Peringatan",
+    alreadyPostedToast = "Transaksi ini sudah disahkan",
+    notFoundToast = "Bil menunggu tidak ditemui",
+    showAllPendingBtn = { count -> "Lihat semua menunggu ($count)" }
+)
+
+private fun pendingNotificationStringsFor(language: AppLanguage): PendingNotificationStrings = when (language) {
+    AppLanguage.ZH -> zhPendingNotificationStrings
+    AppLanguage.EN -> enPendingNotificationStrings
+    AppLanguage.MS -> msPendingNotificationStrings
+}
 
 fun stringsForLanguage(language: AppLanguage): AppStrings = when (language) {
     AppLanguage.ZH -> zhStrings

@@ -26,6 +26,13 @@ data class TransactionEntity(
     val note: String = "",
     val needsReviewReason: String? = null,
     val isAmountUnclear: Boolean = false,
+    val isStatusUnclear: Boolean = false,
     val createdAtMillis: Long = MalaysiaTime.nowMillis(),
     val updatedAtMillis: Long = MalaysiaTime.nowMillis()
-)
+) {
+    fun canQuickConfirm(): Boolean =
+        status == TransactionStatus.PENDING &&
+            !isAmountUnclear &&
+            !isStatusUnclear &&
+            amountCents > 0L
+}

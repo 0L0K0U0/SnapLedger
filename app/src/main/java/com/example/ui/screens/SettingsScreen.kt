@@ -109,6 +109,8 @@ fun SettingsScreen(
     apiKeyTestState: ApiKeyTestUiState,
     glassTransparencyPercent: Int,
     notificationPermissionGranted: Boolean,
+    postNotificationGranted: Boolean = true,
+    onRequestPostNotificationPermission: () -> Unit = {},
     subPage: SettingsSubPage,
     onSubPageChange: (SettingsSubPage) -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
@@ -148,6 +150,8 @@ fun SettingsScreen(
                 activeAiReady = activeAiReady,
                 glassTransparencyPercent = glassTransparencyPercent,
                 notificationPermissionGranted = notificationPermissionGranted,
+                postNotificationGranted = postNotificationGranted,
+                onRequestPostNotificationPermission = onRequestPostNotificationPermission,
                 onOpenApiKey = { onSubPageChange(SettingsSubPage.GEMINI_API_KEY) },
                 onOpenMonitoredApps = { onSubPageChange(SettingsSubPage.MONITORED_APPS) },
                 onOpenLanguage = { onSubPageChange(SettingsSubPage.LANGUAGE) },
@@ -310,6 +314,8 @@ private fun SettingsMainContent(
     activeAiReady: Boolean,
     glassTransparencyPercent: Int,
     notificationPermissionGranted: Boolean,
+    postNotificationGranted: Boolean,
+    onRequestPostNotificationPermission: () -> Unit,
     onOpenApiKey: () -> Unit,
     onOpenMonitoredApps: () -> Unit,
     onOpenLanguage: () -> Unit,
@@ -912,6 +918,71 @@ private fun SettingsMainContent(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+
+                        // Reminder Notification Permission (Android 13+ POST_NOTIFICATIONS, distinct from Notification Listener)
+                        Surface(
+                            color = if (postNotificationGranted) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            },
+                            shape = AppCorners.ControlShape,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (postNotificationGranted) {
+                                            Icons.Filled.NotificationsActive
+                                        } else {
+                                            Icons.Filled.NotificationsOff
+                                        },
+                                        contentDescription = null,
+                                        tint = if (postNotificationGranted) IncomeGreen else PendingAmber,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = strings.pendingNotification.postNotifTitle,
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                }
+                                Text(
+                                    text = if (postNotificationGranted) {
+                                        strings.pendingNotification.postNotifGrantedDesc
+                                    } else {
+                                        strings.pendingNotification.postNotifMissingDesc
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedButton(
+                                    onClick = onRequestPostNotificationPermission,
+                                    shape = AppCorners.ControlShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("post_notification_permission_button")
+                                ) {
+                                    Text(
+                                        if (postNotificationGranted) {
+                                            strings.pendingNotification.postNotifManageBtn
+                                        } else {
+                                            strings.pendingNotification.postNotifGrantBtn
+                                        }
+                                    )
                                 }
                             }
                         }

@@ -39,7 +39,7 @@ class LedgerUnitTest {
     @Test
     fun `ignore otp promo and failed payment notifications`() {
         val otp = LocalNotificationParser.parse(
-            packageName = "my.com.maybank2u.m2umobile",
+            packageName = "com.maybank2u.life",
             title = "TAC",
             text = "Your OTP is 884210. Do not share."
         )
@@ -77,7 +77,7 @@ class LedgerUnitTest {
     @Test
     fun `unclear amount notification marked unclear for pending queue`() {
         val unclear = LocalNotificationParser.parse(
-            packageName = "my.com.maybank2u.m2umobile",
+            packageName = "com.maybank2u.life",
             title = "Payment Processing",
             text = "Your DuitNow QR payment is currently processing."
         )
