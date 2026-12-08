@@ -51,7 +51,7 @@
     <string name="hide_monthly_amounts">Sembunyikan amaun bulanan</string>
     <string name="monthly_expense">Perbelanjaan</string>
     <string name="monthly_income">Pendapatan</string>
-    <string name="monthly_transfer_summary">Tambah Nilai / Pindahan bulan ini: %1$s (dikecualikan daripada perbelanjaan)</string>
+    <string name="monthly_transfer_summary">Tambah Nilai / Pindahan bulan ini: %1$s</string>
     <string name="scan_receipt_btn">Imbas Resit</string>
     <string name="import_screenshot_btn">Galeri</string>
     <string name="import_screenshot_desc">Import foto resit atau tangkap layar bayaran</string>
@@ -527,4 +527,11 @@
     <string name="unclear_field_date">Tarikh</string>
     <string name="unclear_field_ref">Rujukan</string>
     <string name="nl_query_range_label">%1$s hingga %2$s</string>
+    <string name="wallet_transfer_count_title">Kira pindahan e-dompet sebagai pendapatan dan perbelanjaan</string>
+    <string name="wallet_transfer_count_desc">Pindahan TNG → ShopeePay yang disahkan dikira dalam kedua-dua jumlah bulanan. Baki kekal sama.</string>
+    <string name="wallet_transfer_review">Pindahan ini mungkin sepadan dengan bil lain. Semak kedua-duanya sebelum menggabungkan atau rekodkan secara berasingan.</string>
+    <string name="wallet_transfer_merge">Gabungkan dengan %1$s · %2$s · %3$s</string>
+    <string name="wallet_transfer_no_longer_matches">Bil telah berubah dan tidak boleh digabungkan.</string>
+    <string name="wallet_transfer_leg">%1$s · %2$s %3$s</string>
+    <string name="wallet_transfer_post_separately">Rekod berasingan</string>
 </resources>

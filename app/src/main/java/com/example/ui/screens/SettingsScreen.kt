@@ -144,6 +144,7 @@ fun SettingsScreen(
     onSetHideWidgetAmount: (Boolean) -> Unit,
     onSetAutoRecordEnabled: (Boolean) -> Unit,
     onSetAutoRecordMode: (AutoRecordMode) -> Unit,
+    onSetCountWalletTransfers: (Boolean) -> Unit,
     onTogglePackage: (String) -> Unit,
     onResetDefaultPackages: () -> Unit,
     onAddCustomPackage: (String) -> Unit,
@@ -178,7 +179,8 @@ fun SettingsScreen(
                 onOpenCurrency = { onSubPageChange(SettingsSubPage.DEFAULT_CURRENCY) },
                 onSetHideWidgetAmount = onSetHideWidgetAmount,
                 onSetAutoRecordEnabled = onSetAutoRecordEnabled,
-                onSetAutoRecordMode = onSetAutoRecordMode
+                onSetAutoRecordMode = onSetAutoRecordMode,
+                onSetCountWalletTransfers = onSetCountWalletTransfers
             )
 
             SettingsSubPage.LANGUAGE -> LanguageSubPage(
@@ -371,7 +373,8 @@ private fun SettingsMainContent(
     onOpenCurrency: () -> Unit,
     onSetHideWidgetAmount: (Boolean) -> Unit,
     onSetAutoRecordEnabled: (Boolean) -> Unit,
-    onSetAutoRecordMode: (AutoRecordMode) -> Unit
+    onSetAutoRecordMode: (AutoRecordMode) -> Unit,
+    onSetCountWalletTransfers: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val appRes = LocalAppRes.current
@@ -927,6 +930,27 @@ private fun SettingsMainContent(
                                 checked = settings.enabled,
                                 onCheckedChange = onSetAutoRecordEnabled,
                                 modifier = Modifier.testTag("auto_record_switch")
+                            )
+                        }
+
+                        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(appRes.str(R.string.wallet_transfer_count_title), style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    appRes.str(R.string.wallet_transfer_count_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = settings.countWalletTransfersInTotals,
+                                onCheckedChange = onSetCountWalletTransfers,
+                                modifier = Modifier.testTag("count_wallet_transfers_switch")
                             )
                         }
 

@@ -3,6 +3,7 @@ package com.example
 import com.example.data.TransactionDao
 import com.example.data.TransactionEntity
 import com.example.data.TransactionRepository
+import com.example.data.ConfirmByIdOutcome
 import com.example.domain.AutoRecordMode
 import com.example.domain.LocalNotificationParser
 import com.example.domain.MalaysiaTime
@@ -10,11 +11,13 @@ import com.example.domain.NotificationParseOutcome
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
+import com.example.domain.WalletTransfers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -83,6 +86,47 @@ class AcceptanceScenarioTest {
     fun setup() {
         repository = TransactionRepository(InMemoryTransactionDao())
     }
+
+    @Test
+    fun `matching wallet notices require review when only amounts and times agree`() = runTest {
+        val tng = walletNotice(WalletTransfers.TNG_PACKAGE, "You transferred RM1.00.", 0L)
+        val shopee = walletNotice(WalletTransfers.SHOPEE_PACKAGE, "You received RM1.00.", 2_000L)
+        val outgoing = repository.ingestNotificationWithOutcome(tng, "tng", AutoRecordMode.DIRECT)!!
+        val incoming = repository.ingestNotificationWithOutcome(shopee, "shopee", AutoRecordMode.DIRECT)!!
+        assertEquals(TransactionStatus.PENDING, incoming.status)
+        assertTrue(repository.confirmPendingByIdIfEligible(incoming.transactionId) is ConfirmByIdOutcome.RequiresReview)
+        assertTrue(repository.confirmWalletTransfer(incoming.transactionId, outgoing.transactionId))
+        assertFalse(repository.confirmWalletTransfer(incoming.transactionId, outgoing.transactionId))
+        repository.ingestNotificationWithOutcome(shopee, "shopee", AutoRecordMode.DIRECT)
+        repository.ingestNotificationWithOutcome(tng, "tng", AutoRecordMode.DIRECT)
+        val transfer = repository.getAllSnapshot().single()
+        assertTrue(transfer.isConfirmedWalletTransfer)
+        assertEquals(100L, transfer.amountCents)
+        assertEquals(WalletTransfers.ROUTE, transfer.merchant)
+    }
+
+    @Test
+    fun `explicit wallet transfer is one confirmed route but Shopee order stays an expense`() = runTest {
+        val inNotice = walletNotice(WalletTransfers.SHOPEE_PACKAGE, "You received RM1.00 from TNG eWallet.", 0L)
+        val outNotice = walletNotice(WalletTransfers.TNG_PACKAGE, "You transferred RM1.00 to ShopeePay.", 1_000L)
+        val first = repository.ingestNotificationWithOutcome(inNotice, "shopee", AutoRecordMode.CONFIRM_FIRST)!!
+        val second = repository.ingestNotificationWithOutcome(outNotice, "tng", AutoRecordMode.CONFIRM_FIRST)!!
+        assertEquals(first.transactionId, second.transactionId)
+        assertEquals(TransactionStatus.PENDING, second.status)
+        assertTrue(repository.confirmPendingByIdIfEligible(second.transactionId) is ConfirmByIdOutcome.Confirmed)
+        repository.ingestNotificationWithOutcome(inNotice, "shopee", AutoRecordMode.DIRECT)
+        val order = walletNotice(WalletTransfers.TNG_PACKAGE, "You paid RM1.00 to Shopee. Order ID: ORDER99", 2_000L)
+        repository.ingestNotificationWithOutcome(order, "order", AutoRecordMode.DIRECT)
+        val rows = repository.getAllSnapshot()
+        assertEquals(2, rows.size)
+        assertTrue(rows.single { it.type == TransactionType.TRANSFER }.isConfirmedWalletTransfer)
+        assertFalse(rows.single { it.type == TransactionType.EXPENSE }.isWalletTransfer)
+    }
+
+    private fun walletNotice(packageName: String, text: String, offset: Long) =
+        LocalNotificationParser.parse(
+            packageName, "Transaction successful", text, postTimeMillis = 1_700_000_000_000L + offset
+        ) as NotificationParseOutcome.ParsedTransaction
 
     @Test
     fun `acceptance scenario notification plus attached receipt plus manual parking equals RM15_50`() = runTest {

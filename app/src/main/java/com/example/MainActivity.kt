@@ -537,6 +537,7 @@ fun SuishoujiApp(
                                 onShowMessage = viewModel::showMessage,
                                 onSetHideWidgetAmount = viewModel::setHideWidgetAmount,
                                 onSetAutoRecordEnabled = viewModel::setAutoRecordEnabled,
+                                onSetCountWalletTransfers = viewModel::setCountWalletTransfersInTotals,
                                 onSetAutoRecordMode = { mode ->
                                     viewModel.setAutoRecordMode(mode)
                                     if (mode == AutoRecordMode.CONFIRM_FIRST &&
@@ -641,9 +642,11 @@ fun SuishoujiApp(
                 val pendingList = transactions.filter { it.status == TransactionStatus.PENDING }
                 PendingReviewSheet(
                     pendingTransactions = pendingList,
+                    allTransactions = transactions,
                     focusedTransactionId = focusedPendingTxId,
                     onShowAllPending = { focusedPendingTxId = null },
                     onConfirmPending = viewModel::confirmPending,
+                    onConfirmWalletTransfer = viewModel::confirmWalletTransfer,
                     onDeletePending = viewModel::deleteTransaction,
                     onDismiss = {
                         showPendingSheet = false

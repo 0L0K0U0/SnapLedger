@@ -65,7 +65,8 @@ object DisplayConfigResolver {
             zoneId = zoneId,
             timeFormatMode = settings.timeFormat,
             use24Hour = use24Hour,
-            defaultCurrency = CurrencyCatalog.normalizeCode(settings.defaultCurrency)
+            defaultCurrency = CurrencyCatalog.normalizeCode(settings.defaultCurrency),
+            countWalletTransfersInTotals = settings.countWalletTransfersInTotals
         )
     }
 }
@@ -154,6 +155,7 @@ class AppResourceAccessor(
     fun reviewReasonLabel(rawOrCanonical: String): String {
         val trimmed = rawOrCanonical.trim()
         return when {
+            trimmed == CanonicalReasons.WALLET_TRANSFER_REVIEW -> str(R.string.wallet_transfer_review)
             trimmed == CanonicalReasons.CONFIRM_FIRST || trimmed.contains("先确认") ->
                 str(R.string.reason_confirm_first)
             trimmed == CanonicalReasons.SUSPECTED_DUPLICATE || trimmed.contains("疑似重复付款") ->

@@ -48,7 +48,7 @@
     <string name="hide_monthly_amounts">Hide monthly amounts</string>
     <string name="monthly_expense">Expenses</string>
     <string name="monthly_income">Income</string>
-    <string name="monthly_transfer_summary">Top-ups / Transfers this month: %1$s (excluded from expenses)</string>
+    <string name="monthly_transfer_summary">Top-ups / Transfers this month: %1$s</string>
     <string name="scan_receipt_btn">Snap Receipt</string>
     <string name="import_screenshot_btn">Gallery</string>
     <string name="import_screenshot_desc">Import receipt photo or payment screenshot</string>
@@ -513,4 +513,11 @@
     <string name="unclear_field_date">Date</string>
     <string name="unclear_field_ref">Reference ID</string>
     <string name="nl_query_range_label">%1$s to %2$s</string>
+    <string name="wallet_transfer_count_title">Count wallet transfers as income and expense</string>
+    <string name="wallet_transfer_count_desc">Count confirmed TNG → ShopeePay transfers on both sides of this month’s totals. The balance stays the same.</string>
+    <string name="wallet_transfer_review">A wallet transfer may match another bill. Review both before merging, or post this bill separately.</string>
+    <string name="wallet_transfer_merge">Merge with %1$s · %2$s · %3$s</string>
+    <string name="wallet_transfer_no_longer_matches">The bills have changed and can no longer be merged.</string>
+    <string name="wallet_transfer_leg">%1$s · %2$s %3$s</string>
+    <string name="wallet_transfer_post_separately">Post separately</string>
 </resources>

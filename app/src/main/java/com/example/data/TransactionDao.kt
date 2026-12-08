@@ -5,6 +5,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Transaction
+import com.example.domain.CanonicalReasons
 import com.example.domain.TransactionStatus
 import kotlinx.coroutines.flow.Flow
 
@@ -43,6 +45,7 @@ interface TransactionDao {
           AND status = :pendingStatus
           AND isAmountUnclear = 0
           AND isStatusUnclear = 0
+          AND COALESCE(needsReviewReason, '') != '${CanonicalReasons.WALLET_TRANSFER_REVIEW}'
           AND amountCents > 0
         """
     )
@@ -55,4 +58,10 @@ interface TransactionDao {
 
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Transaction
+    suspend fun finishWalletTransfer(transfer: TransactionEntity, peerId: Long) {
+        update(transfer)
+        deleteById(peerId)
+    }
 }

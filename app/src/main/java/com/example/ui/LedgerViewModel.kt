@@ -34,6 +34,7 @@ import com.example.domain.RecordSource
 import com.example.domain.TimeFormatMode
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
+import com.example.domain.WalletTransfers
 import com.example.notification.NotificationPermissionHelper
 import com.example.notification.PendingTransactionNotifier
 import com.example.ui.i18n.AppResourceAccessor
@@ -415,6 +416,10 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun setCountWalletTransfersInTotals(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setCountWalletTransfersInTotals(enabled) }
+    }
+
     fun toggleMonitoredPackage(packageName: String) {
         viewModelScope.launch {
             settingsRepository.togglePackage(packageName)
@@ -755,6 +760,19 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun confirmWalletTransfer(pendingId: Long, counterpartId: Long) {
+        viewModelScope.launch {
+            if (repository.confirmWalletTransfer(pendingId, counterpartId)) {
+                PendingTransactionNotifier.cancelForTransaction(getApplication(), pendingId)
+                PendingTransactionNotifier.cancelForTransaction(getApplication(), counterpartId)
+                WidgetUpdater.refreshAllAsync(getApplication())
+                _snackbarMessage.value = appRes().str(R.string.msg_pending_confirmed)
+            } else {
+                _snackbarMessage.value = appRes().str(R.string.wallet_transfer_no_longer_matches)
+            }
+        }
+    }
+
     fun deleteTransaction(id: Long) {
         viewModelScope.launch {
             repository.deleteTransaction(id)
@@ -822,7 +840,7 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun computeMonthlySummary(
+    internal fun computeMonthlySummary(
         transactions: List<TransactionEntity>,
         month: YearMonth,
         config: LedgerDisplayConfig
@@ -843,8 +861,15 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
 
         val currencySummaries = orderedCurrencies.map { cur ->
             val curItems = groupedByCurrency[cur].orEmpty()
-            val income = curItems.filter { it.type == TransactionType.INCOME }.sumOf { it.amountCents }
-            val expenses = curItems.filter { it.type == TransactionType.EXPENSE }
+            val walletTransfers = if (config.countWalletTransfersInTotals) {
+                curItems.filter { it.isConfirmedWalletTransfer }
+            } else {
+                emptyList()
+            }
+            val income = curItems.filter { it.type == TransactionType.INCOME }.sumOf { it.amountCents } +
+                walletTransfers.sumOf { it.amountCents }
+            val expenses = curItems.filter { it.type == TransactionType.EXPENSE } +
+                walletTransfers.map { it.copy(paymentMethod = WalletTransfers.TNG) }
             val expenseSum = expenses.sumOf { it.amountCents }
             val transfer = curItems.filter { it.type == TransactionType.TRANSFER }.sumOf { it.amountCents }
 

@@ -102,7 +102,8 @@ data class LedgerDisplayConfig(
     val zoneId: ZoneId = ZoneId.systemDefault(),
     val timeFormatMode: TimeFormatMode = TimeFormatMode.SYSTEM,
     val use24Hour: Boolean = true,
-    val defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE
+    val defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE,
+    val countWalletTransfersInTotals: Boolean = false
 )
 
 data class RegionInfo(
@@ -459,6 +460,7 @@ enum class AutoRecordMode(val labelZh: String, val descriptionZh: String) {
 object CanonicalReasons {
     const val CONFIRM_FIRST = "reason:confirm_first"
     const val SUSPECTED_DUPLICATE = "reason:suspected_duplicate"
+    const val WALLET_TRANSFER_REVIEW = "reason:wallet_transfer_review"
     const val UNCLEAR_AMOUNT = "reason:unclear_amount"
     const val UNCLEAR_STATUS = "reason:unclear_status"
     const val UNCLEAR_BOTH = "reason:unclear_both"

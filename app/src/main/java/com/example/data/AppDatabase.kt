@@ -32,7 +32,7 @@ class RoomEnumConverters {
     fun toSource(raw: String): RecordSource = RecordSource.valueOf(raw)
 }
 
-@Database(entities = [TransactionEntity::class], version = 3, exportSchema = false)
+@Database(entities = [TransactionEntity::class], version = 4, exportSchema = false)
 @TypeConverters(RoomEnumConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
@@ -63,6 +63,15 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN walletTransferSide TEXT")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN isWalletTransfer INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN walletTransferPeerDelivery TEXT")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN walletTransferPeerReference TEXT")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -70,7 +79,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "suishouji_ledger.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

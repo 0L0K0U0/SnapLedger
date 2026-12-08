@@ -46,6 +46,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.AppDatabase
+import com.example.ui.LedgerViewModel
 import com.example.data.AutoRecordSettings
 import com.example.data.ConfirmByIdOutcome
 import com.example.data.SettingsRepository
@@ -70,6 +71,7 @@ import com.example.domain.TimeFormatMode
 import com.example.domain.TimezoneCatalog
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
+import com.example.domain.WalletTransfers
 import com.example.notification.PendingTransactionNotifier
 import com.example.ui.ApiKeyTestUiState
 import com.example.ui.CategoryBreakdownItem
@@ -440,6 +442,7 @@ class LocalizationCurrencyUiAcceptanceTest {
                         onSetHideWidgetAmount = {},
                         onSetAutoRecordEnabled = {},
                         onSetAutoRecordMode = {},
+                        onSetCountWalletTransfers = {},
                         onTogglePackage = {},
                         onResetDefaultPackages = {},
                         onAddCustomPackage = {}
@@ -486,6 +489,7 @@ class LocalizationCurrencyUiAcceptanceTest {
         repo.setTimeFormat(TimeFormatMode.HOUR_12)
         repo.setDefaultCurrency("THB")
         repo.toggleMonthlyAmounts()
+        repo.setCountWalletTransfersInTotals(true)
 
         // Simulate reading from a fresh repository instance after app restart
         val reloaded = SettingsRepository(context).getCurrentSettings()
@@ -495,6 +499,7 @@ class LocalizationCurrencyUiAcceptanceTest {
         assertEquals(TimeFormatMode.HOUR_12, reloaded.timeFormat)
         assertEquals("THB", reloaded.defaultCurrency)
         assertTrue(reloaded.hideMonthlyAmounts)
+        assertTrue(reloaded.countWalletTransfersInTotals)
 
         // Legacy "zh" maps cleanly to ZH_CN without crash
         assertEquals(AppLanguage.ZH_CN, AppLanguage.fromCode("zh"))
@@ -552,7 +557,7 @@ class LocalizationCurrencyUiAcceptanceTest {
         helper.writableDatabase.close()
 
         val migratedDb = Room.databaseBuilder(context, AppDatabase::class.java, dbFile.absolutePath)
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
         val migratedRows = migratedDb.transactionDao().getAllSnapshot()
@@ -609,6 +614,60 @@ class LocalizationCurrencyUiAcceptanceTest {
         assertEquals(0, LedgerQueryExecutor.execute(listOf(tx), novQuery, klZone).count)
         // Original timestamp untouched
         assertEquals(rawUtcInstant, tx.timestampMillis)
+    }
+
+    @Test
+    fun `wallet transfer switch adds equal amounts to monthly income and expense`() {
+        val accessor = buildAccessor(AppLanguage.EN)
+        val config = accessor.config
+        val month = YearMonth.of(2026, 12)
+        val (start, _) = LedgerTime.monthRangeMillis(month, config.zoneId)
+        val transfer = TransactionEntity(
+            type = TransactionType.TRANSFER,
+            status = TransactionStatus.POSTED,
+            amountCents = 100L,
+            merchant = "TNG → ShopeePay",
+            category = "充值转账",
+            paymentMethod = "Touch 'n Go eWallet",
+            timestampMillis = start + 1,
+            source = RecordSource.NOTIFICATION,
+            isWalletTransfer = true
+        )
+        val viewModel = LedgerViewModel(ApplicationProvider.getApplicationContext())
+        val transactions = listOf(transfer, transfer.copy(id = 2L, isWalletTransfer = false))
+        val off = viewModel.computeMonthlySummary(transactions, month, config)
+        val on = viewModel.computeMonthlySummary(transactions, month, config.copy(countWalletTransfersInTotals = true))
+        assertEquals(0L, off.incomeCents)
+        assertEquals(0L, off.expenseCents)
+        assertEquals(100L, on.incomeCents)
+        assertEquals(100L, on.expenseCents)
+        assertEquals(0L, on.balanceCents)
+        assertEquals(200L, on.transferCents)
+    }
+
+    @Test
+    fun `Room merges both wallet notices into one record and retains the peer identity`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val repository = TransactionRepository(database.transactionDao())
+            val sent = LocalNotificationParser.parse(
+                WalletTransfers.TNG_PACKAGE, "Transfer successful", "You transferred RM1.00.", postTimeMillis = 1700000000000L
+            ) as NotificationParseOutcome.ParsedTransaction
+            val received = LocalNotificationParser.parse(
+                WalletTransfers.SHOPEE_PACKAGE, "Wallet credit", "You received RM1.00.", postTimeMillis = 1700000001000L
+            ) as NotificationParseOutcome.ParsedTransaction
+            val first = repository.ingestNotificationWithOutcome(sent, "sent", AutoRecordMode.DIRECT)!!
+            val second = repository.ingestNotificationWithOutcome(received, "received", AutoRecordMode.DIRECT)!!
+            assertTrue(repository.confirmWalletTransfer(second.transactionId, first.transactionId))
+            repository.ingestNotificationWithOutcome(received, "received", AutoRecordMode.DIRECT)
+            val merged = repository.getAllSnapshot().single()
+            assertEquals(first.transactionId, merged.id)
+            assertTrue(merged.isConfirmedWalletTransfer)
+            assertEquals(100L, merged.amountCents)
+        } finally {
+            database.close()
+        }
     }
 
     @Test
@@ -847,6 +906,7 @@ class LocalizationCurrencyUiAcceptanceTest {
                                     onSetHideWidgetAmount = {},
                                     onSetAutoRecordEnabled = {},
                                     onSetAutoRecordMode = {},
+                                    onSetCountWalletTransfers = {},
                                     onTogglePackage = {},
                                     onResetDefaultPackages = {},
                                     onAddCustomPackage = {},

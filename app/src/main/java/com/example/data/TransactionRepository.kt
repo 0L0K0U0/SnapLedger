@@ -14,6 +14,7 @@ import com.example.domain.ParsedSentenceItem
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
+import com.example.domain.WalletTransfers
 import com.example.ui.i18n.AppResourceAccessor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
@@ -182,6 +183,17 @@ class TransactionRepository(private val dao: TransactionDao) {
     ): IngestNotificationOutcome? = writeMutex.withLock {
         val existing = dao.getAllSnapshot()
         val parsedCurrency = CurrencyCatalog.normalizeCode(parsed.currency)
+        val delivery = WalletTransfers.deliveryKey(notificationKey, parsed.textHash, parsed.timestampMillis)
+        if (parsed.walletTransferSide != null) {
+            val linked = existing.firstOrNull { tx ->
+                tx.walletTransferSide != parsed.walletTransferSide && (
+                    tx.walletTransferPeerDelivery == delivery ||
+                        (!parsed.transactionRef.isNullOrBlank() &&
+                            tx.walletTransferPeerReference.equals(parsed.transactionRef, ignoreCase = true))
+                    )
+            }
+            if (linked != null) return@withLock linked.ingestOutcome()
+        }
         val match = DeduplicationEngine.matchNotification(
             existing = existing,
             notificationKey = notificationKey,
@@ -225,7 +237,8 @@ class TransactionRepository(private val dao: TransactionDao) {
                     duplicate.amountCents
                 }
                 val updatedCurrency = if (useIncomingAmount) parsedCurrency else duplicate.currency
-                val updatedShouldBePending = updatedIsAmountUnclear ||
+                val needsWalletReview = duplicate.needsReviewReason == CanonicalReasons.WALLET_TRANSFER_REVIEW
+                val updatedShouldBePending = needsWalletReview || updatedIsAmountUnclear ||
                     updatedIsStatusUnclear ||
                     mode == AutoRecordMode.CONFIRM_FIRST
                 val updatedStatus = if (duplicate.status == TransactionStatus.PENDING && !updatedShouldBePending) {
@@ -235,6 +248,7 @@ class TransactionRepository(private val dao: TransactionDao) {
                 }
                 val updatedReviewReason = when {
                     updatedStatus == TransactionStatus.POSTED -> null
+                    needsWalletReview -> CanonicalReasons.WALLET_TRANSFER_REVIEW
                     !updatedIsAmountUnclear && !updatedIsStatusUnclear ->
                         if (mode == AutoRecordMode.CONFIRM_FIRST) CanonicalReasons.CONFIRM_FIRST else null
                     else -> parsed.unclearReason ?: duplicate.needsReviewReason
@@ -247,12 +261,17 @@ class TransactionRepository(private val dao: TransactionDao) {
                 } else {
                     duplicate.merchant
                 }
+                val identifiedTransfer = duplicate.isConfirmedWalletTransfer || parsed.identifiesWalletTransfer
                 val updated = duplicate.copy(
+                    type = if (identifiedTransfer) TransactionType.TRANSFER else duplicate.type,
                     amountCents = updatedAmountCents,
                     currency = updatedCurrency,
                     isAmountUnclear = updatedIsAmountUnclear,
                     isStatusUnclear = updatedIsStatusUnclear,
-                    merchant = updatedMerchant,
+                    merchant = if (identifiedTransfer) WalletTransfers.ROUTE else updatedMerchant,
+                    category = if (identifiedTransfer) "充值转账" else duplicate.category,
+                    walletTransferSide = duplicate.walletTransferSide ?: parsed.walletTransferSide,
+                    isWalletTransfer = identifiedTransfer,
                     transactionRef = duplicate.transactionRef ?: parsed.transactionRef,
                     notificationKey = notificationKey,
                     notificationTextHash = parsed.textHash,
@@ -268,44 +287,15 @@ class TransactionRepository(private val dao: TransactionDao) {
                 )
             }
 
-            is NotificationMatchResult.SuspectedDuplicate -> {
-                val suspectedReason = parsed.unclearReason ?: CanonicalReasons.SUSPECTED_DUPLICATE
+            is NotificationMatchResult.SuspectedDuplicate, NotificationMatchResult.Unique -> {
+                val recognized = parsed.identifiesWalletTransfer
                 val entity = TransactionEntity(
-                    type = parsed.type,
-                    status = TransactionStatus.PENDING,
-                    amountCents = parsed.amountCents,
-                    currency = parsedCurrency,
-                    merchant = parsed.merchant,
-                    category = parsed.category,
-                    paymentMethod = parsed.paymentMethod,
-                    timestampMillis = parsed.timestampMillis,
-                    source = RecordSource.NOTIFICATION,
-                    transactionRef = parsed.transactionRef,
-                    notificationKey = notificationKey,
-                    notificationTextHash = parsed.textHash,
-                    note = parsed.summaryNote,
-                    needsReviewReason = suspectedReason,
-                    isAmountUnclear = parsed.isAmountUnclear,
-                    isStatusUnclear = parsed.isStatusUnclear,
-                    createdAtMillis = now,
-                    updatedAtMillis = now
-                )
-                val rowId = dao.insert(entity)
-                return@withLock IngestNotificationOutcome(
-                    transactionId = rowId,
-                    status = TransactionStatus.PENDING,
-                    entity = entity.copy(id = rowId)
-                )
-            }
-
-            NotificationMatchResult.Unique -> {
-                val entity = TransactionEntity(
-                    type = parsed.type,
+                    type = if (recognized) TransactionType.TRANSFER else parsed.type,
                     status = targetStatus,
                     amountCents = parsed.amountCents,
                     currency = parsedCurrency,
-                    merchant = parsed.merchant,
-                    category = parsed.category,
+                    merchant = if (recognized) WalletTransfers.ROUTE else parsed.merchant,
+                    category = if (recognized) "充值转账" else parsed.category,
                     paymentMethod = parsed.paymentMethod,
                     timestampMillis = parsed.timestampMillis,
                     source = RecordSource.NOTIFICATION,
@@ -317,16 +307,73 @@ class TransactionRepository(private val dao: TransactionDao) {
                     isAmountUnclear = parsed.isAmountUnclear,
                     isStatusUnclear = parsed.isStatusUnclear,
                     createdAtMillis = now,
-                    updatedAtMillis = now
+                    updatedAtMillis = now,
+                    walletTransferSide = parsed.walletTransferSide,
+                    isWalletTransfer = recognized
                 )
-                val rowId = dao.insert(entity)
-                return@withLock IngestNotificationOutcome(
-                    transactionId = rowId,
-                    status = targetStatus,
-                    entity = entity.copy(id = rowId)
-                )
+                val candidates = WalletTransfers.candidatesFor(entity, existing)
+                val sameReference = candidates.filter { peer ->
+                    !entity.transactionRef.isNullOrBlank() &&
+                        entity.transactionRef.equals(peer.transactionRef, ignoreCase = true)
+                }
+                val confirmed = if (sameReference.isNotEmpty()) {
+                    sameReference.singleOrNull()
+                } else {
+                    candidates.singleOrNull()?.takeIf { recognized && it.isConfirmedWalletTransfer }
+                }
+                if (confirmed != null) {
+                    val status = when {
+                        confirmed.isConfirmedWalletTransfer && confirmed.status == TransactionStatus.POSTED ->
+                            TransactionStatus.POSTED
+                        confirmed.status == TransactionStatus.PENDING || targetStatus == TransactionStatus.PENDING ->
+                            TransactionStatus.PENDING
+                        else -> TransactionStatus.POSTED
+                    }
+                    val updated = confirmed.withWalletPeer(entity, status)
+                    dao.update(updated)
+                    return@withLock updated.ingestOutcome()
+                }
+                val toSave = when {
+                    candidates.isNotEmpty() -> entity.copy(
+                        status = TransactionStatus.PENDING,
+                        needsReviewReason = CanonicalReasons.WALLET_TRANSFER_REVIEW
+                    )
+                    match is NotificationMatchResult.SuspectedDuplicate -> entity.copy(
+                        status = TransactionStatus.PENDING,
+                        needsReviewReason = parsed.unclearReason ?: CanonicalReasons.SUSPECTED_DUPLICATE
+                    )
+                    else -> entity
+                }
+                return@withLock toSave.copy(id = dao.insert(toSave)).ingestOutcome()
             }
         }
+    }
+
+    private fun TransactionEntity.ingestOutcome() = IngestNotificationOutcome(id, status, this)
+
+    private fun TransactionEntity.withWalletPeer(peer: TransactionEntity, targetStatus: TransactionStatus) = copy(
+        type = TransactionType.TRANSFER,
+        status = targetStatus,
+        merchant = WalletTransfers.ROUTE,
+        category = "充值转账",
+        isWalletTransfer = true,
+        walletTransferPeerDelivery = WalletTransfers.deliveryKey(
+            peer.notificationKey, peer.notificationTextHash, peer.timestampMillis
+        ),
+        walletTransferPeerReference = peer.transactionRef,
+        needsReviewReason = CanonicalReasons.CONFIRM_FIRST.takeIf { targetStatus == TransactionStatus.PENDING },
+        updatedAtMillis = LedgerTime.nowMillis()
+    )
+
+    suspend fun confirmWalletTransfer(pendingId: Long, counterpartId: Long): Boolean = writeMutex.withLock {
+        val pending = dao.getById(pendingId) ?: return@withLock false
+        if (pending.status != TransactionStatus.PENDING ||
+            pending.needsReviewReason != CanonicalReasons.WALLET_TRANSFER_REVIEW
+        ) return@withLock false
+        val counterpart = dao.getById(counterpartId) ?: return@withLock false
+        if (WalletTransfers.candidatesFor(pending, listOf(counterpart)).isEmpty()) return@withLock false
+        dao.finishWalletTransfer(counterpart.withWalletPeer(pending, TransactionStatus.POSTED), pendingId)
+        true
     }
 
     suspend fun confirmPendingByIdIfEligible(id: Long): ConfirmByIdOutcome = writeMutex.withLock {
@@ -369,8 +416,10 @@ class TransactionRepository(private val dao: TransactionDao) {
         type: TransactionType,
         paymentMethod: String
     ) = writeMutex.withLock {
+        val latest = dao.getById(entity.id) ?: return@withLock
+        if (latest.status != TransactionStatus.PENDING) return@withLock
         dao.update(
-            entity.copy(
+            latest.copy(
                 amountCents = amountCents,
                 merchant = merchant.trim().ifBlank { category },
                 category = category,
@@ -379,6 +428,10 @@ class TransactionRepository(private val dao: TransactionDao) {
                 status = TransactionStatus.POSTED,
                 isAmountUnclear = false,
                 isStatusUnclear = false,
+                isWalletTransfer = latest.isWalletTransfer && type == TransactionType.TRANSFER,
+                walletTransferSide = latest.walletTransferSide.takeUnless {
+                    latest.needsReviewReason == CanonicalReasons.WALLET_TRANSFER_REVIEW
+                },
                 needsReviewReason = null,
                 updatedAtMillis = LedgerTime.nowMillis()
             )

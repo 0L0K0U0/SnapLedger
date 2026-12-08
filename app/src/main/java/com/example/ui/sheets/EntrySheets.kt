@@ -69,6 +69,8 @@ import com.example.domain.ParsedSentenceItem
 import com.example.domain.PaymentMethodCatalog
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
+import com.example.domain.CanonicalReasons
+import com.example.domain.WalletTransfers
 import com.example.ui.ReceiptScanState
 import com.example.ui.SentenceParseState
 import com.example.ui.components.ReceiptImagePreview
@@ -1051,6 +1053,8 @@ fun ReceiptScanSheet(
 @Composable
 fun PendingReviewSheet(
     pendingTransactions: List<TransactionEntity>,
+    allTransactions: List<TransactionEntity>,
+    onConfirmWalletTransfer: (Long, Long) -> Unit,
     focusedTransactionId: Long? = null,
     onShowAllPending: () -> Unit = {},
     onConfirmPending: (
@@ -1180,6 +1184,21 @@ fun PendingReviewSheet(
                                 )
                             }
 
+                            if (tx.needsReviewReason == CanonicalReasons.WALLET_TRANSFER_REVIEW) {
+                                WalletTransfers.candidatesFor(tx, allTransactions).forEach { peer ->
+                                    OutlinedButton(onClick = { onConfirmWalletTransfer(tx.id, peer.id) }) {
+                                        Text(
+                                            appRes.str(
+                                                R.string.wallet_transfer_merge,
+                                                peer.merchant,
+                                                LedgerTime.formatShortDateTime(peer.timestampMillis, config.zoneId, config.regionLocale, config.use24Hour),
+                                                MoneyFormatter.format(peer.amountCents, peer.currency, config.regionLocale)
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+
                             if (tx.note.isNotBlank()) {
                                 Text(
                                     text = "${appRes.str(R.string.pending_note_prefix)}${tx.note}",
@@ -1273,7 +1292,15 @@ fun PendingReviewSheet(
                                         .weight(1.3f)
                                         .defaultMinSize(minHeight = 48.dp)
                                 ) {
-                                    Text(appRes.str(R.string.pending_confirm_btn))
+                                    Text(
+                                        appRes.str(
+                                            if (tx.needsReviewReason == CanonicalReasons.WALLET_TRANSFER_REVIEW) {
+                                                R.string.wallet_transfer_post_separately
+                                            } else {
+                                                R.string.pending_confirm_btn
+                                            }
+                                        )
+                                    )
                                 }
                             }
                         }

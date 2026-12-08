@@ -116,7 +116,8 @@ data class AutoRecordSettings(
     val activeAiProvider: AiProvider = AiProvider.GEMINI,
     val providerModels: Map<AiProvider, String> = emptyMap(),
     val providerBaseUrls: Map<AiProvider, String> = emptyMap(),
-    val hideMonthlyAmounts: Boolean = false
+    val hideMonthlyAmounts: Boolean = false,
+    val countWalletTransfersInTotals: Boolean = false
 ) {
     fun modelFor(provider: AiProvider): String =
         providerModels[provider]?.trim()?.takeIf { it.isNotEmpty() } ?: provider.defaultModel
@@ -140,6 +141,7 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
         val ONBOARDING_DISMISSED = booleanPreferencesKey("onboarding_dismissed")
         val HIDE_WIDGET_AMOUNT = booleanPreferencesKey("hide_widget_amount")
         val HIDE_MONTHLY_AMOUNTS = booleanPreferencesKey("hide_monthly_amounts")
+        val COUNT_WALLET_TRANSFERS = booleanPreferencesKey("count_wallet_transfers_in_totals")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val REGION_CODE = stringPreferencesKey("region_code")
         val TIMEZONE_ID = stringPreferencesKey("timezone_id")
@@ -181,7 +183,8 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
             activeAiProvider = activeProvider,
             providerModels = models,
             providerBaseUrls = baseUrls,
-            hideMonthlyAmounts = prefs[Keys.HIDE_MONTHLY_AMOUNTS] ?: false
+            hideMonthlyAmounts = prefs[Keys.HIDE_MONTHLY_AMOUNTS] ?: false,
+            countWalletTransfersInTotals = prefs[Keys.COUNT_WALLET_TRANSFERS] ?: false
         )
     }
 
@@ -199,6 +202,10 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
 
     suspend fun setHideWidgetAmount(hide: Boolean) {
         context.settingsDataStore.edit { it[Keys.HIDE_WIDGET_AMOUNT] = hide }
+    }
+
+    suspend fun setCountWalletTransfersInTotals(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.COUNT_WALLET_TRANSFERS] = enabled }
     }
 
     suspend fun toggleMonthlyAmounts() {

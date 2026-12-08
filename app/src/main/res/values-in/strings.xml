@@ -51,7 +51,7 @@
     <string name="hide_monthly_amounts">Sembunyikan nominal bulanan</string>
     <string name="monthly_expense">Pengeluaran</string>
     <string name="monthly_income">Pemasukan</string>
-    <string name="monthly_transfer_summary">Isi ulang / Transfer bulan ini: %1$s (dikecualikan dari pengeluaran)</string>
+    <string name="monthly_transfer_summary">Isi ulang / Transfer bulan ini: %1$s</string>
     <string name="scan_receipt_btn">Pindai Struk</string>
     <string name="import_screenshot_btn">Galeri</string>
     <string name="import_screenshot_desc">Impor foto struk atau tangkapan layar pembayaran</string>
@@ -527,4 +527,11 @@
     <string name="unclear_field_date">Tanggal</string>
     <string name="unclear_field_ref">Referensi</string>
     <string name="nl_query_range_label">%1$s sampai %2$s</string>
+    <string name="wallet_transfer_count_title">Hitung transfer dompet sebagai pemasukan dan pengeluaran</string>
+    <string name="wallet_transfer_count_desc">Transfer TNG → ShopeePay yang dikonfirmasi dihitung pada kedua total bulanan. Saldo tetap sama.</string>
+    <string name="wallet_transfer_review">Transfer ini mungkin cocok dengan transaksi lain. Tinjau keduanya sebelum menggabungkan, atau catat secara terpisah.</string>
+    <string name="wallet_transfer_merge">Gabungkan dengan %1$s · %2$s · %3$s</string>
+    <string name="wallet_transfer_no_longer_matches">Transaksi telah berubah dan tidak dapat digabungkan.</string>
+    <string name="wallet_transfer_leg">%1$s · %2$s %3$s</string>
+    <string name="wallet_transfer_post_separately">Catat terpisah</string>
 </resources>

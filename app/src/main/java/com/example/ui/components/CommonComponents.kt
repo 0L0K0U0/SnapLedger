@@ -64,6 +64,7 @@ import com.example.domain.MoneyFormatter
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
+import com.example.domain.WalletTransfers
 import com.example.ui.PendingReceiptSave
 import com.example.ui.i18n.LocalAppRes
 import com.example.ui.i18n.LocalDisplayConfig
@@ -196,6 +197,8 @@ fun TransactionRowCard(
     val appRes = LocalAppRes.current
     val config = LocalDisplayConfig.current
     val financeColors = LocalFinanceColors.current
+    val showWalletTransferLegs = config.countWalletTransfersInTotals &&
+        transaction.isConfirmedWalletTransfer && transaction.status == TransactionStatus.POSTED
 
     val amountColor: Color = when {
         transaction.status == TransactionStatus.PENDING -> financeColors.pending
@@ -290,6 +293,18 @@ fun TransactionRowCard(
                     source = transaction.source,
                     hasReceipt = !transaction.receiptImageUri.isNullOrBlank()
                 )
+                if (showWalletTransferLegs) {
+                    Text(
+                        appRes.str(R.string.wallet_transfer_leg, WalletTransfers.TNG, appRes.typeLabel(TransactionType.EXPENSE), "−$amountText"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = financeColors.expense
+                    )
+                    Text(
+                        appRes.str(R.string.wallet_transfer_leg, WalletTransfers.SHOPEE_PAY, appRes.typeLabel(TransactionType.INCOME), "+$amountText"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = financeColors.income
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -304,7 +319,7 @@ fun TransactionRowCard(
                     ),
                     color = amountColor
                 )
-                if (transaction.type == TransactionType.TRANSFER) {
+                if (transaction.type == TransactionType.TRANSFER && !showWalletTransferLegs) {
                     Text(
                         text = appRes.str(R.string.excluded_from_expense),
                         style = MaterialTheme.typography.labelSmall,

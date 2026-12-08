@@ -1,11 +1,14 @@
 package com.example.data
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 import com.example.domain.MalaysiaTime
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
+import com.example.domain.CanonicalReasons
+import com.example.domain.WalletTransferSide
 
 @Entity(tableName = "transactions")
 data class TransactionEntity(
@@ -28,11 +31,19 @@ data class TransactionEntity(
     val isAmountUnclear: Boolean = false,
     val isStatusUnclear: Boolean = false,
     val createdAtMillis: Long = MalaysiaTime.nowMillis(),
-    val updatedAtMillis: Long = MalaysiaTime.nowMillis()
+    val updatedAtMillis: Long = MalaysiaTime.nowMillis(),
+    val walletTransferSide: WalletTransferSide? = null,
+    @ColumnInfo(defaultValue = "0") val isWalletTransfer: Boolean = false,
+    val walletTransferPeerDelivery: String? = null,
+    val walletTransferPeerReference: String? = null
 ) {
+    val isConfirmedWalletTransfer: Boolean
+        get() = type == TransactionType.TRANSFER && isWalletTransfer
+
     fun canQuickConfirm(): Boolean =
         status == TransactionStatus.PENDING &&
             !isAmountUnclear &&
             !isStatusUnclear &&
+            needsReviewReason != CanonicalReasons.WALLET_TRANSFER_REVIEW &&
             amountCents > 0L
 }

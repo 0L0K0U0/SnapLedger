@@ -19,7 +19,9 @@ sealed interface NotificationParseOutcome {
         val timestampMillis: Long,
         val textHash: String,
         val summaryNote: String,
-        val unclearReason: String?
+        val unclearReason: String?,
+        val walletTransferSide: WalletTransferSide? = null,
+        val identifiesWalletTransfer: Boolean = false
     ) : NotificationParseOutcome
 }
 
@@ -171,11 +173,15 @@ object LocalNotificationParser {
 
         val extracted = extractAmountAndCurrency(fullText)
 
-        val type = when {
+        val parsedType = when {
             isReloadTransfer -> TransactionType.TRANSFER
             isIncome && !isExpense -> TransactionType.INCOME
             else -> TransactionType.EXPENSE
         }
+        val walletTransferSide = WalletTransfers.identify(packageName, fullText, parsedType)
+        val type = if (walletTransferSide == WalletTransferSide.SHOPEE_PAY_IN &&
+            parsedType == TransactionType.EXPENSE
+        ) TransactionType.INCOME else parsedType
 
         val amountCents = extracted?.first
         val detectedCurrency = extracted?.second ?: CurrencyCatalog.DEFAULT_CODE
@@ -211,7 +217,9 @@ object LocalNotificationParser {
             timestampMillis = postTimeMillis,
             textHash = sha256("$packageName|$fullText"),
             summaryNote = safeSummary,
-            unclearReason = unclearReason
+            unclearReason = unclearReason,
+            walletTransferSide = walletTransferSide,
+            identifiesWalletTransfer = WalletTransfers.identifiesBothWallets(walletTransferSide, fullText)
         )
     }
 
