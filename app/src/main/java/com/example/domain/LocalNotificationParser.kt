@@ -67,15 +67,35 @@ object LocalNotificationParser {
 
     private val expenseKeywords = listOf(
         "you paid", "paid rm", "paid myr", "payment of", "payment successful",
-        "successful payment", "purchase", "spent", "charged", "debited",
+        "successful payment", "transaction successful", "payment completed", "payment confirmed",
+        "purchase", "spent", "charged", "debited", "deducted",
         "duitnow qr", "qrpay", "transferred", "sent rm", "sent myr",
-        "bayar", "pembayaran berjaya", "telah membayar",
-        "付款成功", "已付款", "支付成功", "消费", "扣款", "成功向"
+        "bayar", "pembayaran berjaya", "pembayaran", "telah membayar", "transaksi berjaya",
+        "付款成功", "已付款", "支付成功", "已支付", "支付完成", "消费", "扣款", "扣费", "成功向"
+    )
+
+    private val standalonePaidRegex = Regex("""\bpaid\b""")
+
+    private val nonPaymentOrderKeywords = listOf(
+        "准备发货", "待发货", "已发货", "派送中", "配送中", "运输中",
+        "已送达", "已签收", "待收货", "待评价", "物流", "快递", "揽收",
+        "preparing to ship", "ready to ship", "being packed", "order packed",
+        "has shipped", "shipped out", "out for delivery", "in transit",
+        "parcel delivered", "has been delivered", "track your order", "rate your order",
+        "sedang dihantar", "sedang dikemas", "dalam pengiriman", "siap dikirim"
+    )
+
+    private val explicitSettledPaymentKeywords = listOf(
+        "payment successful", "successful payment", "transaction successful",
+        "payment completed", "payment confirmed", "you paid", "debited", "charged", "deducted",
+        "pembayaran berjaya", "telah membayar", "transaksi berjaya",
+        "付款成功", "已付款", "支付成功", "已支付", "支付完成", "扣款", "扣费"
     )
 
     private const val CUR_TOKENS =
         """RM|MYR|SGD|S\$|USD|US\$|THB|฿|IDR|Rp|TWD|NT\$|JPY|CNY|RMB|KRW|GBP|£|EUR|€|KWD|BHD|AUD|HKD"""
-    private const val AMT_NUM = """([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{1,3})?|[0-9]+(?:[.,][0-9]{1,3})?)"""
+    private const val AMT_NUM =
+        """([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,3})?|[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{1,3})?|[0-9]+(?:[.,][0-9]{1,3})?)"""
 
     private val amountAfterVerbRegex = Regex(
         """(?:paid|payment\s+of|spent|charged|debited|received|reloaded|top\s*up|transferred|sent|bayar|sebanyak|付款|支付|消费|充值|收款)\s*(?:of|amount)?\s*($CUR_TOKENS)\s*$AMT_NUM""",
@@ -130,19 +150,26 @@ object LocalNotificationParser {
             return NotificationParseOutcome.Ignored("OTP or promo notification")
         }
 
+        val isOrderLogistics = nonPaymentOrderKeywords.any { lower.contains(it) }
+        val hasExplicitSettledPayment = explicitSettledPaymentKeywords.any { lower.contains(it) }
+        if (isOrderLogistics && !hasExplicitSettledPayment) {
+            return NotificationParseOutcome.Ignored("Order status or logistics notification")
+        }
+
         val isUnclearStatus = unclearStatusKeywords.any { lower.contains(it) }
         val isTelcoPrepaid = telcoExpenseKeywords.any { lower.contains(it) }
         val isReloadTransfer = !isTelcoPrepaid && reloadTransferKeywords.any { lower.contains(it) }
         val isIncome = incomeKeywords.any { lower.contains(it) }
-        val isExpense = expenseKeywords.any { lower.contains(it) }
+        val hasStandalonePaid = standalonePaidRegex.containsMatchIn(lower) &&
+            !lower.contains("not paid") &&
+            !lower.contains("to be paid")
+        val isExpense = expenseKeywords.any { lower.contains(it) } || hasStandalonePaid
+
+        if (!isReloadTransfer && !isIncome && !isExpense && !isUnclearStatus && !isTelcoPrepaid) {
+            return NotificationParseOutcome.Ignored("Non-transaction notification")
+        }
 
         val extracted = extractAmountAndCurrency(fullText)
-        val hasCurrencyHint = extracted != null || lower.contains("rm") || lower.contains("myr")
-        if (!isReloadTransfer && !isIncome && !isExpense && !isUnclearStatus) {
-            if (!hasCurrencyHint) {
-                return NotificationParseOutcome.Ignored("Non-transaction notification")
-            }
-        }
 
         val type = when {
             isReloadTransfer -> TransactionType.TRANSFER
@@ -154,7 +181,7 @@ object LocalNotificationParser {
         val detectedCurrency = extracted?.second ?: CurrencyCatalog.DEFAULT_CODE
         val isAmountUnclear = amountCents == null || amountCents <= 0L
 
-        if (!isReloadTransfer && !isIncome && !isExpense && isAmountUnclear) {
+        if (!isReloadTransfer && !isIncome && !isExpense && !isTelcoPrepaid && isAmountUnclear) {
             return NotificationParseOutcome.Ignored("No payment intent or amount")
         }
 

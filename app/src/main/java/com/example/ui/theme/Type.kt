@@ -10,6 +10,8 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import com.example.R
 
+const val TABULAR_NUMS_FEATURE = "tnum"
+
 // Use Android system SansSerif so all scripts (Simplified/Traditional Chinese, Thai diacritics, Latin)
 // resolve cleanly through system font fallback without missing glyphs or clipped marks.
 val DisplayFontFamily = FontFamily.SansSerif
@@ -33,9 +35,9 @@ val AppTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = DisplayFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 42.sp,
-        letterSpacing = (-0.25).sp,
+        fontSize = 32.sp,
+        lineHeight = 44.sp,
+        letterSpacing = (-0.4).sp,
         lineHeightStyle = SafeLineHeightStyle,
         platformStyle = MultiScriptPlatformStyle
     ),

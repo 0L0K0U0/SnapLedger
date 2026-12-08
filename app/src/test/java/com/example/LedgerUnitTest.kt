@@ -166,4 +166,58 @@ class LedgerUnitTest {
         assertEquals(800L, answer.totalCents)
         assertEquals(1, answer.count)
     }
+
+    @Test
+    fun `parse tng payment notification without comma keeps full 1250_00 amount`() {
+        val noCommaOutcome = LocalNotificationParser.parse(
+            packageName = "my.com.tngdigital.ewallet",
+            title = "Payment Successful",
+            text = "You paid RM1250.00 to ABC Mamak. Ref: TNG1250"
+        )
+        assertTrue(noCommaOutcome is NotificationParseOutcome.ParsedTransaction)
+        val noCommaTx = noCommaOutcome as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.EXPENSE, noCommaTx.type)
+        assertEquals("MYR", noCommaTx.currency)
+        assertEquals(125000L, noCommaTx.amountCents)
+
+        val withCommaOutcome = LocalNotificationParser.parse(
+            packageName = "my.com.tngdigital.ewallet",
+            title = "Payment Successful",
+            text = "You paid RM1,250.00 to ABC Mamak. Ref: TNG1250C"
+        )
+        assertTrue(withCommaOutcome is NotificationParseOutcome.ParsedTransaction)
+        val withCommaTx = withCommaOutcome as NotificationParseOutcome.ParsedTransaction
+        assertEquals(125000L, withCommaTx.amountCents)
+    }
+
+    @Test
+    fun `ignore non-payment order shipping notification even with price currency`() {
+        val shopeeOrder = LocalNotificationParser.parse(
+            packageName = "com.shopee.my",
+            title = "订单准备发货",
+            text = "您的商品正在打包准备发货，商品价格 SGD 22.50"
+        )
+        assertTrue(shopeeOrder is NotificationParseOutcome.Ignored)
+
+        val priceOnly = LocalNotificationParser.parse(
+            packageName = "com.shopee.my",
+            title = "订单动态",
+            text = "商品价格 SGD 22.50"
+        )
+        assertTrue(priceOnly is NotificationParseOutcome.Ignored)
+    }
+
+    @Test
+    fun `valid paid foreign currency notification still parses as expense`() {
+        val paidOutcome = LocalNotificationParser.parse(
+            packageName = "com.shopee.my",
+            title = "Payment Successful",
+            text = "You paid SGD 22.50 to Shopee. Ref: SHP2250"
+        )
+        assertTrue(paidOutcome is NotificationParseOutcome.ParsedTransaction)
+        val tx = paidOutcome as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.EXPENSE, tx.type)
+        assertEquals("SGD", tx.currency)
+        assertEquals(2250L, tx.amountCents)
+    }
 }

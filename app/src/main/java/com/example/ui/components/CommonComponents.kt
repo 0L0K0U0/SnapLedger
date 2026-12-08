@@ -70,6 +70,7 @@ import com.example.ui.i18n.LocalDisplayConfig
 import com.example.ui.theme.AppCorners
 import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MonoAmountFontFamily
+import com.example.ui.theme.TABULAR_NUMS_FEATURE
 
 fun categoryIcon(category: String): ImageVector {
     return when (category) {
@@ -94,19 +95,20 @@ fun CategoryIconBadge(category: String, type: TransactionType) {
         TransactionType.TRANSFER -> financeColors.transferContainer to financeColors.transfer
         TransactionType.EXPENSE -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
     }
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(AppCorners.ControlShape)
-            .background(bg),
-        contentAlignment = Alignment.Center
+    Surface(
+        color = bg,
+        shape = AppCorners.ControlShape,
+        border = BorderStroke(1.dp, fg.copy(alpha = 0.16f)),
+        modifier = Modifier.size(46.dp)
     ) {
-        Icon(
-            imageVector = categoryIcon(category),
-            contentDescription = category,
-            tint = fg,
-            modifier = Modifier.size(22.dp)
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = categoryIcon(category),
+                contentDescription = category,
+                tint = fg,
+                modifier = Modifier.size(22.dp)
+            )
+        }
     }
 }
 
@@ -217,7 +219,7 @@ fun TransactionRowCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
+            .defaultMinSize(minHeight = 68.dp)
             .clip(AppCorners.CardShape)
             .clickable(onClick = onClick)
             .testTag("transaction_card_${transaction.id}"),
@@ -225,13 +227,13 @@ fun TransactionRowCard(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
         shape = AppCorners.CardShape
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CategoryIconBadge(category = transaction.category, type = transaction.type)
@@ -240,7 +242,7 @@ fun TransactionRowCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -261,8 +263,9 @@ fun TransactionRowCard(
                             Text(
                                 text = appRes.str(R.string.pending_badge),
                                 style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = financeColors.onPendingContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                             )
                         }
                     }
@@ -283,22 +286,22 @@ fun TransactionRowCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
-
                 SourceTagChip(
                     source = transaction.source,
                     hasReceipt = !transaction.receiptImageUri.isNullOrBlank()
                 )
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = amountText,
                     fontFamily = MonoAmountFontFamily,
                     fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFeatureSettings = TABULAR_NUMS_FEATURE
+                    ),
                     color = amountColor
                 )
                 if (transaction.type == TransactionType.TRANSFER) {

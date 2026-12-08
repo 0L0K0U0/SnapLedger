@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +75,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -237,7 +242,7 @@ private fun SettingsSectionHeader(
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(start = 4.dp, top = 4.dp)
+        modifier = modifier.padding(start = 6.dp, top = 6.dp)
     )
 }
 
@@ -258,17 +263,18 @@ private fun SettingsNavRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
+            .defaultMinSize(minHeight = 68.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 18.dp, vertical = 15.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Surface(
             color = iconBg,
             shape = AppCorners.ControlShape,
-            modifier = Modifier.size(44.dp)
+            border = BorderStroke(1.dp, iconTint.copy(alpha = 0.16f)),
+            modifier = Modifier.size(46.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -298,6 +304,7 @@ private fun SettingsNavRow(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.height(1.dp))
             Surface(
                 color = badgeBg,
                 shape = AppCorners.BadgeShape
@@ -309,7 +316,7 @@ private fun SettingsNavRow(
                     color = badgeFg,
                     softWrap = true,
                     maxLines = 2,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
         }
@@ -412,7 +419,7 @@ private fun SettingsMainContent(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("settings_list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -425,122 +432,153 @@ private fun SettingsMainContent(
 
             // Solid Emerald Status Hero Card
             item {
+                val heroAccentTint = financeColors.heroHighlight
                 Card(
                     colors = CardDefaults.cardColors(containerColor = financeColors.heroCardBg),
                     shape = AppCorners.HeroShape,
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
+                    border = BorderStroke(1.dp, financeColors.heroHighlight.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        financeColors.heroGradientStart,
+                                        financeColors.heroGradientEnd
+                                    )
+                                )
+                            )
+                            .drawBehind {
+                                drawCircle(
+                                    color = heroAccentTint.copy(alpha = 0.14f),
+                                    radius = size.minDimension * 0.42f,
+                                    center = Offset(size.width * 0.92f, size.height * 0.12f)
+                                )
+                                drawCircle(
+                                    color = heroAccentTint.copy(alpha = 0.18f),
+                                    radius = size.minDimension * 0.58f,
+                                    center = Offset(size.width * 0.92f, size.height * 0.12f),
+                                    style = Stroke(width = 1.5.dp.toPx())
+                                )
+                            }
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = appRes.str(R.string.app_brand_title),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = financeColors.heroContentPrimary
-                                )
-                                Text(
-                                    text = appRes.str(
-                                        R.string.settings_subtitle,
-                                        config.defaultCurrency,
-                                        config.zoneId.id
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = financeColors.heroContentSecondary
-                                )
-                            }
-                            Surface(
-                                color = financeColors.heroSubCardBg,
-                                shape = AppCorners.ControlShape,
-                                modifier = Modifier.size(44.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Filled.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = financeColors.heroContentPrimary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Surface(
-                                color = financeColors.heroSubCardBg,
-                                shape = AppCorners.ControlShape,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 56.dp)
-                                    .clip(AppCorners.ControlShape)
-                                    .clickable(onClick = onOpenApiKey)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = appRes.str(R.string.settings_hero_ai_label),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        text = appRes.str(R.string.app_brand_title),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = financeColors.heroContentPrimary
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = appRes.str(
+                                            R.string.settings_subtitle,
+                                            config.defaultCurrency,
+                                            config.zoneId.id
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = financeColors.heroContentSecondary
                                     )
-                                    Text(
-                                        text = aiStatusShort,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = financeColors.heroContentPrimary,
-                                        softWrap = true,
-                                        maxLines = 2
-                                    )
                                 }
-                            }
-
-                            Surface(
-                                color = financeColors.heroSubCardBg,
-                                shape = AppCorners.ControlShape,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 56.dp)
-                                    .clip(AppCorners.ControlShape)
-                                    .clickable {
-                                        if (!notificationPermissionGranted) {
-                                            NotificationPermissionHelper.openNotificationListenerSettings(context)
-                                        } else {
-                                            onSetAutoRecordEnabled(!settings.enabled)
-                                        }
+                                Surface(
+                                    color = financeColors.heroSubCardBg,
+                                    shape = AppCorners.ControlShape,
+                                    border = BorderStroke(1.dp, financeColors.heroHighlight.copy(alpha = 0.32f)),
+                                    modifier = Modifier.size(46.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Filled.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = financeColors.heroContentPrimary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
                                     }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                Surface(
+                                    color = financeColors.heroSubCardBg,
+                                    shape = AppCorners.ControlShape,
+                                    border = BorderStroke(1.dp, financeColors.heroHighlight.copy(alpha = 0.30f)),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 60.dp)
+                                        .clip(AppCorners.ControlShape)
+                                        .clickable(onClick = onOpenApiKey)
                                 ) {
-                                    Text(
-                                        text = appRes.str(R.string.settings_hero_auto_log_label),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = financeColors.heroContentSecondary
-                                    )
-                                    Text(
-                                        text = autoLogShort,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = financeColors.heroContentPrimary,
-                                        softWrap = true,
-                                        maxLines = 2
-                                    )
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = appRes.str(R.string.settings_hero_ai_label),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = financeColors.heroContentSecondary
+                                        )
+                                        Text(
+                                            text = aiStatusShort,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = financeColors.heroContentPrimary,
+                                            softWrap = true,
+                                            maxLines = 2
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    color = financeColors.heroSubCardBg,
+                                    shape = AppCorners.ControlShape,
+                                    border = BorderStroke(1.dp, financeColors.heroHighlight.copy(alpha = 0.30f)),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 60.dp)
+                                        .clip(AppCorners.ControlShape)
+                                        .clickable {
+                                            if (!notificationPermissionGranted) {
+                                                NotificationPermissionHelper.openNotificationListenerSettings(context)
+                                            } else {
+                                                onSetAutoRecordEnabled(!settings.enabled)
+                                            }
+                                        }
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = appRes.str(R.string.settings_hero_auto_log_label),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = financeColors.heroContentSecondary
+                                        )
+                                        Text(
+                                            text = autoLogShort,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = financeColors.heroContentPrimary,
+                                            softWrap = true,
+                                            maxLines = 2
+                                        )
+                                    }
                                 }
                             }
                         }
