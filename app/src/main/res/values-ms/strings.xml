@@ -1,0 +1,528 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapLedger</string>
+    <string name="notification_listener_label">SnapLedger · Auto-Rekod Bayaran</string>
+
+    <!-- Navigation & Widgets Manifest -->
+    <string name="tab_home">Utama</string>
+    <string name="tab_bills">Bil</string>
+    <string name="tab_stats">Statistik</string>
+    <string name="tab_stats_nav">Statistik</string>
+    <string name="tab_settings">Tetapan</string>
+    <string name="action_scan_receipt">Imbas Resit</string>
+    <string name="action_manual_entry">Rekod Manual</string>
+    <string name="action_sentence_entry">Ayat Pantas</string>
+    <string name="widget_today_label">Belanja Hari Ini (2×2)</string>
+    <string name="widget_today_desc">Papar jumlah &amp; bil hari ini, sokong sembunyi amaun, ketik untuk terus ke bil</string>
+    <string name="widget_quick_add_label">Rekod Pantas (4×1)</string>
+    <string name="widget_quick_add_desc">Satu ketikan untuk Imbas Resit, Rekod Manual atau Ayat Pantas</string>
+    <string name="widget_weekly_label">Belanja 7 Hari (4×2)</string>
+    <string name="widget_weekly_desc">Carta bar 7 hari &amp; jumlah, ketik mana-mana hari untuk butiran</string>
+    <string name="widget_pending_label">Bil Menunggu (4×2)</string>
+    <string name="widget_pending_desc">Papar bil menunggu &amp; rekod terkini, ketik untuk semak</string>
+
+    <!-- Common -->
+    <string name="cancel">Batal</string>
+    <string name="delete">Padam</string>
+    <string name="confirm">Sahkan</string>
+    <string name="save">Simpan</string>
+    <string name="reset">Set Semula</string>
+    <string name="back">Kembali</string>
+    <string name="other_fallback">Lain-lain</string>
+    <string name="follow_system">Ikut Sistem</string>
+    <string name="follow_system_desc_lang">Padankan bahasa paparan sistem peranti secara automatik</string>
+    <string name="follow_system_desc_region">Gunakan rantau sistem (%1$s) untuk format tarikh &amp; nombor</string>
+    <string name="follow_system_desc_timezone">Gunakan zon waktu sistem (%1$s · %2$s)</string>
+    <string name="follow_system_desc_time_format">Ikut sistem (kini %1$s)</string>
+    <string name="search_desc">Cari</string>
+    <string name="clear_search_desc">Kosongkan carian</string>
+
+    <!-- Home Screen -->
+    <string name="app_brand_title">SnapLedger</string>
+    <string name="app_subtitle">%1$s · Rekod Peribadi Tempatan</string>
+    <string name="notif_disabled_pill">Akses Notif Mati</string>
+    <string name="auto_record_paused_pill">Auto-Rekod Dijeda</string>
+    <string name="auto_record_active_pill">Auto-Rekod · %1$s</string>
+    <string name="prev_month_desc">Bulan sebelumnya</string>
+    <string name="next_month_desc">Bulan seterusnya</string>
+    <string name="currency_timezone_badge">%1$s · %2$s</string>
+    <string name="monthly_balance">Baki Bulanan</string>
+    <string name="monthly_expense">Perbelanjaan</string>
+    <string name="monthly_income">Pendapatan</string>
+    <string name="monthly_transfer_summary">Tambah Nilai / Pindahan bulan ini: %1$s (dikecualikan daripada perbelanjaan)</string>
+    <string name="scan_receipt_btn">Imbas Resit</string>
+    <string name="import_screenshot_btn">Galeri</string>
+    <string name="import_screenshot_desc">Import foto resit atau tangkap layar bayaran</string>
+    <string name="manual_entry_btn">Rekod Manual</string>
+    <string name="sentence_entry_btn">Ayat Pantas</string>
+    <string name="notif_banner_title">Aktifkan Auto-Rekod Notifikasi</string>
+    <string name="notif_banner_desc">Benarkan bacaan tempatan untuk Touch \'n Go, MAE &amp; aplikasi pilihan. Teks asal kekal di telefon.</string>
+    <string name="go_to_settings">Tetapan</string>
+    <plurals name="pending_banner_title">
+        <item quantity="one">%1$d Transaksi Menunggu</item>
+        <item quantity="other">%1$d Transaksi Menunggu</item>
+    </plurals>
+    <string name="pending_banner_desc">Amaun tidak jelas atau mod Semak Dahulu dikecualikan daripada jumlah bulanan</string>
+    <string name="review_now">Semak</string>
+    <string name="recent_auto_title">Auto-Rekod Terkini</string>
+    <string name="recent_auto_source_hint">Daripada notifikasi</string>
+    <string name="recent_posted_title">Disahkan Terkini</string>
+    <string name="all_bills_btn">Semua Bil</string>
+    <string name="empty_illustration_desc">Ilustrasi lejar kosong</string>
+    <string name="empty_title">Tiada transaksi disahkan lagi</string>
+    <string name="empty_subtitle">Kesan bayaran secara automatik melalui notifikasi, atau ketik Imbas Resit, Rekod Manual atau Ayat Pantas di atas.</string>
+
+    <!-- Transaction Row & Types & Dialogs -->
+    <string name="pending_badge">Menunggu</string>
+    <string name="amount_unclear">Amaun diperlukan</string>
+    <string name="excluded_from_expense">Bukan perbelanjaan</string>
+    <string name="receipt_attached">Resit dilampir</string>
+    <string name="receipt_preview_desc">Resit atau tangkap layar bayaran</string>
+    <string name="duplicate_title">Kemungkinan Pendua</string>
+    <string name="duplicate_body">Bil serupa ditemui (%1$s). Lampirkan resit ini supaya perbelanjaan bulanan tidak dikira dua kali:</string>
+    <string name="duplicate_existing_prefix">Sedia ada</string>
+    <string name="duplicate_tx_ref">Ruj: %1$s</string>
+    <string name="duplicate_attach_btn">Lampir ke Bil Sedia Ada</string>
+    <string name="duplicate_separate_btn">Simpan Sebagai Bil Baharu</string>
+
+    <string name="type_expense">Perbelanjaan</string>
+    <string name="type_income">Pendapatan</string>
+    <string name="type_transfer">Pindahan</string>
+    <string name="status_posted">Disahkan</string>
+    <string name="status_pending">Menunggu</string>
+    <string name="source_notification">Notifikasi</string>
+    <string name="source_receipt">Resit/Foto</string>
+    <string name="source_manual">Manual</string>
+    <string name="source_natural_language">Ayat Pantas</string>
+    <string name="auto_mode_direct">Rekod Terus</string>
+    <string name="auto_mode_direct_desc">Pembayaran berjaya yang jelas terus direkod; jumlah atau status kurang jelas masuk ke Menunggu.</string>
+    <string name="auto_mode_confirm_first">Semak Dahulu</string>
+    <string name="auto_mode_confirm_first_desc">Semua notifikasi bayaran yang dikesan masuk ke senarai Menunggu untuk semakan anda.</string>
+
+    <!-- Categories & Payment Methods -->
+    <string name="cat_food">Makanan</string>
+    <string name="cat_transport">Pengangkutan</string>
+    <string name="cat_shopping">Membeli-belah</string>
+    <string name="cat_groceries">Keperluan</string>
+    <string name="cat_housing">Kediaman</string>
+    <string name="cat_entertainment">Hiburan</string>
+    <string name="cat_medical">Perubatan</string>
+    <string name="cat_other">Lain-lain</string>
+    <string name="cat_salary">Gaji</string>
+    <string name="cat_refund">Pulangan</string>
+    <string name="cat_received">Terima</string>
+    <string name="cat_bonus">Bonus</string>
+    <string name="cat_other_income">Pendapatan Lain</string>
+    <string name="cat_transfer">Tambah Nilai / Pindah</string>
+    <string name="pm_cash">Tunai</string>
+    <string name="pm_bank_card">Kad Bank</string>
+    <string name="pm_other">Lain-lain</string>
+
+    <!-- Canonical Reasons -->
+    <string name="reason_confirm_first">Mod Semak Dahulu aktif — sila sahkan sebelum direkod</string>
+    <string name="reason_suspected_duplicate">Kemungkinan bayaran pendua (tiada rujukan transaksi) — sahkan jika ia transaksi berasingan</string>
+    <string name="reason_unclear_amount">Amaun tepat tidak dapat dikesan</string>
+    <string name="reason_unclear_status">Status transaksi sedang diproses — sahkan jika berjaya</string>
+    <string name="reason_unclear_both">Amaun dan status transaksi kedua-duanya tidak jelas</string>
+    <string name="reason_dup_exact_ref">Nombor rujukan sepadan (%1$s)</string>
+    <string name="reason_dup_merchant_time">Amaun, masa dan peniaga sangat sepadan</string>
+    <string name="reason_dup_generic_time">Amaun sama dan masa transaksi berhampiran</string>
+
+    <!-- Bills Screen -->
+    <string name="bills_title">Semua Bil</string>
+    <plurals name="bills_summary_items">
+        <item quantity="one">%1$d item · Disahkan %2$s</item>
+        <item quantity="other">%1$d item · Disahkan %2$s</item>
+    </plurals>
+    <string name="export_csv">Eksport CSV</string>
+    <string name="export_csv_subject">Eksport Bil CSV SnapLedger</string>
+    <string name="export_csv_chooser">Eksport Bil CSV</string>
+    <string name="date_filter_chip">Tarikh: %1$s</string>
+    <string name="clear_date_filter_desc">Kosongkan penapis tarikh</string>
+    <string name="bills_search_placeholder">Cari peniaga, kategori, kaedah atau rujukan</string>
+    <string name="filter_all">Semua</string>
+    <string name="filter_expense">Perbelanjaan</string>
+    <string name="filter_income">Pendapatan</string>
+    <string name="filter_transfer">Pindahan</string>
+    <string name="filter_pending">Menunggu</string>
+    <string name="filter_notification">Notifikasi</string>
+    <string name="filter_receipt">Resit</string>
+    <string name="filter_manual">Manual/Ayat</string>
+    <string name="bills_empty_title">Tiada bil yang sepadan</string>
+    <string name="bills_empty_subtitle">Cuba laraskan penapis atau kosongkan carian anda.</string>
+
+    <!-- Stats Screen -->
+    <string name="stats_title">Statistik &amp; Carian Pintar</string>
+    <string name="stats_subtitle">%1$s · Jumlah hanya mengambil kira rekod disahkan</string>
+    <string name="nl_query_header">Carian Bahasa Semula Jadi (Kiraan Tempatan Tepat)</string>
+    <string name="nl_query_placeholder">cth: Berapa saya belanja untuk Grab bulan ini?</string>
+    <string name="nl_query_send_desc">Jalankan carian</string>
+    <string name="nl_sample_1">Berapa saya belanja untuk Grab bulan ini?</string>
+    <string name="nl_sample_2">Jumlah perbelanjaan makanan bulan ini</string>
+    <string name="nl_sample_3">Perbelanjaan e-dompet 7 hari lepas</string>
+    <string name="nl_sample_4">Berapa bayaran parkir bulan ini?</string>
+    <string name="nl_query_loading">Menganalisis pertanyaan &amp; mengira transaksi disahkan…</string>
+    <string name="nl_query_result_title">Keputusan · %1$s</string>
+    <plurals name="nl_query_matched_count">
+        <item quantity="one">%1$d transaksi disahkan sepadan</item>
+        <item quantity="other">%1$d transaksi disahkan sepadan</item>
+    </plurals>
+    <string name="nl_query_offline_suffix"> (peraturan luar talian)</string>
+    <plurals name="nl_query_details_header">
+        <item quantity="one">Bil Sepadan (%1$d)</item>
+        <item quantity="other">Bil Sepadan (%1$d)</item>
+    </plurals>
+    <string name="category_breakdown_title">Perbelanjaan mengikut Kategori</string>
+    <string name="category_breakdown_empty">Tiada perbelanjaan disahkan bulan ini.</string>
+    <plurals name="stats_count_suffix">
+        <item quantity="one">%1$d bil</item>
+        <item quantity="other">%1$d bil</item>
+    </plurals>
+    <string name="payment_breakdown_title">Mengikut Kaedah Bayaran</string>
+
+    <!-- Settings Main & Subpages -->
+    <string name="settings_title">Tetapan</string>
+    <string name="settings_subtitle">SnapLedger · %1$s · %2$s</string>
+    <string name="settings_section_preferences">AI &amp; Keutamaan</string>
+    <string name="settings_section_locale_currency">Bahasa, Rantau, Masa &amp; Mata Wang</string>
+    <string name="settings_section_appearance">Widget Skrin Utama</string>
+    <string name="settings_section_auto_log">Enjin Auto-Rekod</string>
+    <string name="settings_section_privacy">Privasi &amp; Panduan</string>
+    <string name="settings_hero_ai_label">Enjin AI</string>
+    <string name="settings_hero_auto_log_label">Auto-Rekod</string>
+
+    <string name="language_setting_title">Bahasa Antara Muka</string>
+    <string name="language_setting_desc">Ikut sistem atau pilih daripada 6 bahasa</string>
+    <string name="language_subpage_title">Bahasa Antara Muka</string>
+    <string name="language_subpage_subtitle">Pilih bahasa paparan aplikasi dan notifikasi (berkuat kuasa serta-merta &amp; mengemas kini widget)</string>
+
+    <string name="region_setting_title">Rantau &amp; Format</string>
+    <string name="region_setting_desc">Mengawal susunan tarikh, pemisah perpuluhan &amp; angka</string>
+    <string name="region_subpage_title">Tetapan Rantau</string>
+    <string name="region_subpage_subtitle">Tarikh dan nombor mengikut rantau ini; bahasa paparan dikawal secara berasingan</string>
+    <string name="region_search_placeholder">Cari nama negara/rantau atau kod (cth. MY, US, TH)</string>
+    <string name="region_preview_sample">Tarikh %1$s · Nombor %2$s</string>
+
+    <string name="timezone_setting_title">Zon Waktu &amp; Masa</string>
+    <string name="timezone_setting_desc">Digunakan untuk paparan masa transaksi serta kumpulan tarikh &amp; bulan</string>
+    <string name="timezone_subpage_title">Tetapan Zon Waktu</string>
+    <string name="timezone_subpage_subtitle">Cap masa asal dikekalkan; masa paparan dan tarikh dikira semula mengikut zon waktu dipilih</string>
+    <string name="timezone_search_placeholder">Cari bandar atau ID zon waktu (cth. Kuala_Lumpur, Tokyo, UTC)</string>
+    <string name="timezone_current_time_preview">Masa semasa: %1$s</string>
+    <string name="time_format_title">Format Masa</string>
+    <string name="time_format_system">Ikut Sistem</string>
+    <string name="time_format_12h">12 Jam</string>
+    <string name="time_format_24h">24 Jam</string>
+
+    <string name="currency_setting_title">Mata Wang Lalai</string>
+    <string name="currency_setting_desc">Dipilih awal untuk rekod manual baharu; bil &amp; notifikasi lama kekal mata wang asal</string>
+    <string name="currency_subpage_title">Mata Wang Lalai</string>
+    <string name="currency_subpage_subtitle">Cari nama atau kod mata wang (amaun &amp; mata wang bil sedia ada tidak berubah)</string>
+    <string name="currency_search_placeholder">Cari nama atau kod mata wang (cth. MYR, USD, JPY, THB)</string>
+    <plurals name="currency_decimal_digits">
+        <item quantity="one">%1$d titik perpuluhan</item>
+        <item quantity="other">%1$d titik perpuluhan</item>
+    </plurals>
+
+    <string name="appearance_title">Widget Skrin Utama</string>
+    <string name="hide_widget_amount_title">Sembunyi Amaun Hari Ini pada Widget</string>
+    <string name="hide_widget_amount_desc">Memaparkan %1$s •••• pada widget Belanja Hari Ini</string>
+
+    <string name="notif_granted_title">Akses Notifikasi Diaktifkan</string>
+    <string name="notif_missing_title">Akses Notifikasi Diperlukan</string>
+    <string name="notif_granted_desc">SnapLedger boleh membaca notifikasi daripada aplikasi bank &amp; e-dompet pilihan secara tempatan</string>
+    <string name="notif_missing_desc">Berikan Akses Notifikasi dalam Tetapan Android untuk mengaktifkan auto-rekod</string>
+    <string name="manage_notif_access">Urus Akses Notifikasi</string>
+    <string name="grant_notif_access">Aktifkan Akses Notifikasi</string>
+    <string name="enable_auto_record_title">Aktifkan Auto-Rekod Bayaran</string>
+    <string name="enable_auto_record_desc">Jeda bila-bila masa; notifikasi ketika dijeda tidak akan direkod</string>
+    <string name="auto_mode_title">Mod Auto-Rekod</string>
+
+    <string name="monitored_apps_card_title">Aplikasi Bank &amp; E-Dompet Dipantau</string>
+    <plurals name="monitored_apps_summary">
+        <item quantity="one">%1$d aplikasi dipilih</item>
+        <item quantity="other">%1$d aplikasi dipilih</item>
+    </plurals>
+    <string name="monitored_apps_card_subtitle">Ketik untuk memilih Touch \'n Go, MAE, AmOnline atau tambah nama pakej tersuai</string>
+    <string name="monitored_apps_subpage_title">Aplikasi Dipantau</string>
+    <string name="monitored_apps_subpage_desc">Hanya notifikasi daripada aplikasi bertanda di bawah diproses secara tempatan; yang lain diabaikan.</string>
+    <string name="monitored_apps_search_placeholder">Cari nama bank, dompet atau nama pakej</string>
+    <string name="reset_defaults_btn">Set Lalai</string>
+    <string name="installed_on_device_badge">Dipasang</string>
+    <string name="custom_packages_header">Nama Pakej Tersuai</string>
+    <string name="custom_package_placeholder">Tambah nama pakej tersuai (cth. com.example.bank)</string>
+    <string name="add_package_desc">Tambah pakej</string>
+    <string name="privacy_title">Privasi &amp; Storan Tempatan</string>
+    <string name="privacy_bullets">• Semua teks notifikasi diproses secara tempatan di peranti; notifikasi mentah tidak pernah dimuat naik.\n• Bil dan imej resit kekal dalam storan peranti selepas menutup atau memulakan semula aplikasi.\n• OTP/TAC, promosi dan bayaran gagal diabaikan secara automatik; tambah nilai dompet dikelaskan sebagai Pindahan.</string>
+    <string name="widget_guide_title">Panduan Widget &amp; Peranti Sebenar</string>
+    <string name="widget_guide_bullets">• Tekan lama skrin utama → Widget → cari \"SnapLedger\" untuk menambah Belanja Hari Ini (2×2), Rekod Pantas (4×1), Belanja 7 Hari (4×2), atau Bil Menunggu (4×2).\n• Setelah Akses Notifikasi aktif, notifikasi bayaran sebenar akan direkod dan menyegarkan widget secara automatik.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Makluman Bil Menunggu</string>
+    <string name="notif_channel_desc">Notifikasi dengan tindakan satu ketikan untuk sahkan atau semak transaksi menunggu</string>
+    <string name="notif_review_title">%1$s · Bil untuk disemak</string>
+    <string name="notif_quick_confirm_title">%1$s · %2$s %3$s</string>
+    <string name="notif_confirm_action">Sahkan</string>
+    <string name="notif_view_details_action">Butiran</string>
+    <string name="notif_review_action">Semak</string>
+    <string name="notif_ready_to_confirm_hint">Menunggu pengesahan</string>
+    <string name="post_notif_title">Kebenaran Notifikasi (Makluman Menunggu)</string>
+    <string name="post_notif_granted_desc">Diaktifkan: Bil menunggu muncul sebagai notifikasi/kapsul untuk pengesahan pantas atau semakan butiran.</string>
+    <string name="post_notif_missing_desc">Dinyahaktifkan: Bil menunggu masih disimpan dan boleh disemak dalam senarai Menunggu di aplikasi.</string>
+    <string name="post_notif_grant_btn">Benarkan Notifikasi</string>
+    <string name="post_notif_manage_btn">Urus Kebenaran Notifikasi</string>
+    <string name="notif_already_posted_toast">Bil sudah disahkan</string>
+    <string name="notif_not_found_toast">Bil menunggu tidak ditemui</string>
+    <plurals name="show_all_pending_btn">
+        <item quantity="one">Lihat semua menunggu (%1$d)</item>
+        <item quantity="other">Lihat semua menunggu (%1$d)</item>
+    </plurals>
+
+    <!-- Entry Sheets -->
+    <string name="scan_chooser_desc">Ambil foto resit kertas terus, atau import resit/tangkap layar bayaran daripada galeri anda.</string>
+    <string name="scan_chooser_camera">Kamera</string>
+    <string name="scan_chooser_gallery">Galeri / Tangkap Layar</string>
+    <string name="manual_sheet_subtitle">Mata wang lalai dipilih awal; hanya masukkan amaun &amp; pilih kategori untuk menyimpan.</string>
+    <string name="currency_label">Mata Wang</string>
+    <string name="amount_currency_label">Amaun (%1$s)</string>
+    <string name="amount_example_hint">cth. %1$s</string>
+    <string name="amount_error_invalid">Sila masukkan amaun sah melebihi 0</string>
+    <string name="category_label">Kategori</string>
+    <string name="merchant_optional_label">Peniaga / Nota (pilihan)</string>
+    <string name="merchant_optional_placeholder">cth. Parkir, Kopitiam</string>
+    <string name="payment_method_label">Kaedah Bayaran</string>
+    <string name="date_label">Tarikh (cth. %1$s)</string>
+    <string name="note_optional_label">Nota (pilihan)</string>
+    <string name="save_bill_btn">Simpan Bil</string>
+
+    <string name="sentence_sheet_subtitle">Masukkan satu atau lebih perbelanjaan sekaligus dan pisahkan menjadi bil berasingan.</string>
+    <string name="sentence_input_label">Perihalan perbelanjaan</string>
+    <string name="sentence_placeholder">cth. Makan tengah hari 12 ringgit, naik Grab 8 ringgit</string>
+    <string name="sentence_example_text">Makan tengah hari 12 ringgit, naik Grab 8 ringgit</string>
+    <string name="sentence_fill_example">Isi contoh: %1$s</string>
+    <string name="sentence_parsing_btn">Sedang memisahkan…</string>
+    <string name="sentence_parse_btn">Pisahkan kepada Bil</string>
+    <plurals name="sentence_draft_title">
+        <item quantity="one">Semak keputusan (%1$d item):</item>
+        <item quantity="other">Semak keputusan (%1$d item):</item>
+    </plurals>
+    <string name="sentence_item_index">Item #%1$d</string>
+    <string name="sentence_remove_item_desc">Buang item</string>
+    <string name="sentence_date_prefix">Tarikh: </string>
+    <plurals name="sentence_confirm_all_btn">
+        <item quantity="one">Sahkan &amp; Simpan Semua (%1$d)</item>
+        <item quantity="other">Sahkan &amp; Simpan Semua (%1$d)</item>
+    </plurals>
+
+    <string name="receipt_sheet_title">Semak Imbasan Resit</string>
+    <string name="receipt_recognizing">Mengecam teks resit &amp; jumlah bayaran…</string>
+    <string name="receipt_unclear_banner">Medan ini tidak jelas dan dibiarkan kosong untuk diisi: %1$s</string>
+    <string name="receipt_paid_amount_label">Amaun Dibayar (%1$s)</string>
+    <string name="receipt_amount_placeholder">Semak atau masukkan amaun, cth. 18.90</string>
+    <string name="receipt_amount_unclear_hint">Amaun tidak jelas — sila masukkan secara manual</string>
+    <string name="receipt_merchant_label">Peniaga</string>
+    <string name="receipt_merchant_placeholder">Masukkan nama peniaga jika tidak jelas</string>
+    <string name="receipt_date_time_label">Masa Transaksi (%1$s)</string>
+    <string name="receipt_ref_label">No. Rujukan / ID Transaksi (untuk pengesanan pendua)</string>
+    <string name="receipt_amount_required_error">Sila masukkan amaun bayaran yang sah</string>
+    <string name="receipt_save_btn">Sahkan &amp; Simpan Bil</string>
+
+    <plurals name="pending_sheet_title">
+        <item quantity="one">Transaksi Menunggu (%1$d)</item>
+        <item quantity="other">Transaksi Menunggu (%1$d)</item>
+    </plurals>
+    <string name="pending_sheet_subtitle">Dikecualikan daripada jumlah bulanan sehingga anda menyemak atau melengkapkan amaun.</string>
+    <string name="pending_sheet_empty">Tiada transaksi menunggu buat masa ini.</string>
+    <string name="pending_reason_prefix">Sebab: </string>
+    <string name="pending_note_prefix">Ringkasan: </string>
+    <string name="pending_merchant_label">Peniaga / Butiran</string>
+    <string name="pending_ignore_delete_btn">Abai &amp; Padam</string>
+    <string name="pending_confirm_btn">Sahkan &amp; Rekod</string>
+
+    <string name="edit_sheet_title">Butiran &amp; Sunting Bil</string>
+    <string name="edit_merchant_label">Peniaga</string>
+    <string name="edit_note_label">Nota</string>
+    <string name="edit_ref_prefix">Rujukan: </string>
+    <string name="edit_save_btn">Simpan Perubahan</string>
+    <string name="delete_dialog_title">Padam bil ini?</string>
+    <string name="delete_dialog_body">Tindakan ini akan memadam \"%1$s\" daripada sejarah tempatan dan jumlah anda.</string>
+
+    <!-- Widgets -->
+    <string name="widget_today_title">Belanja Hari Ini</string>
+    <plurals name="widget_today_count">
+        <item quantity="one">%1$d bil hari ini</item>
+        <item quantity="other">%1$d bil hari ini</item>
+    </plurals>
+    <string name="widget_scan_label">Resit</string>
+    <string name="widget_manual_label">Manual</string>
+    <string name="widget_sentence_label">Ayat Pantas</string>
+    <string name="widget_weekly_title">Belanja 7 Hari</string>
+    <string name="widget_today_bar_label">Kini</string>
+    <string name="widget_pending_title">Bil Menunggu</string>
+    <plurals name="widget_pending_badge">
+        <item quantity="one">%1$d menunggu</item>
+        <item quantity="other">%1$d menunggu</item>
+    </plurals>
+    <string name="widget_pending_all_done">Semua selesai</string>
+    <string name="widget_pending_all_done_hint">Semua rekod automatik telah disemak; item menunggu dikecualikan</string>
+    <string name="widget_pending_merchant_fallback">Peniaga tidak dinyatakan</string>
+    <string name="widget_pending_hint_compact">Ketik untuk semak</string>
+    <string name="widget_pending_hint_full">Ketik untuk semak · Item menunggu dikecualikan</string>
+    <string name="weekday_mon">I</string>
+    <string name="weekday_tue">S</string>
+    <string name="weekday_wed">R</string>
+    <string name="weekday_thu">K</string>
+    <string name="weekday_fri">J</string>
+    <string name="weekday_sat">S</string>
+    <string name="weekday_sun">A</string>
+
+    <!-- BYOK Multi-Provider AI & Tutorial -->
+    <string name="api_key_setting_title">Model AI &amp; Kunci API (Kuota Sendiri)</string>
+    <string name="api_key_setting_desc">Sokong Gemini, GPT, Claude, DeepSeek &amp; Ollama tempatan · Disimpan sulit di peranti</string>
+    <string name="api_key_configured_badge">Dikonfigurasi</string>
+    <string name="api_key_unconfigured_badge">Belum diset · Tempatan</string>
+    <string name="api_key_local_ready_badge">Hos Tempatan</string>
+    <string name="api_key_subpage_title">Model AI &amp; Kunci API</string>
+    <string name="api_key_subpage_subtitle">Tukar penyedia awan atau tempatan · Kunci disulitkan di peranti ini sahaja</string>
+    <string name="ai_provider_section_label">Pilih Penyedia AI</string>
+    <string name="ai_model_input_label">ID Model</string>
+    <string name="ai_model_suggested_label">Pratetap model disyorkan</string>
+    <string name="ai_fetch_models">Muat Model Pelayan</string>
+    <string name="ai_model_list_failure">Gagal memuatkan model. Semak URL dan kunci API, atau taip ID model secara manual.</string>
+    <string name="ai_model_list_empty">Tiada model dikembalikan oleh pelayan.</string>
+    <string name="ai_test_receipt">Uji Imbasan Resit (Sampel)</string>
+    <string name="ai_receipt_test_success">Model berjaya membaca RM12.50 daripada resit sampel.</string>
+    <string name="ai_probe_mismatch">Model membalas, tetapi keputusan tidak sepadan dengan jangkaan.</string>
+    <string name="ai_base_url_input_label">URL Asas Titik Akhir</string>
+    <string name="ai_advanced_endpoint_toggle">URL Asas / Proksi Tersuai (pilihan)</string>
+    <string name="ai_ollama_presets_label">Pratetap hos Ollama biasa</string>
+    <string name="api_key_input_label_provider">Kunci API %1$s Anda</string>
+    <string name="api_key_input_label_ollama">Token Akses / Bearer (pilihan untuk Ollama tempatan)</string>
+    <string name="api_key_placeholder_gemini">Tampal Kunci API Google AI Studio anda</string>
+    <string name="api_key_placeholder_openai">Tampal Kunci API OpenAI bermula dengan sk-…</string>
+    <string name="api_key_placeholder_claude">Tampal Kunci Anthropic bermula dengan sk-ant-…</string>
+    <string name="api_key_placeholder_deepseek">Tampal Kunci API DeepSeek bermula dengan sk-…</string>
+    <string name="api_key_placeholder_ollama">Biarkan kosong untuk Ollama tempatan (atau tampal token proksi)</string>
+    <string name="ai_ollama_key_optional_hint">Petua: Ollama tempatan/LAN tidak memerlukan Kunci API — hanya tetapkan URL Asas (seperti IP LAN PC anda) dan Uji Sambungan.</string>
+    <string name="ai_vision_not_supported_notice">Model %1$s semasa (%2$s) adalah model teks sahaja dan tidak dapat membaca foto resit. Sila isi amaun secara manual atau tukar ke model penglihatan di Tetapan.</string>
+    <string name="api_key_show_desc">Tunjuk kunci API</string>
+    <string name="api_key_hide_desc">Sembunyi kunci API</string>
+    <string name="api_key_paste_btn">Tampal</string>
+    <string name="api_key_clear_btn">Kosongkan</string>
+    <string name="api_key_save_btn">Simpan &amp; Aktifkan</string>
+    <string name="api_key_test_btn">Uji Sambungan</string>
+    <string name="api_key_testing_btn">Menguji…</string>
+    <string name="api_key_format_warning_gemini">Petua: Pastikan anda menyalin kunci penuh daripada Google AI Studio.</string>
+    <string name="api_key_format_warning_openai">Petua: Kunci API OpenAI biasanya bermula dengan sk-.</string>
+    <string name="api_key_format_warning_claude">Petua: Kunci Anthropic Claude biasanya bermula dengan sk-ant-.</string>
+    <string name="api_key_format_warning_deepseek">Petua: Kunci API DeepSeek biasanya bermula dengan sk-.</string>
+    <string name="api_key_test_success">Berjaya disambungkan! %1$s membalas dalam %2$d ms. Anda boleh simpan sekarang.</string>
+    <string name="api_key_test_invalid">Kunci tidak sah, tiada atau ditarik balik (401/403). Sila salin semula atau jana kunci baharu.</string>
+    <string name="api_key_test_quota">Had kadar atau kuota dicapai (429). Semak baki atau kuota penyedia anda.</string>
+    <string name="api_key_test_invalid_endpoint">Format URL asas tidak sah. Sila masukkan URL penuh bermula dengan http:// atau https://.</string>
+    <string name="api_key_test_model_not_found">Model tidak ditemui (404). Semak ID model (atau jalankan ollama pull dahulu).</string>
+    <string name="api_key_test_network_ollama">Tidak dapat menyambung ke Ollama. Semak IP LAN, port 11434 dan tetapkan OLLAMA_HOST=0.0.0.0 di komputer anda.</string>
+    <string name="api_key_test_network_cloud">Tidak dapat menyambung ke pelayan %1$s. Semak sambungan rangkaian atau URL tersuai anda.</string>
+    <string name="api_key_test_server">Ralat respons pelayan. Sila cuba sebentar lagi.</string>
+    <string name="api_key_test_server_code">Ralat respons pelayan (%1$d). Sila cuba sebentar lagi.</string>
+    <string name="api_key_saved_toast">Disimpan dan ditukar penyedia AI aktif kepada %1$s</string>
+    <string name="api_key_cleared_toast">Kunci API untuk penyedia semasa dipadamkan daripada peranti ini</string>
+    <string name="api_key_clipboard_empty_toast">Papan keratan kosong</string>
+    <string name="api_key_tutorial_header_ollama">Cara menyedia &amp; menyambung Ollama tempatan</string>
+    <string name="api_key_tutorial_header_cloud">Cara mendapatkan &amp; menyedia Kunci API %1$s</string>
+    <string name="api_key_tutorial_subheader">4 langkah pantas · Ketik untuk kembang atau lipat</string>
+    <string name="api_key_tutorial_expand_desc">Kembangkan panduan</string>
+    <string name="api_key_tutorial_collapse_desc">Lipat panduan</string>
+    <string name="api_key_open_console_gemini">Buka Google AI Studio</string>
+    <string name="api_key_open_console_openai">Buka OpenAI Platform</string>
+    <string name="api_key_open_console_claude">Buka Anthropic Console</string>
+    <string name="api_key_open_console_deepseek">Buka DeepSeek Platform</string>
+    <string name="api_key_open_console_ollama">Muat Turun Ollama</string>
+    <string name="api_key_copy_url_btn">Salin URL</string>
+    <string name="api_key_url_copied_toast">URL disalin ke papan keratan</string>
+    <string name="api_key_no_browser_toast">Tiada pelayar ditemui — URL telah disalin untuk dibuka secara manual</string>
+
+    <string name="tutorial_gemini_s1_t">Buka Google AI Studio</string>
+    <string name="tutorial_gemini_s1_d">Ketik \"Buka Google AI Studio\" di bawah dan log masuk dengan akaun Google anda.</string>
+    <string name="tutorial_gemini_s2_t">Cipta Kunci API</string>
+    <string name="tutorial_gemini_s2_d">Klik \"Create API key\", pilih atau cipta projek Google Cloud, kemudian salin kunci penuh.</string>
+    <string name="tutorial_gemini_s3_t">Tampal &amp; Uji Sambungan</string>
+    <string name="tutorial_gemini_s3_d">Kembali ke sini, ketik Tampal → Uji Sambungan, kemudian ketik Simpan &amp; Aktifkan.</string>
+    <string name="tutorial_gemini_s4_t">Privasi &amp; Kuota</string>
+    <string name="tutorial_gemini_s4_d">Kunci anda disulitkan secara tempatan dan dihantar ke titik akhir yang dikonfigurasi.</string>
+
+    <string name="tutorial_openai_s1_t">Log masuk ke OpenAI Platform</string>
+    <string name="tutorial_openai_s1_d">Buka OpenAI Platform di bawah, log masuk dan sahkan kuota atau bil API anda aktif.</string>
+    <string name="tutorial_openai_s2_t">Jana Secret Key</string>
+    <string name="tutorial_openai_s2_d">Buka API Keys, klik \"Create new secret key\" dan salin kunci sk-… (model lalai %1$s menyokong imbasan resit).</string>
+    <string name="tutorial_openai_s3_t">Tampal Kunci &amp; Proksi Pilihan</string>
+    <string name="tutorial_openai_s3_d">Tampal kunci dan Uji Sambungan. Jika menggunakan proksi serasi OpenAI, kembangkan URL Asas Tersuai.</string>
+    <string name="tutorial_openai_s4_t">Simpan dengan Selamat</string>
+    <string name="tutorial_openai_s4_d">Ketik Simpan &amp; Aktifkan untuk menyulitkan kunci di peranti dan mengaktifkan GPT serta-merta.</string>
+
+    <string name="tutorial_claude_s1_t">Log masuk ke Anthropic Console</string>
+    <string name="tutorial_claude_s1_d">Buka Anthropic Console di bawah dan pergi ke Settings → API Keys.</string>
+    <string name="tutorial_claude_s2_t">Cipta &amp; Salin Kunci</string>
+    <string name="tutorial_claude_s2_d">Klik \"Create Key\" dan salin kunci sk-ant-… (model lalai %1$s menyokong bacaan resit berketepatan tinggi).</string>
+    <string name="tutorial_claude_s3_t">Uji Pengesahan x-api-key</string>
+    <string name="tutorial_claude_s3_d">Tampal kunci anda dan ketik Uji Sambungan untuk mengesahkan capaian sebelum menyimpan.</string>
+    <string name="tutorial_claude_s4_t">Storan Terasing</string>
+    <string name="tutorial_claude_s4_d">Setiap kunci penyedia disimpan secara berasingan dan sulit di telefon anda.</string>
+
+    <string name="tutorial_deepseek_s1_t">Log masuk ke DeepSeek Platform</string>
+    <string name="tutorial_deepseek_s1_d">Buka DeepSeek Open Platform di bawah dan pergi ke bahagian API keys.</string>
+    <string name="tutorial_deepseek_s2_t">Cipta Kunci &amp; Fahami Keupayaan Model</string>
+    <string name="tutorial_deepseek_s2_d">deepseek-flash menyokong resit dan teks. deepseek-v4-pro hanya menyokong teks.</string>
+    <string name="tutorial_deepseek_s3_t">Tampal &amp; Uji Sambungan</string>
+    <string name="tutorial_deepseek_s3_d">Salin kunci sk-… anda, tampal di atas dan ketik Uji Sambungan.</string>
+    <string name="tutorial_deepseek_s4_t">Simpan &amp; Tukar Penyedia</string>
+    <string name="tutorial_deepseek_s4_d">Ketik Simpan &amp; Aktifkan untuk menetapkan DeepSeek sebagai pembantu AI aktif anda.</string>
+
+    <string name="tutorial_ollama_s1_t">Pasang Ollama &amp; Muat Turun Model</string>
+    <string name="tutorial_ollama_s1_d">Di PC anda, jalankan \"ollama pull qwen2.5vl\" (disyorkan untuk resit) atau \"ollama pull qwen2.5:7b\".</string>
+    <string name="tutorial_ollama_s2_t">Dedahkan Ollama ke LAN</string>
+    <string name="tutorial_ollama_s2_d">Tetapkan OLLAMA_HOST=0.0.0.0:11434 dan mulakan semula Ollama di PC untuk telefon fizikal (emulator guna 10.0.2.2:11434).</string>
+    <string name="tutorial_ollama_s3_t">Masukkan URL Asas &amp; Model</string>
+    <string name="tutorial_ollama_s3_d">Isi http://IP-LAN-PC:11434 di atas dan pastikan ID model sepadan — tiada Kunci API diperlukan.</string>
+    <string name="tutorial_ollama_s4_t">Uji &amp; Jalankan Luar Talian</string>
+    <string name="tutorial_ollama_s4_d">Uji sambungan dan simpan untuk menikmati AI tempatan tanpa kos awan.</string>
+
+    <string name="missing_api_key_receipt_notice">Tiada Kunci API dikonfigurasi untuk penyedia semasa. Isi amaun secara manual daripada imej, atau pergi ke Tetapan untuk menambah kunci / beralih ke Ollama.</string>
+    <string name="missing_api_key_sentence_notice">Tiada Kunci API — dipisahkan dengan peraturan luar talian tempatan (tambah kunci atau guna Ollama untuk penghuraian pintar)</string>
+    <string name="missing_api_key_query_notice">Tiada Kunci API · Konfigurasikan kunci awan atau Ollama di Tetapan</string>
+    <string name="configure_api_key_now_btn">Sedia AI / Kunci</string>
+    <string name="ai_error_invalid_key_hint">Kunci API %1$s tidak sah atau ditarik balik. Semak dalam Tetapan → Model AI &amp; Kunci API.</string>
+    <string name="ai_error_quota_hint">Kuota atau had kadar %1$s dicapai (429). Cuba sebentar lagi atau tukar penyedia.</string>
+    <string name="ai_error_endpoint_hint">URL asas AI tidak sah. Sila semak Tetapan → Model AI &amp; Kunci API.</string>
+    <string name="ai_error_model_not_found_hint">Model AI tidak ditemui (404). Sila semak ejaan ID model.</string>
+
+    <!-- ViewModel & Runtime Feedback -->
+    <string name="msg_camera_permission_denied">Kebenaran kamera ditolak; anda masih boleh mengimport resit daripada Galeri.</string>
+    <string name="msg_auto_record_enabled">Auto-rekod notifikasi bayaran diaktifkan</string>
+    <string name="msg_auto_record_paused">Auto-rekod notifikasi bayaran dijeda</string>
+    <string name="msg_custom_package_added">Pakej dipantau ditambah: %1$s</string>
+    <string name="msg_manual_saved">Direkod: %1$s</string>
+    <string name="msg_sentence_error_empty">Amaun tidak dikesan. Cuba seperti \"Makan tengah hari 12 ringgit, Grab 8 ringgit\".</string>
+    <string name="msg_sentence_error_generic">Gagal memisahkan ayat. Semak sambungan atau guna rekod manual.</string>
+    <plurals name="msg_sentence_saved">
+        <item quantity="one">%1$d bil disimpan</item>
+        <item quantity="other">%1$d bil disimpan</item>
+    </plurals>
+    <string name="msg_image_read_failed">Tidak dapat membaca imej dipilih; sila cuba lagi</string>
+    <string name="msg_image_process_failed">Pemprosesan imej gagal</string>
+    <string name="msg_receipt_saved">Bil resit disimpan</string>
+    <string name="msg_receipt_attached">Resit dilampirkan ke bil sedia ada tanpa caj berganda</string>
+    <string name="msg_receipt_saved_separate">Disimpan sebagai bil baharu</string>
+    <string name="msg_pending_confirmed">Disahkan dan direkod</string>
+    <string name="msg_tx_updated">Bil dikemas kini</string>
+    <string name="msg_tx_deleted">Bil dipadam</string>
+    <string name="msg_query_failed">Carian gagal; sila cuba sebentar lagi</string>
+    <string name="msg_csv_export_failed">Eksport CSV gagal: %1$s</string>
+    <string name="msg_receipt_ocr_error">Pengecaman automatik gagal (%1$s); sila isi amaun secara manual.</string>
+    <string name="msg_network_check">Sila semak rangkaian</string>
+    <string name="unclear_field_amount">Amaun</string>
+    <string name="unclear_field_merchant">Peniaga</string>
+    <string name="unclear_field_date">Tarikh</string>
+    <string name="unclear_field_ref">Rujukan</string>
+    <string name="nl_query_range_label">%1$s hingga %2$s</string>
+</resources>

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -48,13 +47,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -64,16 +59,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.TransactionEntity
 import com.example.domain.AutoRecordMode
-import com.example.domain.MalaysiaTime
+import com.example.domain.LedgerTime
 import com.example.domain.TransactionStatus
 import com.example.notification.NotificationPermissionHelper
 import com.example.ui.LedgerViewModel
 import com.example.ui.ReceiptScanState
+import com.example.ui.components.AppBottomNavBar
 import com.example.ui.components.DuplicateMatchDialog
-import com.example.ui.components.FloatingLiquidNavOverlay
-import com.example.ui.components.FloatingNavController
-import com.example.ui.i18n.LocalAppStrings
-import com.example.ui.i18n.stringsForLanguage
+import com.example.ui.i18n.AppResourceAccessor
+import com.example.ui.i18n.LocalAppRes
+import com.example.ui.i18n.LocalDisplayConfig
+import com.example.ui.i18n.LocalizedContextHelper
 import com.example.ui.screens.BillsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SettingsScreen
@@ -93,14 +89,13 @@ import java.time.LocalDate
 
 enum class AppTab(
     val routeId: String,
-    val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    HOME("home", "首页", Icons.Filled.Home, Icons.Outlined.Home),
-    BILLS("bills", "账单", Icons.AutoMirrored.Filled.ReceiptLong, Icons.AutoMirrored.Outlined.ReceiptLong),
-    STATS("stats", "统计", Icons.Filled.BarChart, Icons.Outlined.BarChart),
-    SETTINGS("settings", "设置", Icons.Filled.Settings, Icons.Outlined.Settings)
+    HOME("home", Icons.Filled.Home, Icons.Outlined.Home),
+    BILLS("bills", Icons.AutoMirrored.Filled.ReceiptLong, Icons.AutoMirrored.Outlined.ReceiptLong),
+    STATS("stats", Icons.Filled.BarChart, Icons.Outlined.BarChart),
+    SETTINGS("settings", Icons.Filled.Settings, Icons.Outlined.Settings)
 }
 
 data class WidgetLaunchCommand(
@@ -117,9 +112,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Target 120Hz (or highest supported refresh rate) on capable devices
         requestOptimalRefreshRate()
-
         handleWidgetIntent(intent)
         WidgetUpdater.refreshAllAsync(applicationContext)
 
@@ -191,14 +184,13 @@ fun SuishoujiApp(
     onConsumeWidgetCommand: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
     val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
     val summary by viewModel.monthlySummary.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val displayConfig by viewModel.displayConfig.collectAsStateWithLifecycle()
     val configuredProviders by viewModel.configuredProviders.collectAsStateWithLifecycle()
     val activeAiReady by viewModel.activeAiReady.collectAsStateWithLifecycle()
     val apiKeyTestState by viewModel.apiKeyTestState.collectAsStateWithLifecycle()
-    val glassTransparency by viewModel.effectiveGlassTransparency.collectAsStateWithLifecycle()
     val notificationGranted by viewModel.notificationPermissionGranted.collectAsStateWithLifecycle()
     val postNotificationGranted by viewModel.postNotificationPermissionGranted.collectAsStateWithLifecycle()
     val receiptScanState by viewModel.receiptScanState.collectAsStateWithLifecycle()
@@ -217,14 +209,15 @@ fun SuishoujiApp(
     var showScanChooser by rememberSaveable { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
 
-    val appStrings = remember(settings.language) { stringsForLanguage(settings.language) }
-
-    // Shared Floating Liquid Glass Navigation Controller across all tabs
-    val navController = remember { FloatingNavController() }
+    val localizedContext = remember(context, displayConfig.resolvedLanguage) {
+        LocalizedContextHelper.createLocalizedContext(context, displayConfig.resolvedLanguage)
+    }
+    val appRes = remember(localizedContext, displayConfig) {
+        AppResourceAccessor(localizedContext, displayConfig)
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Refresh notification listener permission & desktop widgets on resume
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshNotificationPermission()
         WidgetUpdater.refreshAllAsync(context)
@@ -241,11 +234,11 @@ fun SuishoujiApp(
         val cmd = widgetCommand ?: return@LaunchedEffect
         when (cmd.action) {
             WidgetIntents.ACTION_OPEN_TODAY_BILLS -> {
-                selectedDateFilter = MalaysiaTime.today()
+                selectedDateFilter = LedgerTime.today(displayConfig.zoneId)
                 currentTab = AppTab.BILLS
             }
             WidgetIntents.ACTION_OPEN_DATE_BILLS -> {
-                selectedDateFilter = cmd.date ?: MalaysiaTime.today()
+                selectedDateFilter = cmd.date ?: LedgerTime.today(displayConfig.zoneId)
                 currentTab = AppTab.BILLS
             }
             WidgetIntents.ACTION_OPEN_SCAN_RECEIPT -> {
@@ -271,14 +264,14 @@ fun SuishoujiApp(
                 if (txId != null) {
                     val tx = viewModel.getTransactionById(txId)
                     when {
-                        tx == null -> viewModel.showMessage(appStrings.pendingNotification.notFoundToast)
+                        tx == null -> viewModel.showMessage(appRes.str(R.string.notif_not_found_toast))
                         tx.status == TransactionStatus.PENDING -> {
                             currentTab = AppTab.HOME
                             focusedPendingTxId = tx.id
                             showPendingSheet = true
                         }
                         else -> {
-                            viewModel.showMessage(appStrings.pendingNotification.alreadyPostedToast)
+                            viewModel.showMessage(appRes.str(R.string.notif_already_posted_toast))
                             editingTransaction = tx
                         }
                     }
@@ -292,13 +285,10 @@ fun SuishoujiApp(
         onConsumeWidgetCommand()
     }
 
-    // Back press switches tab to HOME without expanding collapsed nav
     BackHandler(enabled = currentTab != AppTab.HOME) {
-        navController.onDismissMenu()
         currentTab = AppTab.HOME
     }
 
-    // Camera capture URI state
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
@@ -321,7 +311,7 @@ fun SuishoujiApp(
         if (granted) {
             launchCamera()
         } else {
-            viewModel.showMessage("未授予相机权限，您仍可使用「截图/相册」导入收据。")
+            viewModel.showMessage(appRes.str(R.string.msg_camera_permission_denied))
         }
     }
 
@@ -365,37 +355,46 @@ fun SuishoujiApp(
         )
     }
 
-    CompositionLocalProvider(LocalAppStrings provides appStrings) {
+    CompositionLocalProvider(
+        LocalDisplayConfig provides displayConfig,
+        LocalAppRes provides appRes
+    ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavigationRail = maxWidth >= 600.dp
+            val useNavigationRail = maxWidth >= 600.dp
 
-        Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = {
-                Box(
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(bottom = 86.dp)
-                ) {
-                    SnackbarHost(hostState = snackbarHostState)
+            Scaffold(
+                contentWindowInsets = WindowInsets.safeDrawing,
+                containerColor = MaterialTheme.colorScheme.background,
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                bottomBar = {
+                    if (!useNavigationRail) {
+                        AppBottomNavBar(
+                            currentTab = currentTab,
+                            onSelectTab = { newTab ->
+                                if (newTab != AppTab.BILLS) selectedDateFilter = null
+                                if (newTab == AppTab.SETTINGS) settingsSubPage = SettingsSubPage.MAIN
+                                currentTab = newTab
+                            }
+                        )
+                    }
                 }
-            }
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                Row(modifier = Modifier.fillMaxSize()) {
+            ) { innerPadding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
                     if (useNavigationRail) {
-                        NavigationRail {
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
                             AppTab.entries.forEach { tab ->
                                 val selected = currentTab == tab
                                 val tabLabel = when (tab) {
-                                    AppTab.HOME -> appStrings.tabHome
-                                    AppTab.BILLS -> appStrings.tabBills
-                                    AppTab.STATS -> appStrings.tabStats
-                                    AppTab.SETTINGS -> appStrings.tabSettings
+                                    AppTab.HOME -> appRes.str(R.string.tab_home)
+                                    AppTab.BILLS -> appRes.str(R.string.tab_bills)
+                                    AppTab.STATS -> appRes.str(R.string.tab_stats)
+                                    AppTab.SETTINGS -> appRes.str(R.string.tab_settings)
                                 }
                                 NavigationRailItem(
                                     selected = selected,
@@ -417,46 +416,16 @@ fun SuishoujiApp(
                         }
                     }
 
-                    // PointerEventPass.Initial captures real user finger drag on ANY screen (scrollable or short/non-scrollable),
-                    // while ignoring tab switches, data updates, and programmatic scrolls.
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()
-                            .pointerInput(useNavigationRail) {
-                                if (useNavigationRail) return@pointerInput
-                                awaitPointerEventScope {
-                                    var activePointerId: Long? = null
-                                    var lastY = 0f
-                                    while (true) {
-                                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                                        val change = event.changes.firstOrNull() ?: continue
-                                        if (change.pressed) {
-                                            if (activePointerId != change.id.value) {
-                                                activePointerId = change.id.value
-                                                lastY = change.position.y
-                                                navController.onTouchStart()
-                                            } else {
-                                                val dyPx = change.position.y - lastY
-                                                lastY = change.position.y
-                                                if (dyPx != 0f) {
-                                                    val dyDp = with(density) { dyPx.toDp().value }
-                                                    navController.onDragDeltaDp(dyDp)
-                                                }
-                                            }
-                                        } else {
-                                            activePointerId = null
-                                        }
-                                    }
-                                }
-                            }
                     ) {
                         when (currentTab) {
                             AppTab.HOME -> HomeScreen(
                                 summary = summary,
                                 transactions = transactions,
                                 settings = settings,
-                                glassTransparencyPercent = glassTransparency,
                                 notificationPermissionGranted = notificationGranted,
                                 onPreviousMonth = viewModel::previousMonth,
                                 onNextMonth = viewModel::nextMonth,
@@ -494,10 +463,12 @@ fun SuishoujiApp(
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/csv"
                                             putExtra(Intent.EXTRA_STREAM, uri)
-                                            putExtra(Intent.EXTRA_SUBJECT, "随手记账单导出 CSV")
+                                            putExtra(Intent.EXTRA_SUBJECT, appRes.str(R.string.export_csv_subject))
                                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                         }
-                                        context.startActivity(Intent.createChooser(shareIntent, "导出 CSV 账单"))
+                                        context.startActivity(
+                                            Intent.createChooser(shareIntent, appRes.str(R.string.export_csv_chooser))
+                                        )
                                     }
                                 }
                             )
@@ -518,13 +489,16 @@ fun SuishoujiApp(
                                 configuredProviders = configuredProviders,
                                 activeAiReady = activeAiReady,
                                 apiKeyTestState = apiKeyTestState,
-                                glassTransparencyPercent = glassTransparency,
                                 notificationPermissionGranted = notificationGranted,
                                 postNotificationGranted = postNotificationGranted,
                                 onRequestPostNotificationPermission = requestOrManagePostNotifications,
                                 subPage = settingsSubPage,
                                 onSubPageChange = { settingsSubPage = it },
                                 onSelectLanguage = viewModel::setAppLanguage,
+                                onSelectRegion = viewModel::setRegionCode,
+                                onSelectTimezone = viewModel::setTimezoneId,
+                                onSelectTimeFormat = viewModel::setTimeFormat,
+                                onSelectDefaultCurrency = viewModel::setDefaultCurrency,
                                 onLoadStoredApiKey = viewModel::loadStoredApiKey,
                                 onSaveProviderConfig = viewModel::saveProviderConfig,
                                 onClearProviderKey = viewModel::clearProviderKey,
@@ -532,7 +506,6 @@ fun SuishoujiApp(
                                 onListModels = viewModel::listProviderModels,
                                 onResetApiKeyTestState = viewModel::resetApiKeyTestState,
                                 onShowMessage = viewModel::showMessage,
-                                onGlassTransparencyChange = viewModel::updateGlassTransparency,
                                 onSetHideWidgetAmount = viewModel::setHideWidgetAmount,
                                 onSetAutoRecordEnabled = viewModel::setAutoRecordEnabled,
                                 onSetAutoRecordMode = { mode ->
@@ -551,120 +524,108 @@ fun SuishoujiApp(
                         }
                     }
                 }
+            }
 
-                if (!useNavigationRail) {
-                    FloatingLiquidNavOverlay(
-                        currentTab = currentTab,
-                        navController = navController,
-                        transparencyPercent = glassTransparency,
-                        onSelectTab = { newTab ->
-                            if (newTab != AppTab.BILLS) selectedDateFilter = null
-                            if (newTab == AppTab.SETTINGS) settingsSubPage = SettingsSubPage.MAIN
-                            currentTab = newTab
-                        },
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
-                }
+            if (showScanChooser) {
+                ScanSourceChooserDialog(
+                    onTakePhoto = handleTakePhoto,
+                    onPickGallery = handlePickGallery,
+                    onDismiss = { showScanChooser = false }
+                )
+            }
+
+            if (showManualSheet) {
+                ManualEntrySheet(
+                    onSave = { type, amountCents, currency, merchant, category, method, ts, note ->
+                        viewModel.saveManualTransaction(
+                            type = type,
+                            amountCents = amountCents,
+                            currency = currency,
+                            merchant = merchant,
+                            category = category,
+                            paymentMethod = method,
+                            timestampMillis = ts,
+                            note = note
+                        )
+                    },
+                    onDismiss = { showManualSheet = false }
+                )
+            }
+
+            if (showSentenceSheet) {
+                SentenceEntrySheet(
+                    sentenceState = sentenceState,
+                    onParseSentence = viewModel::parseSentence,
+                    onConfirmItems = { items ->
+                        viewModel.confirmSentenceItems(items)
+                        showSentenceSheet = false
+                    },
+                    onOpenApiKeySettings = {
+                        currentTab = AppTab.SETTINGS
+                        settingsSubPage = SettingsSubPage.GEMINI_API_KEY
+                    },
+                    onDismiss = { showSentenceSheet = false }
+                )
+            }
+
+            if (receiptScanState !is ReceiptScanState.Idle) {
+                ReceiptScanSheet(
+                    state = receiptScanState,
+                    onSaveReview = { amountCents, currency, merchant, category, type, method, ts, ref, imgUri, note ->
+                        viewModel.submitReceiptReview(
+                            amountCents = amountCents,
+                            currency = currency,
+                            merchant = merchant,
+                            category = category,
+                            type = type,
+                            paymentMethod = method,
+                            timestampMillis = ts,
+                            transactionRef = ref,
+                            receiptImageUri = imgUri,
+                            note = note,
+                            onSaved = {}
+                        )
+                    },
+                    onOpenApiKeySettings = {
+                        currentTab = AppTab.SETTINGS
+                        settingsSubPage = SettingsSubPage.GEMINI_API_KEY
+                    },
+                    onDismiss = viewModel::dismissReceiptScan
+                )
+            }
+
+            pendingDuplicate?.let { dup ->
+                DuplicateMatchDialog(
+                    pending = dup,
+                    onAttachToExisting = { viewModel.attachReceiptToDuplicate {} },
+                    onSaveAsSeparate = { viewModel.saveReceiptAsSeparate {} },
+                    onDismiss = viewModel::dismissDuplicateDialog
+                )
+            }
+
+            if (showPendingSheet) {
+                val pendingList = transactions.filter { it.status == TransactionStatus.PENDING }
+                PendingReviewSheet(
+                    pendingTransactions = pendingList,
+                    focusedTransactionId = focusedPendingTxId,
+                    onShowAllPending = { focusedPendingTxId = null },
+                    onConfirmPending = viewModel::confirmPending,
+                    onDeletePending = viewModel::deleteTransaction,
+                    onDismiss = {
+                        showPendingSheet = false
+                        focusedPendingTxId = null
+                    }
+                )
+            }
+
+            editingTransaction?.let { tx ->
+                TransactionEditSheet(
+                    transaction = tx,
+                    onUpdate = viewModel::updateTransaction,
+                    onDelete = viewModel::deleteTransaction,
+                    onDismiss = { editingTransaction = null }
+                )
             }
         }
-    }
-
-    if (showScanChooser) {
-        ScanSourceChooserDialog(
-            transparencyPercent = glassTransparency,
-            onTakePhoto = handleTakePhoto,
-            onPickGallery = handlePickGallery,
-            onDismiss = { showScanChooser = false }
-        )
-    }
-
-    if (showManualSheet) {
-        ManualEntrySheet(
-            transparencyPercent = glassTransparency,
-            onSave = { type, amountCents, merchant, category, method, ts, note ->
-                viewModel.saveManualTransaction(type, amountCents, merchant, category, method, ts, note)
-            },
-            onDismiss = { showManualSheet = false }
-        )
-    }
-
-    if (showSentenceSheet) {
-        SentenceEntrySheet(
-            sentenceState = sentenceState,
-            transparencyPercent = glassTransparency,
-            onParseSentence = viewModel::parseSentence,
-            onConfirmItems = { items ->
-                viewModel.confirmSentenceItems(items)
-                showSentenceSheet = false
-            },
-            onOpenApiKeySettings = {
-                currentTab = AppTab.SETTINGS
-                settingsSubPage = SettingsSubPage.GEMINI_API_KEY
-            },
-            onDismiss = { showSentenceSheet = false }
-        )
-    }
-
-    if (receiptScanState !is ReceiptScanState.Idle) {
-        ReceiptScanSheet(
-            state = receiptScanState,
-            transparencyPercent = glassTransparency,
-            onSaveReview = { amountCents, merchant, category, type, method, ts, ref, imgUri, note ->
-                viewModel.submitReceiptReview(
-                    amountCents = amountCents,
-                    merchant = merchant,
-                    category = category,
-                    type = type,
-                    paymentMethod = method,
-                    timestampMillis = ts,
-                    transactionRef = ref,
-                    receiptImageUri = imgUri,
-                    note = note,
-                    onSaved = {}
-                )
-            },
-            onOpenApiKeySettings = {
-                currentTab = AppTab.SETTINGS
-                settingsSubPage = SettingsSubPage.GEMINI_API_KEY
-            },
-            onDismiss = viewModel::dismissReceiptScan
-        )
-    }
-
-    pendingDuplicate?.let { dup ->
-        DuplicateMatchDialog(
-            pending = dup,
-            transparencyPercent = glassTransparency,
-            onAttachToExisting = { viewModel.attachReceiptToDuplicate {} },
-            onSaveAsSeparate = { viewModel.saveReceiptAsSeparate {} },
-            onDismiss = viewModel::dismissDuplicateDialog
-        )
-    }
-
-    if (showPendingSheet) {
-        val pendingList = transactions.filter { it.status == TransactionStatus.PENDING }
-        PendingReviewSheet(
-            pendingTransactions = pendingList,
-            focusedTransactionId = focusedPendingTxId,
-            onShowAllPending = { focusedPendingTxId = null },
-            transparencyPercent = glassTransparency,
-            onConfirmPending = viewModel::confirmPending,
-            onDeletePending = viewModel::deleteTransaction,
-            onDismiss = {
-                showPendingSheet = false
-                focusedPendingTxId = null
-            }
-        )
-    }
-
-    editingTransaction?.let { tx ->
-        TransactionEditSheet(
-            transaction = tx,
-            transparencyPercent = glassTransparency,
-            onUpdate = viewModel::updateTransaction,
-            onDelete = viewModel::deleteTransaction,
-            onDismiss = { editingTransaction = null }
-        )
-    }
     }
 }

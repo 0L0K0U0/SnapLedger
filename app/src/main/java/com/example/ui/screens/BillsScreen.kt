@@ -4,9 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,33 +44,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.TransactionEntity
-import com.example.domain.MalaysiaTime
+import com.example.domain.CurrencyCatalog
+import com.example.domain.LedgerTime
 import com.example.domain.MoneyFormatter
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
 import com.example.ui.components.TransactionRowCard
-import com.example.ui.i18n.AppStrings
-import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.AppResourceAccessor
+import com.example.ui.i18n.LocalAppRes
+import com.example.ui.i18n.LocalDisplayConfig
 import com.example.ui.theme.AppCorners
 import java.time.LocalDate
 
 private enum class BillFilter {
     ALL, EXPENSE, INCOME, TRANSFER, PENDING, NOTIFICATION, RECEIPT, MANUAL;
 
-    fun localizedLabel(strings: AppStrings): String = when (this) {
-        ALL -> strings.filterAll
-        EXPENSE -> strings.filterExpense
-        INCOME -> strings.filterIncome
-        TRANSFER -> strings.filterTransfer
-        PENDING -> strings.filterPending
-        NOTIFICATION -> strings.filterNotification
-        RECEIPT -> strings.filterReceipt
-        MANUAL -> strings.filterManual
+    fun localizedLabel(appRes: AppResourceAccessor): String = when (this) {
+        ALL -> appRes.str(R.string.filter_all)
+        EXPENSE -> appRes.str(R.string.filter_expense)
+        INCOME -> appRes.str(R.string.filter_income)
+        TRANSFER -> appRes.str(R.string.filter_transfer)
+        PENDING -> appRes.str(R.string.filter_pending)
+        NOTIFICATION -> appRes.str(R.string.filter_notification)
+        RECEIPT -> appRes.str(R.string.filter_receipt)
+        MANUAL -> appRes.str(R.string.filter_manual)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BillsScreen(
     transactions: List<TransactionEntity>,
@@ -77,14 +84,17 @@ fun BillsScreen(
     onExportCsv: (List<TransactionEntity>) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val strings = LocalAppStrings.current
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(BillFilter.ALL) }
 
-    val filtered = remember(transactions, searchQuery, selectedFilter, selectedDateFilter) {
+    val filtered = remember(transactions, searchQuery, selectedFilter, selectedDateFilter, config.zoneId) {
         val q = searchQuery.trim().lowercase()
         transactions.filter { tx ->
-            if (selectedDateFilter != null && MalaysiaTime.toLocalDate(tx.timestampMillis) != selectedDateFilter) {
+            if (selectedDateFilter != null &&
+                LedgerTime.toLocalDate(tx.timestampMillis, config.zoneId) != selectedDateFilter
+            ) {
                 return@filter false
             }
             val filterMatch = when (selectedFilter) {
@@ -102,14 +112,27 @@ fun BillsScreen(
             tx.merchant.lowercase().contains(q) ||
                 tx.category.lowercase().contains(q) ||
                 tx.paymentMethod.lowercase().contains(q) ||
+                tx.currency.lowercase().contains(q) ||
                 tx.note.lowercase().contains(q) ||
                 (tx.transactionRef?.lowercase()?.contains(q) == true)
         }
     }
 
-    val filteredPostedExpenseSum = remember(filtered) {
+    val postedExpenseByCurrency = remember(filtered) {
         filtered.filter { it.status == TransactionStatus.POSTED && it.type == TransactionType.EXPENSE }
-            .sumOf { it.amountCents }
+            .groupBy { CurrencyCatalog.normalizeCode(it.currency) }
+            .mapValues { (_, list) -> list.sumOf { it.amountCents } }
+    }
+    val expenseSummaryText = remember(postedExpenseByCurrency, config.defaultCurrency, config.regionLocale) {
+        if (postedExpenseByCurrency.isEmpty()) {
+            MoneyFormatter.format(0L, config.defaultCurrency, config.regionLocale)
+        } else {
+            postedExpenseByCurrency.entries
+                .sortedWith(compareByDescending<Map.Entry<String, Long>> { it.key == config.defaultCurrency }.thenBy { it.key })
+                .joinToString(" · ") { (cur, sum) ->
+                    MoneyFormatter.format(sum, cur, config.regionLocale)
+                }
+        }
     }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -120,15 +143,20 @@ fun BillsScreen(
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(12.dp))
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column {
-                    Text(text = strings.billsTitle, style = MaterialTheme.typography.headlineMedium)
+                Column(modifier = Modifier.padding(end = 8.dp)) {
+                    Text(text = appRes.str(R.string.bills_title), style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        text = strings.billsSummary(filtered.size, MoneyFormatter.formatRm(filteredPostedExpenseSum)),
+                        text = appRes.plurals(
+                            R.plurals.bills_summary_items,
+                            filtered.size,
+                            filtered.size,
+                            expenseSummaryText
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -138,11 +166,13 @@ fun BillsScreen(
                     onClick = { onExportCsv(filtered) },
                     enabled = filtered.isNotEmpty(),
                     shape = AppCorners.ControlShape,
-                    modifier = Modifier.testTag("export_csv_button")
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("export_csv_button")
                 ) {
-                    Icon(Icons.Filled.Download, contentDescription = strings.exportCsv, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Download, contentDescription = appRes.str(R.string.export_csv), modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(strings.exportCsv)
+                    Text(appRes.str(R.string.export_csv))
                 }
             }
 
@@ -152,11 +182,24 @@ fun BillsScreen(
                     selected = true,
                     onClick = onClearDateFilter,
                     shape = AppCorners.ControlShape,
-                    label = { Text("${strings.dateFilterPrefix}$selectedDateFilter") },
-                    trailingIcon = {
-                        Icon(Icons.Filled.Close, contentDescription = strings.clearDateFilterDesc, modifier = Modifier.size(16.dp))
+                    label = {
+                        Text(
+                            appRes.str(
+                                R.string.date_filter_chip,
+                                LedgerTime.formatLocalDate(selectedDateFilter, config.regionLocale)
+                            )
+                        )
                     },
-                    modifier = Modifier.testTag("date_filter_chip")
+                    trailingIcon = {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = appRes.str(R.string.clear_date_filter_desc),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 40.dp)
+                        .testTag("date_filter_chip")
                 )
             }
 
@@ -165,12 +208,12 @@ fun BillsScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text(strings.billsSearchPlaceholder) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = strings.searchDesc) },
+                placeholder = { Text(appRes.str(R.string.bills_search_placeholder)) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appRes.str(R.string.search_desc)) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Filled.Close, contentDescription = strings.clearSearchDesc)
+                            Icon(Icons.Filled.Close, contentDescription = appRes.str(R.string.clear_search_desc))
                         }
                     }
                 },
@@ -191,7 +234,8 @@ fun BillsScreen(
                         selected = selectedFilter == filter,
                         onClick = { selectedFilter = filter },
                         shape = AppCorners.ControlShape,
-                        label = { Text(filter.localizedLabel(strings)) }
+                        label = { Text(filter.localizedLabel(appRes)) },
+                        modifier = Modifier.defaultMinSize(minHeight = 40.dp)
                     )
                 }
             }
@@ -206,8 +250,8 @@ fun BillsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         shape = AppCorners.CardShape
                     ) {
                         Column(
@@ -215,9 +259,9 @@ fun BillsScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(strings.billsEmptyTitle, style = MaterialTheme.typography.titleMedium)
+                            Text(appRes.str(R.string.bills_empty_title), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                strings.billsEmptySubtitle,
+                                appRes.str(R.string.bills_empty_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -230,7 +274,7 @@ fun BillsScreen(
                         .fillMaxWidth()
                         .weight(1f)
                         .testTag("bills_list"),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 108.dp),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(filtered, key = { it.id }) { tx ->

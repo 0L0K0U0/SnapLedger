@@ -7,8 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,7 +35,6 @@ import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -53,25 +55,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.TransactionEntity
-import com.example.domain.MalaysiaTime
+import com.example.domain.LedgerTime
 import com.example.domain.MoneyFormatter
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
 import com.example.ui.PendingReceiptSave
-import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.LocalAppRes
+import com.example.ui.i18n.LocalDisplayConfig
 import com.example.ui.theme.AppCorners
-import com.example.ui.theme.ExpenseContainer
-import com.example.ui.theme.ExpenseRed
-import com.example.ui.theme.IncomeContainer
-import com.example.ui.theme.IncomeGreen
+import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MonoAmountFontFamily
-import com.example.ui.theme.PendingAmber
-import com.example.ui.theme.PendingContainer
-import com.example.ui.theme.TransferBlue
-import com.example.ui.theme.TransferContainer
 
 fun categoryIcon(category: String): ImageVector {
     return when (category) {
@@ -90,9 +88,10 @@ fun categoryIcon(category: String): ImageVector {
 
 @Composable
 fun CategoryIconBadge(category: String, type: TransactionType) {
+    val financeColors = LocalFinanceColors.current
     val (bg, fg) = when (type) {
-        TransactionType.INCOME -> IncomeContainer to IncomeGreen
-        TransactionType.TRANSFER -> TransferContainer to TransferBlue
+        TransactionType.INCOME -> financeColors.incomeContainer to financeColors.income
+        TransactionType.TRANSFER -> financeColors.transferContainer to financeColors.transfer
         TransactionType.EXPENSE -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
     }
     Box(
@@ -111,23 +110,24 @@ fun CategoryIconBadge(category: String, type: TransactionType) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SourceTagChip(source: RecordSource, hasReceipt: Boolean = false) {
-    val strings = LocalAppStrings.current
+    val appRes = LocalAppRes.current
     val (icon, bg, fg) = when (source) {
         RecordSource.NOTIFICATION -> Triple(
             Icons.Filled.NotificationsActive,
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+            MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer
         )
         RecordSource.RECEIPT -> Triple(
             Icons.Filled.CameraAlt,
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+            MaterialTheme.colorScheme.secondaryContainer,
             MaterialTheme.colorScheme.onSecondaryContainer
         )
         RecordSource.NATURAL_LANGUAGE -> Triple(
             Icons.Filled.SmartToy,
-            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
+            MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.onTertiaryContainer
         )
         RecordSource.MANUAL -> Triple(
@@ -137,22 +137,22 @@ fun SourceTagChip(source: RecordSource, hasReceipt: Boolean = false) {
         )
     }
 
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Surface(
             color = bg,
             shape = AppCorners.BadgeShape
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(11.dp))
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(12.dp))
                 Text(
-                    text = strings.sourceLabel(source),
+                    text = appRes.sourceLabel(source),
                     style = MaterialTheme.typography.labelSmall,
                     color = fg
                 )
@@ -160,22 +160,22 @@ fun SourceTagChip(source: RecordSource, hasReceipt: Boolean = false) {
         }
         if (hasReceipt && source != RecordSource.RECEIPT) {
             Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f),
+                color = MaterialTheme.colorScheme.secondaryContainer,
                 shape = AppCorners.BadgeShape
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Icon(
                         Icons.Filled.AttachFile,
-                        contentDescription = strings.receiptAttached,
+                        contentDescription = appRes.str(R.string.receipt_attached),
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(11.dp)
+                        modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = strings.receiptAttached,
+                        text = appRes.str(R.string.receipt_attached),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -191,11 +191,14 @@ fun TransactionRowCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val strings = LocalAppStrings.current
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
+    val financeColors = LocalFinanceColors.current
+
     val amountColor: Color = when {
-        transaction.status == TransactionStatus.PENDING -> PendingAmber
-        transaction.type == TransactionType.INCOME -> IncomeGreen
-        transaction.type == TransactionType.TRANSFER -> TransferBlue
+        transaction.status == TransactionStatus.PENDING -> financeColors.pending
+        transaction.type == TransactionType.INCOME -> financeColors.income
+        transaction.type == TransactionType.TRANSFER -> financeColors.transfer
         else -> MaterialTheme.colorScheme.onSurface
     }
 
@@ -206,22 +209,23 @@ fun TransactionRowCard(
     }
 
     val amountText = if (transaction.isAmountUnclear || transaction.amountCents <= 0L) {
-        strings.amountUnclear
+        appRes.str(R.string.amount_unclear)
     } else {
-        "$amountPrefix${MoneyFormatter.formatRm(transaction.amountCents)}"
+        "$amountPrefix${MoneyFormatter.format(transaction.amountCents, transaction.currency, config.regionLocale)}"
     }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 64.dp)
             .clip(AppCorners.CardShape)
             .clickable(onClick = onClick)
             .testTag("transaction_card_${transaction.id}"),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ),
-        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         shape = AppCorners.CardShape
     ) {
         Row(
@@ -234,7 +238,10 @@ fun TransactionRowCard(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -242,38 +249,41 @@ fun TransactionRowCard(
                     Text(
                         text = transaction.merchant,
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     if (transaction.status == TransactionStatus.PENDING) {
                         Surface(
-                            color = PendingContainer,
+                            color = financeColors.pendingContainer,
                             shape = AppCorners.BadgeShape
                         ) {
                             Text(
-                                text = strings.pendingBadge,
+                                text = appRes.str(R.string.pending_badge),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = PendingAmber,
+                                color = financeColors.onPendingContainer,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(3.dp))
-
                 Text(
-                    text = "${strings.categoryLabel(transaction.category)} · ${strings.paymentMethodLabel(transaction.paymentMethod)} · ${
-                        MalaysiaTime.formatShortDateTime(transaction.timestampMillis)
+                    text = "${appRes.categoryLabel(transaction.category)} · ${appRes.paymentMethodLabel(transaction.paymentMethod)} · ${
+                        LedgerTime.formatShortDateTime(
+                            transaction.timestampMillis,
+                            config.zoneId,
+                            config.regionLocale,
+                            config.use24Hour
+                        )
                     }",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
                 SourceTagChip(
                     source = transaction.source,
@@ -293,9 +303,9 @@ fun TransactionRowCard(
                 )
                 if (transaction.type == TransactionType.TRANSFER) {
                     Text(
-                        text = strings.excludedFromExpense,
+                        text = appRes.str(R.string.excluded_from_expense),
                         style = MaterialTheme.typography.labelSmall,
-                        color = TransferBlue
+                        color = financeColors.transfer
                     )
                 }
             }
@@ -309,10 +319,10 @@ fun ReceiptImagePreview(
     modifier: Modifier = Modifier
 ) {
     if (uriString.isNullOrBlank()) return
-    val strings = LocalAppStrings.current
+    val appRes = LocalAppRes.current
     AsyncImage(
         model = Uri.parse(uriString),
-        contentDescription = strings.receiptPreviewDesc,
+        contentDescription = appRes.str(R.string.receipt_preview_desc),
         contentScale = ContentScale.Fit,
         modifier = modifier
             .fillMaxWidth()
@@ -324,20 +334,21 @@ fun ReceiptImagePreview(
 @Composable
 fun DuplicateMatchDialog(
     pending: PendingReceiptSave,
-    transparencyPercent: Int = 35,
     onAttachToExisting: () -> Unit,
     onSaveAsSeparate: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val existing = pending.duplicate
-    val strings = LocalAppStrings.current
-    val palette = rememberChromeGlassPalette(transparencyPercent = transparencyPercent)
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        LiquidGlassSurface(
-            palette = palette,
-            transparencyPercent = transparencyPercent,
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
+    val financeColors = LocalFinanceColors.current
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = AppCorners.HeroShape,
-            elevation = 14.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 10.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -352,30 +363,31 @@ fun DuplicateMatchDialog(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(PendingContainer),
+                            .background(financeColors.pendingContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Filled.WarningAmber,
                             contentDescription = null,
-                            tint = PendingAmber
+                            tint = financeColors.pending
                         )
                     }
                     Text(
-                        text = strings.duplicateTitle,
+                        text = appRes.str(R.string.duplicate_title),
                         style = MaterialTheme.typography.headlineSmall,
-                        color = palette.contentPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 Text(
-                    text = strings.duplicateBody(existing.matchReason),
+                    text = appRes.str(R.string.duplicate_body, appRes.duplicateReasonLabel(existing.matchReason)),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = palette.contentSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     shape = AppCorners.ControlShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -384,22 +396,29 @@ fun DuplicateMatchDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "${strings.duplicateExistingPrefix} · ${strings.sourceLabel(existing.source)}",
+                            text = "${appRes.str(R.string.duplicate_existing_prefix)} · ${appRes.sourceLabel(existing.source)}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "${existing.merchant} · ${MoneyFormatter.formatRm(existing.amountCents)}",
+                            text = "${existing.merchant} · ${MoneyFormatter.format(existing.amountCents, existing.currency, config.regionLocale)}",
                             style = MaterialTheme.typography.titleSmall
                         )
                         Text(
-                            text = "${strings.paymentMethodLabel(existing.paymentMethod)} · ${MalaysiaTime.formatFullDateTime(existing.timestampMillis)}",
+                            text = "${appRes.paymentMethodLabel(existing.paymentMethod)} · ${
+                                LedgerTime.formatFullDateTime(
+                                    existing.timestampMillis,
+                                    config.zoneId,
+                                    config.regionLocale,
+                                    config.use24Hour
+                                )
+                            }",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (!existing.transactionRef.isNullOrBlank()) {
                             Text(
-                                text = "${strings.duplicateTxRefPrefix}${existing.transactionRef}",
+                                text = appRes.str(R.string.duplicate_tx_ref, existing.transactionRef),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -407,7 +426,7 @@ fun DuplicateMatchDialog(
                     }
                 }
 
-                HorizontalDivider(color = palette.contentSecondary.copy(alpha = 0.2f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
@@ -415,20 +434,20 @@ fun DuplicateMatchDialog(
                         shape = AppCorners.ControlShape,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("attach_to_existing_button")
                     ) {
-                        Text(strings.duplicateAttachBtn)
+                        Text(appRes.str(R.string.duplicate_attach_btn))
                     }
                     OutlinedButton(
                         onClick = onSaveAsSeparate,
                         shape = AppCorners.ControlShape,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("save_separate_button")
                     ) {
-                        Text(strings.duplicateSeparateBtn)
+                        Text(appRes.str(R.string.duplicate_separate_btn))
                     }
                 }
             }

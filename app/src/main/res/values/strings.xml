@@ -1,9 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">随手记</string>
     <string name="notification_listener_label">随手记 · 付款通知自动记账</string>
+
+    <!-- Navigation & Widgets Manifest -->
     <string name="tab_home">首页</string>
     <string name="tab_bills">账单</string>
-    <string name="tab_stats">统计查账</string>
+    <string name="tab_stats">统计</string>
+    <string name="tab_stats_nav">统计查账</string>
     <string name="tab_settings">设置</string>
     <string name="action_scan_receipt">拍照记账</string>
     <string name="action_manual_entry">手动记账</string>
@@ -16,4 +20,509 @@
     <string name="widget_weekly_desc">七日柱状对比与合计，点击某天直达当天明细</string>
     <string name="widget_pending_label">待确认账单 (4×2)</string>
     <string name="widget_pending_desc">显示待确认笔数与最新一笔，点击进入核对</string>
+
+    <!-- Common -->
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="confirm">确认</string>
+    <string name="save">保存</string>
+    <string name="reset">恢复默认</string>
+    <string name="back">返回</string>
+    <string name="other_fallback">其他</string>
+    <string name="follow_system">跟随系统</string>
+    <string name="follow_system_desc_lang">自动匹配系统当前界面语言</string>
+    <string name="follow_system_desc_region">使用系统地区（%1$s）格式化日期与数字</string>
+    <string name="follow_system_desc_timezone">使用系统时区（%1$s · %2$s）</string>
+    <string name="follow_system_desc_time_format">跟随系统（当前 %1$s）</string>
+    <string name="search_desc">搜索</string>
+    <string name="clear_search_desc">清除搜索</string>
+
+    <!-- Home Screen -->
+    <string name="app_brand_title">随手记</string>
+    <string name="app_subtitle">%1$s · 本地隐私记账</string>
+    <string name="notif_disabled_pill">未开启通知权</string>
+    <string name="auto_record_paused_pill">自动记账已暂停</string>
+    <string name="auto_record_active_pill">自动记账 · %1$s</string>
+    <string name="prev_month_desc">上个月</string>
+    <string name="next_month_desc">下个月</string>
+    <string name="currency_timezone_badge">%1$s · %2$s</string>
+    <string name="monthly_balance">本月结余</string>
+    <string name="monthly_expense">本月支出</string>
+    <string name="monthly_income">本月收入</string>
+    <string name="monthly_transfer_summary">本月钱包充值/账户转账 %1$s（已自动排除出支出统计）</string>
+    <string name="scan_receipt_btn">拍照记账</string>
+    <string name="import_screenshot_btn">截图/相册</string>
+    <string name="import_screenshot_desc">导入收据或付款截图</string>
+    <string name="manual_entry_btn">手动记账</string>
+    <string name="sentence_entry_btn">一句话记账</string>
+    <string name="notif_banner_title">开启付款通知自动记账</string>
+    <string name="notif_banner_desc">授权读取 Touch \'n Go、MAE 等选定 App 通知，本地离线解析不上传原文。</string>
+    <string name="go_to_settings">去设置</string>
+    <plurals name="pending_banner_title">
+        <item quantity="one">有 %1$d 笔待确认交易</item>
+        <item quantity="other">有 %1$d 笔待确认交易</item>
+    </plurals>
+    <string name="pending_banner_desc">金额/状态不明确或处于「先确认」模式，暂未计入本月统计</string>
+    <string name="review_now">去核对</string>
+    <string name="recent_auto_title">最近自动记入</string>
+    <string name="recent_auto_source_hint">来自付款通知</string>
+    <string name="recent_posted_title">近期已入账记录</string>
+    <string name="all_bills_btn">全部账单</string>
+    <string name="empty_illustration_desc">暂无记账记录插画</string>
+    <string name="empty_title">还没有已入账消费</string>
+    <string name="empty_subtitle">付款后自动捕获通知，或点击上方「拍照记账」「手动记账」「一句话记账」立即记一笔。</string>
+
+    <!-- Transaction Row & Types & Dialogs -->
+    <string name="pending_badge">待确认</string>
+    <string name="amount_unclear">金额待填</string>
+    <string name="excluded_from_expense">不计入支出</string>
+    <string name="receipt_attached">已附收据</string>
+    <string name="receipt_preview_desc">收据或付款截图</string>
+    <string name="duplicate_title">可能是同一笔消费</string>
+    <string name="duplicate_body">系统检测到已有高度相似的账单（%1$s），选择附到已有账单可避免重复计入本月支出：</string>
+    <string name="duplicate_existing_prefix">已有账单</string>
+    <string name="duplicate_tx_ref">交易号：%1$s</string>
+    <string name="duplicate_attach_btn">把收据附到已有账单</string>
+    <string name="duplicate_separate_btn">另存一笔</string>
+
+    <string name="type_expense">支出</string>
+    <string name="type_income">收入</string>
+    <string name="type_transfer">账户转账</string>
+    <string name="status_posted">已入账</string>
+    <string name="status_pending">待确认</string>
+    <string name="source_notification">付款通知</string>
+    <string name="source_receipt">拍照/截图</string>
+    <string name="source_manual">手动输入</string>
+    <string name="source_natural_language">一句话记账</string>
+    <string name="auto_mode_direct">直接入账</string>
+    <string name="auto_mode_direct_desc">信息明确的成功付款直接保存并计入统计；金额或状态不明确时放入待确认。</string>
+    <string name="auto_mode_confirm_first">先确认</string>
+    <string name="auto_mode_confirm_first_desc">所有自动识别到的付款通知先放入待确认列表，由您核对后入账。</string>
+
+    <!-- Categories & Payment Methods -->
+    <string name="cat_food">餐饮</string>
+    <string name="cat_transport">交通</string>
+    <string name="cat_shopping">购物</string>
+    <string name="cat_groceries">日用</string>
+    <string name="cat_housing">居住</string>
+    <string name="cat_entertainment">娱乐</string>
+    <string name="cat_medical">医疗</string>
+    <string name="cat_other">其他</string>
+    <string name="cat_salary">工资</string>
+    <string name="cat_refund">退款</string>
+    <string name="cat_received">收款</string>
+    <string name="cat_bonus">奖金</string>
+    <string name="cat_other_income">其他收入</string>
+    <string name="cat_transfer">充值转账</string>
+    <string name="pm_cash">现金</string>
+    <string name="pm_bank_card">银行卡</string>
+    <string name="pm_other">其他</string>
+
+    <!-- Canonical Reasons -->
+    <string name="reason_confirm_first">已开启「先确认」模式，待您核对后入账</string>
+    <string name="reason_suspected_duplicate">疑似重复付款（缺少交易编号），请核对是否为两笔消费</string>
+    <string name="reason_unclear_amount">未能识别准确金额</string>
+    <string name="reason_unclear_status">交易状态为处理中，请核实是否成功</string>
+    <string name="reason_unclear_both">金额和交易状态均不明确</string>
+    <string name="reason_dup_exact_ref">交易编号一致 (%1$s)</string>
+    <string name="reason_dup_merchant_time">金额、时间与商家高度匹配</string>
+    <string name="reason_dup_generic_time">金额一致且交易时间相近</string>
+
+    <!-- Bills Screen -->
+    <string name="bills_title">全部账单</string>
+    <plurals name="bills_summary_items">
+        <item quantity="one">共 %1$d 笔 · 已入账支出 %2$s</item>
+        <item quantity="other">共 %1$d 笔 · 已入账支出 %2$s</item>
+    </plurals>
+    <string name="export_csv">导出 CSV</string>
+    <string name="export_csv_subject">随手记账单导出 CSV</string>
+    <string name="export_csv_chooser">导出 CSV 账单</string>
+    <string name="date_filter_chip">日期筛选：%1$s</string>
+    <string name="clear_date_filter_desc">清除日期筛选</string>
+    <string name="bills_search_placeholder">搜索商家、分类、付款方式或交易号</string>
+    <string name="filter_all">全部</string>
+    <string name="filter_expense">支出</string>
+    <string name="filter_income">收入</string>
+    <string name="filter_transfer">转账</string>
+    <string name="filter_pending">待确认</string>
+    <string name="filter_notification">通知记入</string>
+    <string name="filter_receipt">拍照/截图</string>
+    <string name="filter_manual">手动/语句</string>
+    <string name="bills_empty_title">没有符合条件的账单</string>
+    <string name="bills_empty_subtitle">试试调整筛选标签或清除搜索关键词。</string>
+
+    <!-- Stats Screen -->
+    <string name="stats_title">统计与自然语言查账</string>
+    <string name="stats_subtitle">%1$s · 所有统计仅计算已入账记录</string>
+    <string name="nl_query_header">自然语言查账（本地数据库精确计算）</string>
+    <string name="nl_query_placeholder">例如：这个月搭 Grab 花了多少？</string>
+    <string name="nl_query_send_desc">查询</string>
+    <string name="nl_sample_1">这个月搭 Grab 花了多少？</string>
+    <string name="nl_sample_2">本月餐饮花了多少？</string>
+    <string name="nl_sample_3">最近7天电子钱包消费</string>
+    <string name="nl_sample_4">这个月停车费是多少？</string>
+    <string name="nl_query_loading">正在理解问题并汇总已入账交易…</string>
+    <string name="nl_query_result_title">查询结果 · %1$s</string>
+    <plurals name="nl_query_matched_count">
+        <item quantity="one">共匹配 %1$d 笔已入账交易</item>
+        <item quantity="other">共匹配 %1$d 笔已入账交易</item>
+    </plurals>
+    <string name="nl_query_offline_suffix">（离线规则解析）</string>
+    <plurals name="nl_query_details_header">
+        <item quantity="one">查账明细（%1$d 笔）</item>
+        <item quantity="other">查账明细（%1$d 笔）</item>
+    </plurals>
+    <string name="category_breakdown_title">本月支出分类占比</string>
+    <string name="category_breakdown_empty">本月暂无已入账支出记录。</string>
+    <plurals name="stats_count_suffix">
+        <item quantity="one">%1$d笔</item>
+        <item quantity="other">%1$d笔</item>
+    </plurals>
+    <string name="payment_breakdown_title">付款方式分布</string>
+
+    <!-- Settings Main & Subpages -->
+    <string name="settings_title">设置</string>
+    <string name="settings_subtitle">随手记 · %1$s · %2$s</string>
+    <string name="settings_section_preferences">AI 与偏好</string>
+    <string name="settings_section_locale_currency">语言、地区、时间与货币</string>
+    <string name="settings_section_appearance">桌面小组件</string>
+    <string name="settings_section_auto_log">自动记账引擎</string>
+    <string name="settings_section_privacy">隐私与指南</string>
+    <string name="settings_hero_ai_label">AI 引擎</string>
+    <string name="settings_hero_auto_log_label">自动记账</string>
+
+    <string name="language_setting_title">界面语言</string>
+    <string name="language_setting_desc">支持跟随系统或切换 6 种语言</string>
+    <string name="language_subpage_title">界面语言</string>
+    <string name="language_subpage_subtitle">选择应用与通知显示语言（立即生效并同步桌面小组件）</string>
+
+    <string name="region_setting_title">地区与格式</string>
+    <string name="region_setting_desc">控制日期顺序、小数点与千分位格式</string>
+    <string name="region_subpage_title">地区设置</string>
+    <string name="region_subpage_subtitle">日期与数字格式跟随此地区，界面文字仍由语言设置决定</string>
+    <string name="region_search_placeholder">搜索国家/地区名称或代码（如 MY、US、TH）</string>
+    <string name="region_preview_sample">日期 %1$s · 数字 %2$s</string>
+
+    <string name="timezone_setting_title">时区与时间</string>
+    <string name="timezone_setting_desc">用于交易时间显示及日期/月份归类</string>
+    <string name="timezone_subpage_title">时区设置</string>
+    <string name="timezone_subpage_subtitle">切换时区后将保留原始时间戳，并按所选时区重新计算时间与所属日期</string>
+    <string name="timezone_search_placeholder">搜索城市或时区 ID（如 Kuala_Lumpur、Tokyo、UTC）</string>
+    <string name="timezone_current_time_preview">当前时间：%1$s</string>
+    <string name="time_format_title">时间格式</string>
+    <string name="time_format_system">跟随系统</string>
+    <string name="time_format_12h">12 小时制</string>
+    <string name="time_format_24h">24 小时制</string>
+
+    <string name="currency_setting_title">默认货币</string>
+    <string name="currency_setting_desc">用于新手动记账预选值，旧账单与通知保留原币种</string>
+    <string name="currency_subpage_title">默认货币</string>
+    <string name="currency_subpage_subtitle">搜索货币名称或代码（已有账单金额与币种不会改变）</string>
+    <string name="currency_search_placeholder">搜索货币名称或代码（如 MYR、美元、JPY、THB）</string>
+    <plurals name="currency_decimal_digits">
+        <item quantity="one">%1$d 位小数</item>
+        <item quantity="other">%1$d 位小数</item>
+    </plurals>
+
+    <string name="appearance_title">外观与小组件</string>
+    <string name="hide_widget_amount_title">桌面小组件隐藏今日金额</string>
+    <string name="hide_widget_amount_desc">开启后「今日支出」桌面小组件将隐藏具体数字（显示 %1$s ••••）</string>
+
+    <string name="notif_granted_title">通知使用权已开启</string>
+    <string name="notif_missing_title">尚未开启「通知使用权」</string>
+    <string name="notif_granted_desc">系统已允许随手记接收选定银行与钱包 App 的付款通知</string>
+    <string name="notif_missing_desc">需在系统设置中手动授权随手记，才能实现付款后自动记账</string>
+    <string name="manage_notif_access">管理通知使用权</string>
+    <string name="grant_notif_access">前往开启通知使用权</string>
+    <string name="enable_auto_record_title">启用付款通知自动记账</string>
+    <string name="enable_auto_record_desc">可随时暂停或关闭，暂停期间不会写入新通知</string>
+    <string name="auto_mode_title">自动记账入账模式</string>
+
+    <string name="monitored_apps_card_title">监听电子钱包与银行 App</string>
+    <plurals name="monitored_apps_summary">
+        <item quantity="one">已选 %1$d 个应用</item>
+        <item quantity="other">已选 %1$d 个应用</item>
+    </plurals>
+    <string name="monitored_apps_card_subtitle">点击选择 Touch \'n Go、MAE、AmOnline 等监听应用或自定义包名</string>
+    <string name="monitored_apps_subpage_title">选择监听 App</string>
+    <string name="monitored_apps_subpage_desc">仅解析以下已勾选 App 发出的新通知，未选中的应用将被直接忽略。</string>
+    <string name="monitored_apps_search_placeholder">搜索银行或电子钱包名称、包名</string>
+    <string name="reset_defaults_btn">恢复默认</string>
+    <string name="installed_on_device_badge">本机已安装</string>
+    <string name="custom_packages_header">已添加的其他包名</string>
+    <string name="custom_package_placeholder">添加自定义应用包名（如 com.example.bank）</string>
+    <string name="add_package_desc">添加包名</string>
+    <string name="privacy_title">隐私与本地存储承诺</string>
+    <string name="privacy_bullets">• 所有通知文本仅在手机本地通过规则解析，绝不上传任何通知原文。\n• 账单与收据图片保存在手机本地存储，关闭或重启 App 后仍然存在。\n• 验证码（OTP/TAC）、广告推送和失败付款通知会被自动忽略；钱包充值自动归类为账户转账。</string>
+    <string name="widget_guide_title">桌面小组件与真机测试提示</string>
+    <string name="widget_guide_bullets">• 长按手机桌面空白处 → 小组件 → 搜索「随手记」，即可添加「今日支出 2×2」「快速记账 4×1」「近七天支出 4×2」「待确认账单 4×2」。\n• 开启通知使用权后，实机消费通知会自动记账并同步刷新桌面小组件。</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">待确认账单提醒</string>
+    <string name="notif_channel_desc">「先确认」模式或金额待核对时，发送可一键入账或查看详情的通知提醒</string>
+    <string name="notif_review_title">%1$s · 待核对账单</string>
+    <string name="notif_quick_confirm_title">%1$s · %2$s %3$s</string>
+    <string name="notif_confirm_action">确认入账</string>
+    <string name="notif_view_details_action">查看详情</string>
+    <string name="notif_review_action">去核对</string>
+    <string name="notif_ready_to_confirm_hint">待确认入账</string>
+    <string name="post_notif_title">提醒发送权限（用于待确认通知）</string>
+    <string name="post_notif_granted_desc">已开启：待确认账单会在通知栏/系统胶囊提醒展示，可直接确认入账或查看详情。</string>
+    <string name="post_notif_missing_desc">未开启：仍会自动生成待确认账单，可在应用内「待确认」列表核对并入账。</string>
+    <string name="post_notif_grant_btn">开启提醒发送权限</string>
+    <string name="post_notif_manage_btn">管理提醒发送权限</string>
+    <string name="notif_already_posted_toast">该账单已确认入账</string>
+    <string name="notif_not_found_toast">未找到对应的待确认账单</string>
+    <plurals name="show_all_pending_btn">
+        <item quantity="one">查看全部待确认 (%1$d)</item>
+        <item quantity="other">查看全部待确认 (%1$d)</item>
+    </plurals>
+
+    <!-- Entry Sheets -->
+    <string name="scan_chooser_desc">选择直接拍摄纸质收据，或从手机相册导入收据/付款截图。</string>
+    <string name="scan_chooser_camera">直接拍照</string>
+    <string name="scan_chooser_gallery">相册 / 截图</string>
+    <string name="manual_sheet_subtitle">默认货币已预选，填写金额和选择分类即可保存。</string>
+    <string name="currency_label">货币</string>
+    <string name="amount_currency_label">金额 (%1$s)</string>
+    <string name="amount_example_hint">例如 %1$s</string>
+    <string name="amount_error_invalid">请输入大于 0 的有效金额</string>
+    <string name="category_label">分类</string>
+    <string name="merchant_optional_label">商家 / 用途（选填）</string>
+    <string name="merchant_optional_placeholder">例如 停车费、茶室</string>
+    <string name="payment_method_label">付款方式</string>
+    <string name="date_label">日期（如 %1$s）</string>
+    <string name="note_optional_label">备注（选填）</string>
+    <string name="save_bill_btn">保存账单</string>
+
+    <string name="sentence_sheet_subtitle">支持一次输入多笔消费，系统将拆分成独立账单供您确认。</string>
+    <string name="sentence_input_label">输入消费描述</string>
+    <string name="sentence_placeholder">例如：今天午餐 12 块，搭 Grab 花了 8 块</string>
+    <string name="sentence_example_text">今天午餐 12 块，搭 Grab 花了 8 块</string>
+    <string name="sentence_fill_example">填入示例：%1$s</string>
+    <string name="sentence_parsing_btn">正在智能拆分…</string>
+    <string name="sentence_parse_btn">智能拆分为账单</string>
+    <plurals name="sentence_draft_title">
+        <item quantity="one">请核对拆分结果（%1$d 笔）：</item>
+        <item quantity="other">请核对拆分结果（%1$d 笔）：</item>
+    </plurals>
+    <string name="sentence_item_index">第 %1$d 笔</string>
+    <string name="sentence_remove_item_desc">移除此笔</string>
+    <string name="sentence_date_prefix">日期：</string>
+    <plurals name="sentence_confirm_all_btn">
+        <item quantity="one">确认全部入账 (%1$d 笔)</item>
+        <item quantity="other">确认全部入账 (%1$d 笔)</item>
+    </plurals>
+
+    <string name="receipt_sheet_title">收据与截图识别核对</string>
+    <string name="receipt_recognizing">正在识别收据内容及实付金额…</string>
+    <string name="receipt_unclear_banner">以下字段未能看清，已留空请您补填：%1$s</string>
+    <string name="receipt_paid_amount_label">实付金额 (%1$s)</string>
+    <string name="receipt_amount_placeholder">请核对或补填实付金额，例如 18.90</string>
+    <string name="receipt_amount_unclear_hint">看不清实付金额，请手动补填</string>
+    <string name="receipt_merchant_label">商家名称</string>
+    <string name="receipt_merchant_placeholder">若未看清请补填商家</string>
+    <string name="receipt_date_time_label">交易时间 (%1$s)</string>
+    <string name="receipt_ref_label">交易编号 / 参考号（用于去重核对，选填）</string>
+    <string name="receipt_amount_required_error">请填写有效实付金额</string>
+    <string name="receipt_save_btn">核对完成，保存账单</string>
+
+    <plurals name="pending_sheet_title">
+        <item quantity="one">待确认交易（%1$d 笔）</item>
+        <item quantity="other">待确认交易（%1$d 笔）</item>
+    </plurals>
+    <string name="pending_sheet_subtitle">这些记录暂未计入本月收支统计，核对或补全金额后即可入账。</string>
+    <string name="pending_sheet_empty">当前没有待确认交易。</string>
+    <string name="pending_reason_prefix">待确认原因：</string>
+    <string name="pending_note_prefix">摘要：</string>
+    <string name="pending_merchant_label">商家 / 摘要</string>
+    <string name="pending_ignore_delete_btn">忽略删除</string>
+    <string name="pending_confirm_btn">确认入账</string>
+
+    <string name="edit_sheet_title">账单详情与编辑</string>
+    <string name="edit_merchant_label">商家</string>
+    <string name="edit_note_label">备注</string>
+    <string name="edit_ref_prefix">交易编号：</string>
+    <string name="edit_save_btn">保存修改</string>
+    <string name="delete_dialog_title">确认删除账单？</string>
+    <string name="delete_dialog_body">删除后将从本地记录与统计中移除「%1$s」。</string>
+
+    <!-- Widgets -->
+    <string name="widget_today_title">今日支出</string>
+    <plurals name="widget_today_count">
+        <item quantity="one">今日 %1$d 笔消费</item>
+        <item quantity="other">今日 %1$d 笔消费</item>
+    </plurals>
+    <string name="widget_scan_label">拍收据</string>
+    <string name="widget_manual_label">手动记</string>
+    <string name="widget_sentence_label">一句话记账</string>
+    <string name="widget_weekly_title">近七天支出</string>
+    <string name="widget_today_bar_label">今</string>
+    <string name="widget_pending_title">待确认账单</string>
+    <plurals name="widget_pending_badge">
+        <item quantity="one">%1$d 笔待核对</item>
+        <item quantity="other">%1$d 笔待核对</item>
+    </plurals>
+    <string name="widget_pending_all_done">全部核对完毕</string>
+    <string name="widget_pending_all_done_hint">所有自动记录均已核对，待确认金额不计入支出统计</string>
+    <string name="widget_pending_merchant_fallback">待补充商家</string>
+    <string name="widget_pending_hint_compact">点击进入核对</string>
+    <string name="widget_pending_hint_full">点击进入确认页 · 待确认金额暂不计入支出</string>
+    <string name="weekday_mon">一</string>
+    <string name="weekday_tue">二</string>
+    <string name="weekday_wed">三</string>
+    <string name="weekday_thu">四</string>
+    <string name="weekday_fri">五</string>
+    <string name="weekday_sat">六</string>
+    <string name="weekday_sun">日</string>
+
+    <!-- BYOK Multi-Provider AI & Tutorial -->
+    <string name="api_key_setting_title">AI 模型与 API Key（自带配额）</string>
+    <string name="api_key_setting_desc">支持 Gemini、GPT、Claude、DeepSeek 与本地 Ollama，密钥仅加密存本机</string>
+    <string name="api_key_configured_badge">已配置</string>
+    <string name="api_key_unconfigured_badge">未配置 · 仅本地</string>
+    <string name="api_key_local_ready_badge">本地接口</string>
+    <string name="api_key_subpage_title">AI 模型与 API Key</string>
+    <string name="api_key_subpage_subtitle">自由切换云端或本地模型 · 密钥仅加密保存于本机</string>
+    <string name="ai_provider_section_label">选择 AI 服务商</string>
+    <string name="ai_model_input_label">模型名称 (Model ID)</string>
+    <string name="ai_model_suggested_label">常用模型快速填入</string>
+    <string name="ai_fetch_models">读取服务端模型</string>
+    <string name="ai_model_list_failure">无法读取模型列表，请检查地址和密钥，或手动输入模型 ID。</string>
+    <string name="ai_model_list_empty">服务端没有返回可选模型。</string>
+    <string name="ai_test_receipt">测试收据识别（示例图片）</string>
+    <string name="ai_receipt_test_success">模型已从示例收据中正确读出 RM12.50。</string>
+    <string name="ai_probe_mismatch">模型有响应，但测试结果不符合预期。</string>
+    <string name="ai_base_url_input_label">接口地址 (Base URL)</string>
+    <string name="ai_advanced_endpoint_toggle">自定义接口地址 / 代理（选填）</string>
+    <string name="ai_ollama_presets_label">Ollama 常用地址预设</string>
+    <string name="api_key_input_label_provider">你的 %1$s API Key</string>
+    <string name="api_key_input_label_ollama">访问令牌 / Bearer Token（本地 Ollama 可留空）</string>
+    <string name="api_key_placeholder_gemini">粘贴 Google AI Studio 的 API 密钥</string>
+    <string name="api_key_placeholder_openai">粘贴以 sk- 开头的 OpenAI API Key</string>
+    <string name="api_key_placeholder_claude">粘贴以 sk-ant- 开头的 Anthropic Key</string>
+    <string name="api_key_placeholder_deepseek">粘贴以 sk- 开头的 DeepSeek API Key</string>
+    <string name="api_key_placeholder_ollama">本地使用留空即可（若有反向代理可填 Bearer Token）</string>
+    <string name="ai_ollama_key_optional_hint">提示：局域网或本机运行 Ollama 通常无需填写 API Key，直接填好 Base URL（如电脑局域网 IP）并测试连接即可。</string>
+    <string name="ai_vision_not_supported_notice">%1$s 的当前模型（%2$s）为纯文本模型，暂不支持收据图片识别。请看图手动补填金额，或在「设置 → AI 模型与 API Key」切换其他视觉模型。</string>
+    <string name="api_key_show_desc">显示密钥</string>
+    <string name="api_key_hide_desc">隐藏密钥</string>
+    <string name="api_key_paste_btn">粘贴</string>
+    <string name="api_key_clear_btn">清除</string>
+    <string name="api_key_save_btn">保存并设为当前</string>
+    <string name="api_key_test_btn">测试连接</string>
+    <string name="api_key_testing_btn">测试中…</string>
+    <string name="api_key_format_warning_gemini">提示：请从 Google AI Studio 复制完整密钥。</string>
+    <string name="api_key_format_warning_openai">提示：OpenAI API Key 通常以 sk- 开头，请核对是否复制完整。</string>
+    <string name="api_key_format_warning_claude">提示：Anthropic Claude Key 通常以 sk-ant- 开头，请核对是否复制完整。</string>
+    <string name="api_key_format_warning_deepseek">提示：DeepSeek API Key 通常以 sk- 开头，请核对是否复制完整。</string>
+    <string name="api_key_test_success">连接成功！已连通 %1$s（耗时 %2$d ms），可以保存并使用。</string>
+    <string name="api_key_test_invalid">密钥无效、未填写或已失效（401/403），请检查是否复制完整或在对应平台重新生成。</string>
+    <string name="api_key_test_quota">当前 Key 配额或速率已达上限（429），或账户余额不足，请检查你的平台配额。</string>
+    <string name="api_key_test_invalid_endpoint">接口地址格式无效，请输入以 http:// 或 https:// 开头的完整 URL。</string>
+    <string name="api_key_test_model_not_found">找不到指定模型（404），请检查模型名称是否正确（Ollama 需先执行 ollama pull）。</string>
+    <string name="api_key_test_network_ollama">无法连接到 Ollama（请检查局域网 IP、端口 11434 是否放行，以及电脑端是否设置 OLLAMA_HOST=0.0.0.0）。</string>
+    <string name="api_key_test_network_cloud">无法连接到 %1$s 服务器，请检查当前网络连接或自定义接口地址设置。</string>
+    <string name="api_key_test_server">服务响应异常，请稍后重试。</string>
+    <string name="api_key_test_server_code">服务响应异常 (%1$d)，请稍后重试。</string>
+    <string name="api_key_saved_toast">已保存并切换当前 AI 服务商为 %1$s</string>
+    <string name="api_key_cleared_toast">已清除当前服务商保存在本机的 API Key</string>
+    <string name="api_key_clipboard_empty_toast">剪贴板为空，请先复制内容</string>
+    <string name="api_key_tutorial_header_ollama">如何在电脑/本地部署并连接 Ollama</string>
+    <string name="api_key_tutorial_header_cloud">如何获取并配置 %1$s API Key</string>
+    <string name="api_key_tutorial_subheader">4 步完成配置 · 支持点击展开或收起</string>
+    <string name="api_key_tutorial_expand_desc">展开教程</string>
+    <string name="api_key_tutorial_collapse_desc">收起教程</string>
+    <string name="api_key_open_console_gemini">前往 Google AI Studio</string>
+    <string name="api_key_open_console_openai">前往 OpenAI Platform</string>
+    <string name="api_key_open_console_claude">前往 Anthropic Console</string>
+    <string name="api_key_open_console_deepseek">前往 DeepSeek 开放平台</string>
+    <string name="api_key_open_console_ollama">前往 Ollama 官网下载</string>
+    <string name="api_key_copy_url_btn">复制网址</string>
+    <string name="api_key_url_copied_toast">已复制网址</string>
+    <string name="api_key_no_browser_toast">未找到可用浏览器，已为你复制网址，请手动打开</string>
+
+    <string name="tutorial_gemini_s1_t">打开 Google AI Studio 并登录</string>
+    <string name="tutorial_gemini_s1_d">点击下方「前往 Google AI Studio」按钮，用 Google 账号登录并查看项目可用额度。</string>
+    <string name="tutorial_gemini_s2_t">创建专属 API Key</string>
+    <string name="tutorial_gemini_s2_d">点击「Create API key」，选择或新建 Google Cloud 项目后复制完整密钥。</string>
+    <string name="tutorial_gemini_s3_t">粘贴并测试连接</string>
+    <string name="tutorial_gemini_s3_d">回到本页点「粘贴」→「测试连接」，绿色成功后点击「保存并设为当前」。</string>
+    <string name="tutorial_gemini_s4_t">配额与隐私说明</string>
+    <string name="tutorial_gemini_s4_d">密钥在本机加密保存，请求会携带密钥发往你设置的接口地址。</string>
+
+    <string name="tutorial_openai_s1_t">登录 OpenAI 控制台</string>
+    <string name="tutorial_openai_s1_d">点击下方前往 OpenAI Platform 并登录账号，确认账户内有可用 API 额度。</string>
+    <string name="tutorial_openai_s2_t">创建 Secret Key</string>
+    <string name="tutorial_openai_s2_d">在 API Keys 页面点击「Create new secret key」，复制 sk-... 密钥（默认模型推荐 %1$s，支持收据识图）。</string>
+    <string name="tutorial_openai_s3_t">填写密钥与可选中转地址</string>
+    <string name="tutorial_openai_s3_d">粘贴密钥后点击「测试连接」；若使用兼容代理，可展开「自定义接口地址」填入代理 Base URL。</string>
+    <string name="tutorial_openai_s4_t">安全保存</string>
+    <string name="tutorial_openai_s4_d">点击「保存并设为当前」，密钥会加密保存在本机并自动设为当前全局 AI 引擎。</string>
+
+    <string name="tutorial_claude_s1_t">登录 Anthropic Console</string>
+    <string name="tutorial_claude_s1_d">点击下方前往 Anthropic Console，登录后进入 Settings → API Keys。</string>
+    <string name="tutorial_claude_s2_t">生成并复制密钥</string>
+    <string name="tutorial_claude_s2_d">点击「Create Key」复制 sk-ant-... 密钥，默认模型推荐 %1$s（支持高精度收据识图）。</string>
+    <string name="tutorial_claude_s3_t">测试并启用</string>
+    <string name="tutorial_claude_s3_d">粘贴密钥后点「测试连接」验证 x-api-key 鉴权，确认绿色成功提示后保存。</string>
+    <string name="tutorial_claude_s4_t">隐私保护</string>
+    <string name="tutorial_claude_s4_d">所有密钥独立加密保存，不会与其他服务商混淆，可随时清除。</string>
+
+    <string name="tutorial_deepseek_s1_t">登录 DeepSeek 开放平台</string>
+    <string name="tutorial_deepseek_s1_d">点击下方前往 DeepSeek 开放平台，登录后在「API keys」页面创建密钥。</string>
+    <string name="tutorial_deepseek_s2_t">了解模型能力区别</string>
+    <string name="tutorial_deepseek_s2_d">deepseek-flash 支持收据识图和文字记账，deepseek-v4-pro 仅支持文字。</string>
+    <string name="tutorial_deepseek_s3_t">粘贴密钥并测试</string>
+    <string name="tutorial_deepseek_s3_d">复制 sk-... 密钥，回到本页粘贴并点击「测试连接」确认成功。</string>
+    <string name="tutorial_deepseek_s4_t">保存并切换</string>
+    <string name="tutorial_deepseek_s4_d">点击「保存并设为当前」即可把 DeepSeek 设为当前记账与查账助手。</string>
+
+    <string name="tutorial_ollama_s1_t">在电脑安装 Ollama 并拉取模型</string>
+    <string name="tutorial_ollama_s1_d">在电脑安装 Ollama 后运行「ollama pull qwen2.5vl」（识图推荐）或「ollama pull qwen2.5:7b」。</string>
+    <string name="tutorial_ollama_s2_t">开放局域网访问</string>
+    <string name="tutorial_ollama_s2_d">若用真机连电脑，请先在电脑设置环境变量 OLLAMA_HOST=0.0.0.0:11434 后重启 Ollama（模拟器直接用 10.0.2.2:11434）。</string>
+    <string name="tutorial_ollama_s3_t">填入地址与模型名</string>
+    <string name="tutorial_ollama_s3_d">在上方 Base URL 填入 http://电脑局域网IP:11434，无需填写 API Key。</string>
+    <string name="tutorial_ollama_s4_t">测试并离线记账</string>
+    <string name="tutorial_ollama_s4_d">点击「测试连接」成功后保存，即可完全在本地局域网运行 AI 识图与拆账，零云端费用。</string>
+
+    <string name="missing_api_key_receipt_notice">当前服务商尚未配置 API Key，暂无法自动识图；你可以直接看图手动补填下方金额与商家，或前往设置填写 Key / 切换本地 Ollama。</string>
+    <string name="missing_api_key_sentence_notice">当前服务商未配置 API Key，已使用本地规则拆分（配置 Key 或启用 Ollama 可识别更复杂语句）</string>
+    <string name="missing_api_key_query_notice">未配置 API Key · 可在设置配置云端 Key 或连接本地 Ollama</string>
+    <string name="configure_api_key_now_btn">去配置 AI / Key</string>
+    <string name="ai_error_invalid_key_hint">%1$s API Key 无效或已失效，请前往「设置 → AI 模型与 API Key」重新核对或测试连接。</string>
+    <string name="ai_error_quota_hint">当前 %1$s 配额或速率已达上限（429），请稍后再试或切换其他服务商。</string>
+    <string name="ai_error_endpoint_hint">AI 接口地址格式无效，请在「设置 → AI 模型与 API Key」检查 Base URL。</string>
+    <string name="ai_error_model_not_found_hint">未找到指定的 AI 模型（404），请核对模型名称是否拼写正确。</string>
+
+    <!-- ViewModel & Runtime Feedback -->
+    <string name="msg_camera_permission_denied">未授予相机权限，您仍可使用「截图/相册」导入收据。</string>
+    <string name="msg_auto_record_enabled">已开启付款通知自动记账</string>
+    <string name="msg_auto_record_paused">已暂停付款通知自动记账</string>
+    <string name="msg_custom_package_added">已添加监听应用：%1$s</string>
+    <string name="msg_manual_saved">已记录：%1$s</string>
+    <string name="msg_sentence_error_empty">未能识别金额，请输入例如「午餐 12 块，搭 Grab 8 块」。</string>
+    <string name="msg_sentence_error_generic">智能拆分失败，请检查网络或使用手动记账。</string>
+    <plurals name="msg_sentence_saved">
+        <item quantity="one">已入账 %1$d 笔记录</item>
+        <item quantity="other">已入账 %1$d 笔记录</item>
+    </plurals>
+    <string name="msg_image_read_failed">无法读取所选图片，请重新拍摄或选择</string>
+    <string name="msg_image_process_failed">图片处理失败</string>
+    <string name="msg_receipt_saved">已保存收据账单</string>
+    <string name="msg_receipt_attached">已把收据附到已有账单，未重复扣款</string>
+    <string name="msg_receipt_saved_separate">已另存为一笔新账单</string>
+    <string name="msg_pending_confirmed">已确认入账</string>
+    <string name="msg_tx_updated">已更新账单</string>
+    <string name="msg_tx_deleted">已删除账单</string>
+    <string name="msg_query_failed">查账失败，请稍后重试</string>
+    <string name="msg_csv_export_failed">导出 CSV 失败：%1$s</string>
+    <string name="msg_receipt_ocr_error">自动识图暂不可用（%1$s），请看图手动补填。</string>
+    <string name="msg_network_check">请检查网络</string>
+    <string name="unclear_field_amount">金额</string>
+    <string name="unclear_field_merchant">商家</string>
+    <string name="unclear_field_date">日期</string>
+    <string name="unclear_field_ref">交易编号</string>
+    <string name="nl_query_range_label">%1$s 至 %2$s</string>
 </resources>

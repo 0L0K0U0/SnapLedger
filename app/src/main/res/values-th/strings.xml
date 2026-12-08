@@ -1,0 +1,528 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapLedger</string>
+    <string name="notification_listener_label">SnapLedger · บันทึกแจ้งเตือนชำระเงินอัตโนมัติ</string>
+
+    <!-- Navigation & Widgets Manifest -->
+    <string name="tab_home">หน้าหลัก</string>
+    <string name="tab_bills">บิลทั้งหมด</string>
+    <string name="tab_stats">สถิติ</string>
+    <string name="tab_stats_nav">สถิติ</string>
+    <string name="tab_settings">ตั้งค่า</string>
+    <string name="action_scan_receipt">สแกนใบเสร็จ</string>
+    <string name="action_manual_entry">จดด้วยตนเอง</string>
+    <string name="action_sentence_entry">จดด่วน</string>
+    <string name="widget_today_label">รายจ่ายวันนี้ (2×2)</string>
+    <string name="widget_today_desc">แสดงยอดใช้จ่ายและจำนวนรายการวันนี้ ซ่อนยอดได้ แตะเพื่อดูบิลวันนี้</string>
+    <string name="widget_quick_add_label">จดด่วน (4×1)</string>
+    <string name="widget_quick_add_desc">แตะเดียวเพื่อสแกนใบเสร็จ จดด้วยตนเอง หรือจดด้วยประโยค</string>
+    <string name="widget_weekly_label">รายจ่าย 7 วัน (4×2)</string>
+    <string name="widget_weekly_desc">กราฟแท่ง 7 วันและยอดรวม แตะแต่ละวันเพื่อดูรายละเอียด</string>
+    <string name="widget_pending_label">รอตรวจสอบ (4×2)</string>
+    <string name="widget_pending_desc">แสดงจำนวนรายการรอยืนยันและรายการล่าสุด แตะเพื่อตรวจสอบ</string>
+
+    <!-- Common -->
+    <string name="cancel">ยกเลิก</string>
+    <string name="delete">ลบ</string>
+    <string name="confirm">ยืนยัน</string>
+    <string name="save">บันทึก</string>
+    <string name="reset">รีเซ็ต</string>
+    <string name="back">ย้อนกลับ</string>
+    <string name="other_fallback">อื่นๆ</string>
+    <string name="follow_system">ตามระบบ</string>
+    <string name="follow_system_desc_lang">จับคู่ภาษาการแสดงผลของระบบอุปกรณ์อัตโนมัติ</string>
+    <string name="follow_system_desc_region">ใช้ภูมิภาคของระบบ (%1$s) สำหรับรูปแบบวันที่และตัวเลข</string>
+    <string name="follow_system_desc_timezone">ใช้เขตเวลาของระบบ (%1$s · %2$s)</string>
+    <string name="follow_system_desc_time_format">ตามระบบ (ขณะนี้ %1$s)</string>
+    <string name="search_desc">ค้นหา</string>
+    <string name="clear_search_desc">ล้างการค้นหา</string>
+
+    <!-- Home Screen -->
+    <string name="app_brand_title">SnapLedger</string>
+    <string name="app_subtitle">%1$s · บัญชีส่วนตัวในเครื่อง</string>
+    <string name="notif_disabled_pill">ปิดการเข้าถึงแจ้งเตือน</string>
+    <string name="auto_record_paused_pill">หยุดจดอัตโนมัติชั่วคราว</string>
+    <string name="auto_record_active_pill">จดอัตโนมัติ · %1$s</string>
+    <string name="prev_month_desc">เดือนก่อนหน้า</string>
+    <string name="next_month_desc">เดือนถัดไป</string>
+    <string name="currency_timezone_badge">%1$s · %2$s</string>
+    <string name="monthly_balance">ยอดคงเหลือเดือนนี้</string>
+    <string name="monthly_expense">รายจ่าย</string>
+    <string name="monthly_income">รายรับ</string>
+    <string name="monthly_transfer_summary">เติมเงิน / โอนเงินเดือนนี้ %1$s (ไม่นับรวมในรายจ่าย)</string>
+    <string name="scan_receipt_btn">สแกนใบเสร็จ</string>
+    <string name="import_screenshot_btn">คลังภาพ</string>
+    <string name="import_screenshot_desc">นำเข้าภาพใบเสร็จหรือสลิปโอนเงิน</string>
+    <string name="manual_entry_btn">จดด้วยตนเอง</string>
+    <string name="sentence_entry_btn">จดด่วน</string>
+    <string name="notif_banner_title">เปิดบันทึกอัตโนมัติจากแจ้งเตือน</string>
+    <string name="notif_banner_desc">อนุญาตให้อ่านแจ้งเตือนจาก Touch \'n Go, MAE และแอปที่เลือกในเครื่อง ข้อความต้นฉบับไม่ถูกอัปโหลด</string>
+    <string name="go_to_settings">ตั้งค่า</string>
+    <plurals name="pending_banner_title">
+        <item quantity="one">มี %1$d รายการรอตรวจสอบ</item>
+        <item quantity="other">มี %1$d รายการรอตรวจสอบ</item>
+    </plurals>
+    <string name="pending_banner_desc">รายการที่ยอดไม่ชัดเจนหรือโหมดตรวจสอบก่อน ยังไม่ถูกนับรวมในยอดเดือนนี้</string>
+    <string name="review_now">ตรวจสอบ</string>
+    <string name="recent_auto_title">บันทึกล่าสุดอัตโนมัติ</string>
+    <string name="recent_auto_source_hint">จากแจ้งเตือน</string>
+    <string name="recent_posted_title">บันทึกล่าสุดที่ยืนยันแล้ว</string>
+    <string name="all_bills_btn">บิลทั้งหมด</string>
+    <string name="empty_illustration_desc">ภาพประกอบสมุดบัญชีว่าง</string>
+    <string name="empty_title">ยังไม่มีรายการที่บันทึก</string>
+    <string name="empty_subtitle">รับยอดอัตโนมัติจากแจ้งเตือน หรือแตะ สแกนใบเสร็จ จดด้วยตนเอง หรือ จดด่วน ด้านบน</string>
+
+    <!-- Transaction Row & Types & Dialogs -->
+    <string name="pending_badge">รอยืนยัน</string>
+    <string name="amount_unclear">รอระบุยอดเงิน</string>
+    <string name="excluded_from_expense">ไม่นับเป็นรายจ่าย</string>
+    <string name="receipt_attached">แนบใบเสร็จแล้ว</string>
+    <string name="receipt_preview_desc">ภาพใบเสร็จหรือสลิปโอนเงิน</string>
+    <string name="duplicate_title">อาจเป็นรายการซ้ำ</string>
+    <string name="duplicate_body">พบบิลที่คล้ายกัน (%1$s) เลือกแนบใบเสร็จกับบิลเดิมเพื่อไม่ให้นับรายจ่ายซ้ำในเดือนนี้:</string>
+    <string name="duplicate_existing_prefix">บิลเดิม</string>
+    <string name="duplicate_tx_ref">อ้างอิง: %1$s</string>
+    <string name="duplicate_attach_btn">แนบกับบิลเดิม</string>
+    <string name="duplicate_separate_btn">บันทึกเป็นรายการใหม่</string>
+
+    <string name="type_expense">รายจ่าย</string>
+    <string name="type_income">รายรับ</string>
+    <string name="type_transfer">โอนเงิน</string>
+    <string name="status_posted">บันทึกแล้ว</string>
+    <string name="status_pending">รอยืนยัน</string>
+    <string name="source_notification">แจ้งเตือน</string>
+    <string name="source_receipt">ใบเสร็จ/ภาพ</string>
+    <string name="source_manual">จดเอง</string>
+    <string name="source_natural_language">จดด่วน</string>
+    <string name="auto_mode_direct">บันทึกทันที</string>
+    <string name="auto_mode_direct_desc">รายการชำระสำเร็จที่ยอดชัดเจนจะบันทึกทันที ส่วนรายการที่ยอดหรือสถานะไม่ชัดจะพักไว้รอยืนยัน</string>
+    <string name="auto_mode_confirm_first">ตรวจสอบก่อน</string>
+    <string name="auto_mode_confirm_first_desc">แจ้งเตือนชำระเงินทั้งหมดจะถูกพักไว้ในรายการรอยืนยันให้คุณตรวจสอบก่อนบันทึกจริง</string>
+
+    <!-- Categories & Payment Methods -->
+    <string name="cat_food">อาหารและเครื่องดื่ม</string>
+    <string name="cat_transport">เดินทาง</string>
+    <string name="cat_shopping">ช้อปปิ้ง</string>
+    <string name="cat_groceries">ของใช้</string>
+    <string name="cat_housing">ที่อยู่อาศัย</string>
+    <string name="cat_entertainment">บันเทิง</string>
+    <string name="cat_medical">การแพทย์</string>
+    <string name="cat_other">อื่นๆ</string>
+    <string name="cat_salary">เงินเดือน</string>
+    <string name="cat_refund">คืนเงิน</string>
+    <string name="cat_received">รับเงิน</string>
+    <string name="cat_bonus">โบนัส</string>
+    <string name="cat_other_income">รายรับอื่นๆ</string>
+    <string name="cat_transfer">เติมเงิน / โอนเงิน</string>
+    <string name="pm_cash">เงินสด</string>
+    <string name="pm_bank_card">บัตรธนาคาร</string>
+    <string name="pm_other">อื่นๆ</string>
+
+    <!-- Canonical Reasons -->
+    <string name="reason_confirm_first">เปิดโหมดตรวจสอบก่อน — โปรดยืนยันก่อนบันทึกยอด</string>
+    <string name="reason_suspected_duplicate">อาจเป็นการชำระเงินซ้ำ (ไม่มีเลขอ้างอิง) — โปรดตรวจสอบว่าเป็นคนละรายการ</string>
+    <string name="reason_unclear_amount">ไม่สามารถอ่านจำนวนเงินที่แน่นอนได้</string>
+    <string name="reason_unclear_status">สถานะรายการกำลังดำเนินการ — โปรดตรวจสอบว่าสำเร็จแล้ว</string>
+    <string name="reason_unclear_both">ทั้งจำนวนเงินและสถานะรายการยังไม่ชัดเจน</string>
+    <string name="reason_dup_exact_ref">เลขอ้างอิงตรงกัน (%1$s)</string>
+    <string name="reason_dup_merchant_time">จำนวนเงิน เวลา และร้านค้าตรงกันมาก</string>
+    <string name="reason_dup_generic_time">จำนวนเงินเท่ากันและเวลาทำรายการใกล้เคียงกัน</string>
+
+    <!-- Bills Screen -->
+    <string name="bills_title">บิลทั้งหมด</string>
+    <plurals name="bills_summary_items">
+        <item quantity="one">%1$d รายการ · รายจ่ายยืนยัน %2$s</item>
+        <item quantity="other">%1$d รายการ · รายจ่ายยืนยัน %2$s</item>
+    </plurals>
+    <string name="export_csv">ส่งออก CSV</string>
+    <string name="export_csv_subject">ส่งออกบัญชี CSV SnapLedger</string>
+    <string name="export_csv_chooser">ส่งออกบิล CSV</string>
+    <string name="date_filter_chip">วันที่: %1$s</string>
+    <string name="clear_date_filter_desc">ล้างตัวกรองวันที่</string>
+    <string name="bills_search_placeholder">ค้นหาร้านค้า หมวดหมู่ ช่องทาง หรือเลขอ้างอิง</string>
+    <string name="filter_all">ทั้งหมด</string>
+    <string name="filter_expense">รายจ่าย</string>
+    <string name="filter_income">รายรับ</string>
+    <string name="filter_transfer">โอนเงิน</string>
+    <string name="filter_pending">รอยืนยัน</string>
+    <string name="filter_notification">แจ้งเตือน</string>
+    <string name="filter_receipt">ใบเสร็จ</string>
+    <string name="filter_manual">จดเอง/ประโยค</string>
+    <string name="bills_empty_title">ไม่พบบิลที่ตรงกัน</string>
+    <string name="bills_empty_subtitle">ลองปรับตัวกรองหรือล้างคำค้นหาของคุณ</string>
+
+    <!-- Stats Screen -->
+    <string name="stats_title">สถิติและค้นหาด้วยภาษาธรรมชาติ</string>
+    <string name="stats_subtitle">%1$s · คำนวณเฉพาะรายการที่ยืนยันแล้ว</string>
+    <string name="nl_query_header">ค้นหาด้วยภาษาธรรมชาติ (คำนวณในเครื่อง)</string>
+    <string name="nl_query_placeholder">เช่น เดือนนี้จ่ายค่า Grab ไปเท่าไหร่</string>
+    <string name="nl_query_send_desc">ค้นหา</string>
+    <string name="nl_sample_1">เดือนนี้จ่ายค่า Grab ไปเท่าไหร่</string>
+    <string name="nl_sample_2">เดือนนี้ค่าอาหารเท่าไหร่</string>
+    <string name="nl_sample_3">รายจ่ายอีวอลเล็ต 7 วันที่ผ่านมา</string>
+    <string name="nl_sample_4">ค่าจอดรถเดือนนี้เท่าไหร่</string>
+    <string name="nl_query_loading">กำลังวิเคราะห์คำถามและรวมยอดรายการที่บันทึก…</string>
+    <string name="nl_query_result_title">ผลลัพธ์ · %1$s</string>
+    <plurals name="nl_query_matched_count">
+        <item quantity="one">พบ %1$d รายการที่บันทึกแล้ว</item>
+        <item quantity="other">พบ %1$d รายการที่บันทึกแล้ว</item>
+    </plurals>
+    <string name="nl_query_offline_suffix"> (กฎออฟไลน์)</string>
+    <plurals name="nl_query_details_header">
+        <item quantity="one">รายละเอียดที่ตรงกัน (%1$d)</item>
+        <item quantity="other">รายละเอียดที่ตรงกัน (%1$d)</item>
+    </plurals>
+    <string name="category_breakdown_title">สัดส่วนรายจ่ายตามหมวดหมู่</string>
+    <string name="category_breakdown_empty">ยังไม่มีรายจ่ายที่ยืนยันในเดือนนี้</string>
+    <plurals name="stats_count_suffix">
+        <item quantity="one">%1$d รายการ</item>
+        <item quantity="other">%1$d รายการ</item>
+    </plurals>
+    <string name="payment_breakdown_title">แยกตามช่องทางชำระเงิน</string>
+
+    <!-- Settings Main & Subpages -->
+    <string name="settings_title">ตั้งค่า</string>
+    <string name="settings_subtitle">SnapLedger · %1$s · %2$s</string>
+    <string name="settings_section_preferences">AI และการตั้งค่า</string>
+    <string name="settings_section_locale_currency">ภาษา ภูมิภาค เวลา และสกุลเงิน</string>
+    <string name="settings_section_appearance">วิดเจ็ตหน้าจอหลัก</string>
+    <string name="settings_section_auto_log">ระบบบันทึกอัตโนมัติ</string>
+    <string name="settings_section_privacy">ความเป็นส่วนตัวและคู่มือ</string>
+    <string name="settings_hero_ai_label">เอ็นจิน AI</string>
+    <string name="settings_hero_auto_log_label">จดอัตโนมัติ</string>
+
+    <string name="language_setting_title">ภาษาของแอป</string>
+    <string name="language_setting_desc">ตามระบบหรือสลับใช้งานได้ 6 ภาษา</string>
+    <string name="language_subpage_title">ภาษาของแอป</string>
+    <string name="language_subpage_subtitle">เลือกภาษาแสดงผลของแอปและแจ้งเตือน (มีผลทันทีและอัปเดตวิดเจ็ต)</string>
+
+    <string name="region_setting_title">ภูมิภาคและรูปแบบ</string>
+    <string name="region_setting_desc">กำหนดลำดับวันที่ จุดทศนิยม และตัวคั่นหลักพัน</string>
+    <string name="region_subpage_title">ตั้งค่าภูมิภาค</string>
+    <string name="region_subpage_subtitle">รูปแบบวันที่และตัวเลขจะตามภูมิภาคนี้ โดยภาษาอินเทอร์เฟซยังใช้จากการตั้งค่าภาษา</string>
+    <string name="region_search_placeholder">ค้นหาชื่อประเทศ/ภูมิภาค หรือรหัส (เช่น TH, MY, US)</string>
+    <string name="region_preview_sample">วันที่ %1$s · ตัวเลข %2$s</string>
+
+    <string name="timezone_setting_title">เขตเวลาและเวลา</string>
+    <string name="timezone_setting_desc">ใช้แสดงเวลาทำรายการและจัดกลุ่มวันที่/เดือน</string>
+    <string name="timezone_subpage_title">ตั้งค่าเขตเวลา</string>
+    <string name="timezone_subpage_subtitle">คงเวลาบันทึกดั้งเดิมไว้ และคำนวณเวลาแสดงผลกับวันที่ใหม่ตามเขตเวลาที่เลือก</string>
+    <string name="timezone_search_placeholder">ค้นหาเมืองหรือ ID เขตเวลา (เช่น Bangkok, Kuala_Lumpur, UTC)</string>
+    <string name="timezone_current_time_preview">เวลาปัจจุบัน: %1$s</string>
+    <string name="time_format_title">รูปแบบเวลา</string>
+    <string name="time_format_system">ตามระบบ</string>
+    <string name="time_format_12h">12 ชั่วโมง</string>
+    <string name="time_format_24h">24 ชั่วโมง</string>
+
+    <string name="currency_setting_title">สกุลเงินเริ่มต้น</string>
+    <string name="currency_setting_desc">ใช้เป็นค่าตั้งต้นเมื่อจดด้วยตนเอง ส่วนบิลเดิมและแจ้งเตือนคงสกุลเงินเดิม</string>
+    <string name="currency_subpage_title">สกุลเงินเริ่มต้น</string>
+    <string name="currency_subpage_subtitle">ค้นหาชื่อหรือรหัสสกุลเงิน (ยอดเงินและสกุลเงินของบิลเดิมจะไม่เปลี่ยนแปลง)</string>
+    <string name="currency_search_placeholder">ค้นหาชื่อหรือรหัสสกุลเงิน (เช่น THB, MYR, USD, JPY)</string>
+    <plurals name="currency_decimal_digits">
+        <item quantity="one">ทศนิยม %1$d ตำแหน่ง</item>
+        <item quantity="other">ทศนิยม %1$d ตำแหน่ง</item>
+    </plurals>
+
+    <string name="appearance_title">วิดเจ็ตหน้าจอหลัก</string>
+    <string name="hide_widget_amount_title">ซ่อนยอดวันนี้บนวิดเจ็ต</string>
+    <string name="hide_widget_amount_desc">แสดงเป็น %1$s •••• บนวิดเจ็ตรายจ่ายวันนี้</string>
+
+    <string name="notif_granted_title">เปิดสิทธิ์เข้าถึงการแจ้งเตือนแล้ว</string>
+    <string name="notif_missing_title">จำเป็นต้องเปิดสิทธิ์เข้าถึงการแจ้งเตือน</string>
+    <string name="notif_granted_desc">SnapLedger สามารถอ่านแจ้งเตือนจากแอปธนาคารและอีวอลเล็ตที่เลือกได้ในเครื่อง</string>
+    <string name="notif_missing_desc">โปรดเปิดสิทธิ์เข้าถึงการแจ้งเตือนในการตั้งค่า Android เพื่อบันทึกอัตโนมัติ</string>
+    <string name="manage_notif_access">จัดการสิทธิ์แจ้งเตือน</string>
+    <string name="grant_notif_access">เปิดสิทธิ์การแจ้งเตือน</string>
+    <string name="enable_auto_record_title">เปิดบันทึกแจ้งเตือนชำระเงินอัตโนมัติ</string>
+    <string name="enable_auto_record_desc">พักการทำงานได้ทุกเมื่อ แจ้งเตือนระหว่างพักจะไม่ถูกบันทึก</string>
+    <string name="auto_mode_title">โหมดการบันทึกอัตโนมัติ</string>
+
+    <string name="monitored_apps_card_title">แอปธนาคารและอีวอลเล็ตที่ติดตาม</string>
+    <plurals name="monitored_apps_summary">
+        <item quantity="one">เลือกแล้ว %1$d แอป</item>
+        <item quantity="other">เลือกแล้ว %1$d แอป</item>
+    </plurals>
+    <string name="monitored_apps_card_subtitle">แตะเพื่อเลือก Touch \'n Go, MAE, AmOnline หรือเพิ่มชื่อแพ็กเกจเอง</string>
+    <string name="monitored_apps_subpage_title">แอปที่ติดตาม</string>
+    <string name="monitored_apps_subpage_desc">ประมวลผลเฉพาะแจ้งเตือนจากแอปที่เลือกด้านล่างในเครื่อง แอปอื่นจะถูกข้าม</string>
+    <string name="monitored_apps_search_placeholder">ค้นหาชื่อธนาคาร อีวอลเล็ต หรือชื่อแพ็กเกจ</string>
+    <string name="reset_defaults_btn">คืนค่าเริ่มต้น</string>
+    <string name="installed_on_device_badge">ติดตั้งในเครื่อง</string>
+    <string name="custom_packages_header">ชื่อแพ็กเกจที่เพิ่มเอง</string>
+    <string name="custom_package_placeholder">เพิ่มชื่อแพ็กเกจเอง (เช่น com.example.bank)</string>
+    <string name="add_package_desc">เพิ่มแพ็กเกจ</string>
+    <string name="privacy_title">ความเป็นส่วนตัวและการจัดเก็บในเครื่อง</string>
+    <string name="privacy_bullets">• ข้อความแจ้งเตือนทั้งหมดถูกประมวลผลในเครื่องเท่านั้น ไม่มีการอัปโหลดข้อความต้นฉบับ\n• บิลและภาพใบเสร็จถูกเก็บในหน่วยความจำเครื่อง แม้ปิดหรือเปิดแอปใหม่ข้อมูลก็ยังอยู่ครบ\n• รหัส OTP/TAC โฆษณา และรายการไม่สำเร็จจะถูกข้ามอัตโนมัติ ส่วนการเติมเงินจะจัดเป็นหมวดโอนเงิน</string>
+    <string name="widget_guide_title">คู่มือวิดเจ็ตและการทดสอบบนเครื่องจริง</string>
+    <string name="widget_guide_bullets">• กดค้างที่ว่างหน้าจอหลัก → วิดเจ็ต → ค้นหา \"SnapLedger\" เพื่อเพิ่ม รายจ่ายวันนี้ (2×2), จดด่วน (4×1), รายจ่าย 7 วัน (4×2) หรือ รอตรวจสอบ (4×2)\n• เมื่อเปิดสิทธิ์แจ้งเตือนแล้ว แจ้งเตือนการชำระเงินจริงจะบันทึกและรีเฟรชวิดเจ็ตให้อัตโนมัติ</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">แจ้งเตือนบิลรอยืนยัน</string>
+    <string name="notif_channel_desc">แจ้งเตือนพร้อมปุ่มกดยืนยันทันทีหรือดูรายละเอียดสำหรับรายการที่รอยืนยัน</string>
+    <string name="notif_review_title">%1$s · รายการรอตรวจสอบ</string>
+    <string name="notif_quick_confirm_title">%1$s · %2$s %3$s</string>
+    <string name="notif_confirm_action">ยืนยันบันทึก</string>
+    <string name="notif_view_details_action">ดูรายละเอียด</string>
+    <string name="notif_review_action">ตรวจสอบ</string>
+    <string name="notif_ready_to_confirm_hint">รอยืนยันการบันทึก</string>
+    <string name="post_notif_title">สิทธิ์การส่งแจ้งเตือน (สำหรับรายการรอยืนยัน)</string>
+    <string name="post_notif_granted_desc">เปิดอยู่: รายการรอยืนยันจะแสดงบนแถบแจ้งเตือนเพื่อให้กดยืนยันหรือดูรายละเอียดได้ทันที</string>
+    <string name="post_notif_missing_desc">ปิดอยู่: ระบบยังสร้างรายการรอยืนยันให้อัตโนมัติ คุณสามารถเข้าไปยืนยันในแอปได้</string>
+    <string name="post_notif_grant_btn">อนุญาตการแจ้งเตือน</string>
+    <string name="post_notif_manage_btn">จัดการสิทธิ์แจ้งเตือน</string>
+    <string name="notif_already_posted_toast">รายการนี้ยืนยันแล้ว</string>
+    <string name="notif_not_found_toast">ไม่พบรายการรอยืนยันที่ระบุ</string>
+    <plurals name="show_all_pending_btn">
+        <item quantity="one">ดูรายการรอยืนยันทั้งหมด (%1$d)</item>
+        <item quantity="other">ดูรายการรอยืนยันทั้งหมด (%1$d)</item>
+    </plurals>
+
+    <!-- Entry Sheets -->
+    <string name="scan_chooser_desc">ถ่ายภาพใบเสร็จกระดาษโดยตรง หรือนำเข้าภาพใบเสร็จ/สลิปจากคลังภาพ</string>
+    <string name="scan_chooser_camera">กล้องถ่ายรูป</string>
+    <string name="scan_chooser_gallery">คลังภาพ / สลิป</string>
+    <string name="manual_sheet_subtitle">เลือกสกุลเงินเริ่มต้นไว้ให้แล้ว เพียงกรอกจำนวนเงินและเลือกหมวดหมู่เพื่อบันทึก</string>
+    <string name="currency_label">สกุลเงิน</string>
+    <string name="amount_currency_label">จำนวนเงิน (%1$s)</string>
+    <string name="amount_example_hint">เช่น %1$s</string>
+    <string name="amount_error_invalid">โปรดระบุจำนวนเงินที่มากกว่า 0</string>
+    <string name="category_label">หมวดหมู่</string>
+    <string name="merchant_optional_label">ร้านค้า / รายละเอียด (ไม่บังคับ)</string>
+    <string name="merchant_optional_placeholder">เช่น ค่าจอดรถ, ร้านกาแฟ</string>
+    <string name="payment_method_label">ช่องทางชำระเงิน</string>
+    <string name="date_label">วันที่ (เช่น %1$s)</string>
+    <string name="note_optional_label">หมายเหตุ (ไม่บังคับ)</string>
+    <string name="save_bill_btn">บันทึกบิล</string>
+
+    <string name="sentence_sheet_subtitle">พิมพ์หลายรายการพร้อมกันได้ ระบบจะแยกออกเป็นบิลย่อยให้คุณตรวจสอบ</string>
+    <string name="sentence_input_label">คำอธิบายรายการใช้จ่าย</string>
+    <string name="sentence_placeholder">เช่น มื้อเที่ยง 80 บาท ค่า Grab 55 บาท</string>
+    <string name="sentence_example_text">มื้อเที่ยง 80, ค่า Grab 55</string>
+    <string name="sentence_fill_example">ใส่ตัวอย่าง: %1$s</string>
+    <string name="sentence_parsing_btn">กำลังแยกรายการ…</string>
+    <string name="sentence_parse_btn">แยกเป็นบิล</string>
+    <plurals name="sentence_draft_title">
+        <item quantity="one">ตรวจสอบผลลัพธ์ (%1$d รายการ):</item>
+        <item quantity="other">ตรวจสอบผลลัพธ์ (%1$d รายการ):</item>
+    </plurals>
+    <string name="sentence_item_index">รายการที่ %1$d</string>
+    <string name="sentence_remove_item_desc">ลบรายการนี้</string>
+    <string name="sentence_date_prefix">วันที่: </string>
+    <plurals name="sentence_confirm_all_btn">
+        <item quantity="one">ยืนยันและบันทึกทั้งหมด (%1$d)</item>
+        <item quantity="other">ยืนยันและบันทึกทั้งหมด (%1$d)</item>
+    </plurals>
+
+    <string name="receipt_sheet_title">ตรวจสอบการสแกนใบเสร็จ</string>
+    <string name="receipt_recognizing">กำลังอ่านข้อความใบเสร็จและยอดชำระ…</string>
+    <string name="receipt_unclear_banner">ช่องต่อไปนี้ไม่ชัดเจนและเว้นว่างไว้ให้คุณเติม: %1$s</string>
+    <string name="receipt_paid_amount_label">ยอดที่จ่าย (%1$s)</string>
+    <string name="receipt_amount_placeholder">ตรวจสอบหรือกรอกยอด เช่น 18.90</string>
+    <string name="receipt_amount_unclear_hint">ยอดเงินไม่ชัด — โปรดกรอกด้วยตนเอง</string>
+    <string name="receipt_merchant_label">ร้านค้า</string>
+    <string name="receipt_merchant_placeholder">ระบุชื่อร้านหากอ่านไม่ชัด</string>
+    <string name="receipt_date_time_label">เวลาทำรายการ (%1$s)</string>
+    <string name="receipt_ref_label">เลขอ้างอิง / รหัสธุรกรรม (สำหรับตรวจซ้ำ)</string>
+    <string name="receipt_amount_required_error">โปรดกรอกยอดชำระที่ถูกต้อง</string>
+    <string name="receipt_save_btn">ยืนยันและบันทึกบิล</string>
+
+    <plurals name="pending_sheet_title">
+        <item quantity="one">รายการรอยืนยัน (%1$d)</item>
+        <item quantity="other">รายการรอยืนยัน (%1$d)</item>
+    </plurals>
+    <string name="pending_sheet_subtitle">ยังไม่รวมในสรุปประจำเดือนจนกว่าคุณจะตรวจสอบหรือเติมจำนวนเงิน</string>
+    <string name="pending_sheet_empty">ไม่มีรายการรอยืนยันในขณะนี้</string>
+    <string name="pending_reason_prefix">สาเหตุ: </string>
+    <string name="pending_note_prefix">สรุป: </string>
+    <string name="pending_merchant_label">ร้านค้า / รายละเอียด</string>
+    <string name="pending_ignore_delete_btn">ละเว้นและลบ</string>
+    <string name="pending_confirm_btn">ยืนยันและบันทึก</string>
+
+    <string name="edit_sheet_title">รายละเอียดและแก้ไขบิล</string>
+    <string name="edit_merchant_label">ร้านค้า</string>
+    <string name="edit_note_label">หมายเหตุ</string>
+    <string name="edit_ref_prefix">อ้างอิง: </string>
+    <string name="edit_save_btn">บันทึกการแก้ไข</string>
+    <string name="delete_dialog_title">ลบบิลนี้หรือไม่?</string>
+    <string name="delete_dialog_body">การดำเนินการนี้จะลบ \"%1$s\" ออกจากประวัติและสถิติในเครื่องของคุณ</string>
+
+    <!-- Widgets -->
+    <string name="widget_today_title">รายจ่ายวันนี้</string>
+    <plurals name="widget_today_count">
+        <item quantity="one">%1$d รายการวันนี้</item>
+        <item quantity="other">%1$d รายการวันนี้</item>
+    </plurals>
+    <string name="widget_scan_label">สแกน</string>
+    <string name="widget_manual_label">จดเอง</string>
+    <string name="widget_sentence_label">จดด่วน</string>
+    <string name="widget_weekly_title">รายจ่าย 7 วัน</string>
+    <string name="widget_today_bar_label">วันนี้</string>
+    <string name="widget_pending_title">บิลรอยืนยัน</string>
+    <plurals name="widget_pending_badge">
+        <item quantity="one">%1$d รอยืนยัน</item>
+        <item quantity="other">%1$d รอยืนยัน</item>
+    </plurals>
+    <string name="widget_pending_all_done">ตรวจสอบครบแล้ว</string>
+    <string name="widget_pending_all_done_hint">รายการอัตโนมัติทั้งหมดยืนยันแล้ว รายการรอตรวจไม่นับรวมในยอด</string>
+    <string name="widget_pending_merchant_fallback">รอยืนยันชื่อร้าน</string>
+    <string name="widget_pending_hint_compact">แตะเพื่อตรวจ</string>
+    <string name="widget_pending_hint_full">แตะเพื่อยืนยัน · รายการรอตรวจไม่รวมในยอด</string>
+    <string name="weekday_mon">จ</string>
+    <string name="weekday_tue">อ</string>
+    <string name="weekday_wed">พ</string>
+    <string name="weekday_thu">พฤ</string>
+    <string name="weekday_fri">ศ</string>
+    <string name="weekday_sat">ส</string>
+    <string name="weekday_sun">อา</string>
+
+    <!-- BYOK Multi-Provider AI & Tutorial -->
+    <string name="api_key_setting_title">โมเดล AI และ API Key (ใช้โควตาตนเอง)</string>
+    <string name="api_key_setting_desc">รองรับ Gemini, GPT, Claude, DeepSeek และ Ollama ในเครื่อง · เข้ารหัสเก็บเฉพาะเครื่องนี้</string>
+    <string name="api_key_configured_badge">ตั้งค่าแล้ว</string>
+    <string name="api_key_unconfigured_badge">ยังไม่ตั้งค่า · ใช้ในเครื่อง</string>
+    <string name="api_key_local_ready_badge">โฮสต์ในเครื่อง</string>
+    <string name="api_key_subpage_title">โมเดล AI และ API Key</string>
+    <string name="api_key_subpage_subtitle">สลับผู้ให้บริการคลาวด์หรือโลคอลได้อิสระ · คีย์เข้ารหัสเก็บเฉพาะในเครื่องนี้</string>
+    <string name="ai_provider_section_label">เลือกผู้ให้บริการ AI</string>
+    <string name="ai_model_input_label">ชื่อโมเดล (Model ID)</string>
+    <string name="ai_model_suggested_label">โมเดลแนะนำที่เลือกด่วนได้</string>
+    <string name="ai_fetch_models">ดึงรายชื่อโมเดล</string>
+    <string name="ai_model_list_failure">ไม่สามารถดึงรายชื่อโมเดลได้ โปรดตรวจ URL และคีย์ หรือพิมพ์ Model ID เอง</string>
+    <string name="ai_model_list_empty">เซิร์ฟเวอร์ไม่ส่งรายชื่อโมเดลกลับมา</string>
+    <string name="ai_test_receipt">ทดสอบสแกนใบเสร็จ (ภาพตัวอย่าง)</string>
+    <string name="ai_receipt_test_success">โมเดลอ่านค่า RM12.50 จากใบเสร็จตัวอย่างได้ถูกต้อง</string>
+    <string name="ai_probe_mismatch">โมเดลตอบกลับแล้ว แต่ผลลัพธ์ไม่ตรงตามที่คาดไว้</string>
+    <string name="ai_base_url_input_label">ที่อยู่ Endpoint (Base URL)</string>
+    <string name="ai_advanced_endpoint_toggle">กำหนด Base URL / พร็อกซีเอง (ไม่บังคับ)</string>
+    <string name="ai_ollama_presets_label">ค่าเริ่มต้นที่อยู่ Ollama</string>
+    <string name="api_key_input_label_provider">API Key %1$s ของคุณ</string>
+    <string name="api_key_input_label_ollama">โทเคนเข้าถึง / Bearer (ไม่จำเป็นสำหรับ Ollama ในเครื่อง)</string>
+    <string name="api_key_placeholder_gemini">วาง Google AI Studio API Key ของคุณ</string>
+    <string name="api_key_placeholder_openai">วาง OpenAI API Key ที่ขึ้นต้นด้วย sk-…</string>
+    <string name="api_key_placeholder_claude">วาง Anthropic Key ที่ขึ้นต้นด้วย sk-ant-…</string>
+    <string name="api_key_placeholder_deepseek">วาง DeepSeek API Key ที่ขึ้นต้นด้วย sk-…</string>
+    <string name="api_key_placeholder_ollama">เว้นว่างสำหรับ Ollama ในเครื่อง (หรือวางโทเคนพร็อกซี)</string>
+    <string name="ai_ollama_key_optional_hint">คำแนะนำ: Ollama ในเครื่อง/LAN ไม่ต้องกรอก API Key เพียงระบุ Base URL (เช่น IP LAN ของคอมพิวเตอร์) แล้วกดทดสอบการเชื่อมต่อ</string>
+    <string name="ai_vision_not_supported_notice">โมเดล %1$s ปัจจุบัน (%2$s) รองรับเฉพาะข้อความ ยังไม่รองรับการอ่านภาพใบเสร็จ โปรดกรอกยอดเองหรือสลับเป็นโมเดลภาพในการตั้งค่า</string>
+    <string name="api_key_show_desc">แสดง API Key</string>
+    <string name="api_key_hide_desc">ซ่อน API Key</string>
+    <string name="api_key_paste_btn">วาง</string>
+    <string name="api_key_clear_btn">ล้าง</string>
+    <string name="api_key_save_btn">บันทึกและใช้งาน</string>
+    <string name="api_key_test_btn">ทดสอบเชื่อมต่อ</string>
+    <string name="api_key_testing_btn">กำลังทดสอบ…</string>
+    <string name="api_key_format_warning_gemini">คำแนะนำ: โปรดตรวจให้แน่ใจว่าคัดลอกคีย์ทั้งหมดจาก Google AI Studio แล้ว</string>
+    <string name="api_key_format_warning_openai">คำแนะนำ: OpenAI API Key มักขึ้นต้นด้วย sk-</string>
+    <string name="api_key_format_warning_claude">คำแนะนำ: Anthropic Claude Key มักขึ้นต้นด้วย sk-ant-</string>
+    <string name="api_key_format_warning_deepseek">คำแนะนำ: DeepSeek API Key มักขึ้นต้นด้วย sk-</string>
+    <string name="api_key_test_success">เชื่อมต่อสำเร็จ! %1$s ตอบกลับภายใน %2$d ms สามารถบันทึกและใช้งานได้</string>
+    <string name="api_key_test_invalid">คีย์ไม่ถูกต้อง ขาดหาย หรือถูกเพิกถอน (401/403) โปรดคัดลอกใหม่หรือสร้างคีย์ใหม่</string>
+    <string name="api_key_test_quota">ถึงขีดจำกัดโควตาหรืออัตราเรียกใช้งาน (429) โปรดตรวจโควตาบัญชีของคุณ</string>
+    <string name="api_key_test_invalid_endpoint">รูปแบบ Base URL ไม่ถูกต้อง โปรดระบุ URL เต็มที่ขึ้นต้นด้วย http:// หรือ https://</string>
+    <string name="api_key_test_model_not_found">ไม่พบโมเดลที่ระบุ (404) โปรดตรวจ Model ID (หรือสั่ง ollama pull ก่อน)</string>
+    <string name="api_key_test_network_ollama">ไม่สามารถเชื่อมต่อ Ollama โปรดตรวจ IP LAN พอร์ต 11434 และตั้งค่า OLLAMA_HOST=0.0.0.0 บนคอมพิวเตอร์</string>
+    <string name="api_key_test_network_cloud">ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ %1$s โปรดตรวจเครือข่ายหรือ URL ที่ตั้งค่าไว้</string>
+    <string name="api_key_test_server">เซิร์ฟเวอร์ตอบสนองผิดพลาด โปรดลองอีกครั้งภายหลัง</string>
+    <string name="api_key_test_server_code">เซิร์ฟเวอร์ตอบสนองผิดพลาด (%1$d) โปรดลองอีกครั้งภายหลัง</string>
+    <string name="api_key_saved_toast">บันทึกและเปลี่ยนผู้ให้บริการ AI ปัจจุบันเป็น %1$s แล้ว</string>
+    <string name="api_key_cleared_toast">ล้าง API Key ของผู้ให้บริการปัจจุบันออกจากเครื่องแล้ว</string>
+    <string name="api_key_clipboard_empty_toast">คลิปบอร์ดว่างเปล่า</string>
+    <string name="api_key_tutorial_header_ollama">วิธีตั้งค่าและเชื่อมต่อ Ollama ในเครื่อง</string>
+    <string name="api_key_tutorial_header_cloud">วิธีขอรับและตั้งค่า %1$s API Key</string>
+    <string name="api_key_tutorial_subheader">4 ขั้นตอนง่ายๆ · แตะเพื่อขยายหรือย่อ</string>
+    <string name="api_key_tutorial_expand_desc">ขยายคู่มือ</string>
+    <string name="api_key_tutorial_collapse_desc">ย่อคู่มือ</string>
+    <string name="api_key_open_console_gemini">เปิด Google AI Studio</string>
+    <string name="api_key_open_console_openai">เปิด OpenAI Platform</string>
+    <string name="api_key_open_console_claude">เปิด Anthropic Console</string>
+    <string name="api_key_open_console_deepseek">เปิด DeepSeek Platform</string>
+    <string name="api_key_open_console_ollama">ดาวน์โหลด Ollama</string>
+    <string name="api_key_copy_url_btn">คัดลอก URL</string>
+    <string name="api_key_url_copied_toast">คัดลอก URL ไปยังคลิปบอร์ดแล้ว</string>
+    <string name="api_key_no_browser_toast">ไม่พบเบราว์เซอร์ — คัดลอก URL ให้แล้วเพื่อเปิดด้วยตนเอง</string>
+
+    <string name="tutorial_gemini_s1_t">เปิด Google AI Studio</string>
+    <string name="tutorial_gemini_s1_d">แตะ \"เปิด Google AI Studio\" ด้านล่าง แล้วลงชื่อเข้าใช้ด้วยบัญชี Google ของคุณ</string>
+    <string name="tutorial_gemini_s2_t">สร้าง API Key</string>
+    <string name="tutorial_gemini_s2_d">คลิก \"Create API key\" เลือกหรือสร้างโปรเจกต์ Google Cloud แล้วคัดลอกคีย์ทั้งหมด</string>
+    <string name="tutorial_gemini_s3_t">วางและทดสอบการเชื่อมต่อ</string>
+    <string name="tutorial_gemini_s3_d">กลับมาที่นี่ แตะ วาง → ทดสอบเชื่อมต่อ แล้วแตะ บันทึกและใช้งาน</string>
+    <string name="tutorial_gemini_s4_t">ความเป็นส่วนตัวและโควตา</string>
+    <string name="tutorial_gemini_s4_d">คีย์ถูกเข้ารหัสในเครื่องและส่งตรงไปยัง Endpoint ที่คุณกำหนดเท่านั้น</string>
+
+    <string name="tutorial_openai_s1_t">เข้าสู่ระบบ OpenAI Platform</string>
+    <string name="tutorial_openai_s1_d">เปิด OpenAI Platform ด้านล่าง ลงชื่อเข้าใช้และตรวจสอบว่าบัญชีมีโควตาใช้งานได้</string>
+    <string name="tutorial_openai_s2_t">สร้าง Secret Key</string>
+    <string name="tutorial_openai_s2_d">เปิดหน้า API Keys คลิก \"Create new secret key\" และคัดลอกคีย์ sk-… (โมเดลเริ่มต้น %1$s รองรับการอ่านใบเสร็จ)</string>
+    <string name="tutorial_openai_s3_t">วางคีย์และพร็อกซี (ถ้ามี)</string>
+    <string name="tutorial_openai_s3_d">วางคีย์แล้วกดทดสอบเชื่อมต่อ หากใช้พร็อกซีที่รองรับ OpenAI สามารถเปิดตั้งค่า Base URL เองได้</string>
+    <string name="tutorial_openai_s4_t">บันทึกอย่างปลอดภัย</string>
+    <string name="tutorial_openai_s4_d">แตะ บันทึกและใช้งาน เพื่อเข้ารหัสคีย์ในเครื่องและสลับมาใช้ GPT ทันที</string>
+
+    <string name="tutorial_claude_s1_t">เข้าสู่ระบบ Anthropic Console</string>
+    <string name="tutorial_claude_s1_d">เปิด Anthropic Console ด้านล่าง แล้วไปที่ Settings → API Keys</string>
+    <string name="tutorial_claude_s2_t">สร้างและคัดลอกคีย์</string>
+    <string name="tutorial_claude_s2_d">คลิก \"Create Key\" แล้วคัดลอกคีย์ sk-ant-… (โมเดลเริ่มต้น %1$s รองรับการอ่านใบเสร็จแม่นยำ)</string>
+    <string name="tutorial_claude_s3_t">ทดสอบสิทธิ์ x-api-key</string>
+    <string name="tutorial_claude_s3_d">วางคีย์แล้วแตะ ทดสอบเชื่อมต่อ เพื่อยืนยันการเข้าถึงก่อนกดบันทึก</string>
+    <string name="tutorial_claude_s4_t">จัดเก็บแยกเป็นสัดส่วน</string>
+    <string name="tutorial_claude_s4_d">คีย์ของแต่ละผู้ให้บริการถูกเข้ารหัสแยกเก็บไว้ในโทรศัพท์ของคุณ</string>
+
+    <string name="tutorial_deepseek_s1_t">เข้าสู่ระบบ DeepSeek Platform</string>
+    <string name="tutorial_deepseek_s1_d">เปิด DeepSeek Open Platform ด้านล่าง แล้วไปที่หน้า API keys</string>
+    <string name="tutorial_deepseek_s2_t">สร้างคีย์และดูความสามารถโมเดล</string>
+    <string name="tutorial_deepseek_s2_d">deepseek-flash รองรับทั้งใบเสร็จและข้อความ ส่วน deepseek-v4-pro รองรับเฉพาะข้อความ</string>
+    <string name="tutorial_deepseek_s3_t">วางคีย์และทดสอบเชื่อมต่อ</string>
+    <string name="tutorial_deepseek_s3_d">คัดลอกคีย์ sk-… วางด้านบนแล้วแตะ ทดสอบเชื่อมต่อ</string>
+    <string name="tutorial_deepseek_s4_t">บันทึกและสลับผู้ให้บริการ</string>
+    <string name="tutorial_deepseek_s4_d">แตะ บันทึกและใช้งาน เพื่อตั้งให้ DeepSeek เป็นผู้ช่วย AI ปัจจุบัน</string>
+
+    <string name="tutorial_ollama_s1_t">ติดตั้ง Ollama และดาวน์โหลดโมเดล</string>
+    <string name="tutorial_ollama_s1_d">บนคอมพิวเตอร์ให้รัน \"ollama pull qwen2.5vl\" (แนะนำสำหรับใบเสร็จ) หรือ \"ollama pull qwen2.5:7b\"</string>
+    <string name="tutorial_ollama_s2_t">เปิดให้เข้าถึงผ่าน LAN</string>
+    <string name="tutorial_ollama_s2_d">ตั้งค่า OLLAMA_HOST=0.0.0.0:11434 แล้วรีสตาร์ท Ollama สำหรับมือถือจริง (อีมูเลเตอร์ใช้ 10.0.2.2:11434)</string>
+    <string name="tutorial_ollama_s3_t">กรอก Base URL และชื่อโมเดล</string>
+    <string name="tutorial_ollama_s3_d">กรอก http://IP-LAN-คอม:11434 ด้านบนและตรวจชื่อโมเดลให้ตรงกัน ไม่ต้องใส่ API Key</string>
+    <string name="tutorial_ollama_s4_t">ทดสอบและใช้งานออฟไลน์</string>
+    <string name="tutorial_ollama_s4_d">ทดสอบเชื่อมต่อแล้วบันทึก เพื่อใช้ AI ในเครื่องโดยไม่มีค่าใช้จ่ายคลาวด์</string>
+
+    <string name="missing_api_key_receipt_notice">ยังไม่ได้ตั้งค่า API Key สำหรับผู้ให้บริการนี้ โปรดกรอกยอดเงินจากภาพด้วยตนเอง หรือไปที่ตั้งค่าเพื่อเพิ่มคีย์ / สลับไป Ollama</string>
+    <string name="missing_api_key_sentence_notice">ไม่มี API Key — แยกด้วยกฎออฟไลน์ในเครื่อง (เพิ่มคีย์หรือใช้ Ollama เพื่อการวิเคราะห์ที่ฉลาดขึ้น)</string>
+    <string name="missing_api_key_query_notice">ไม่มี API Key · ตั้งค่าคีย์คลาวด์หรือ Ollama ได้ในตั้งค่า</string>
+    <string name="configure_api_key_now_btn">ตั้งค่า AI / คีย์</string>
+    <string name="ai_error_invalid_key_hint">API Key ของ %1$s ไม่ถูกต้องหรือถูกเพิกถอน โปรดตรวจในการตั้งค่า → โมเดล AI และ API Key</string>
+    <string name="ai_error_quota_hint">ถึงขีดจำกัดโควตาหรืออัตราเรียก %1$s (429) โปรดลองใหม่ภายหลังหรือเปลี่ยนผู้ให้บริการ</string>
+    <string name="ai_error_endpoint_hint">Base URL ของ AI ไม่ถูกต้อง โปรดตรวจในการตั้งค่า → โมเดล AI และ API Key</string>
+    <string name="ai_error_model_not_found_hint">ไม่พบโมเดล AI ที่ระบุ (404) โปรดตรวจตัวสะกดของ Model ID</string>
+
+    <!-- ViewModel & Runtime Feedback -->
+    <string name="msg_camera_permission_denied">ไม่ได้รับสิทธิ์กล้อง คุณยังสามารถนำเข้าใบเสร็จจากคลังภาพได้</string>
+    <string name="msg_auto_record_enabled">เปิดบันทึกแจ้งเตือนชำระเงินอัตโนมัติแล้ว</string>
+    <string name="msg_auto_record_paused">หยุดบันทึกแจ้งเตือนชำระเงินอัตโนมัติชั่วคราวแล้ว</string>
+    <string name="msg_custom_package_added">เพิ่มแอปที่ติดตามแล้ว: %1$s</string>
+    <string name="msg_manual_saved">บันทึกแล้ว: %1$s</string>
+    <string name="msg_sentence_error_empty">ไม่พบจำนวนเงิน ลองพิมพ์เช่น \"มื้อเที่ยง 80 บาท ค่า Grab 55 บาท\"</string>
+    <string name="msg_sentence_error_generic">แยกรายการไม่สำเร็จ โปรดตรวจเครือข่ายหรือจดด้วยตนเอง</string>
+    <plurals name="msg_sentence_saved">
+        <item quantity="one">บันทึก %1$d รายการแล้ว</item>
+        <item quantity="other">บันทึก %1$d รายการแล้ว</item>
+    </plurals>
+    <string name="msg_image_read_failed">ไม่สามารถอ่านภาพที่เลือกได้ โปรดลองใหม่</string>
+    <string name="msg_image_process_failed">ประมวลผลภาพไม่สำเร็จ</string>
+    <string name="msg_receipt_saved">บันทึกบิลใบเสร็จแล้ว</string>
+    <string name="msg_receipt_attached">แนบใบเสร็จกับบิลเดิมแล้ว ไม่นับยอดซ้ำ</string>
+    <string name="msg_receipt_saved_separate">บันทึกเป็นบิลใหม่เรียบร้อย</string>
+    <string name="msg_pending_confirmed">ยืนยันและบันทึกเรียบร้อย</string>
+    <string name="msg_tx_updated">อัปเดตบิลแล้ว</string>
+    <string name="msg_tx_deleted">ลบบิลแล้ว</string>
+    <string name="msg_query_failed">ค้นหาไม่สำเร็จ โปรดลองอีกครั้ง</string>
+    <string name="msg_csv_export_failed">ส่งออก CSV ไม่สำเร็จ: %1$s</string>
+    <string name="msg_receipt_ocr_error">อ่านใบเสร็จอัตโนมัติไม่สำเร็จ (%1$s) โปรดกรอกยอดด้วยตนเอง</string>
+    <string name="msg_network_check">โปรดตรวจสอบเครือข่าย</string>
+    <string name="unclear_field_amount">จำนวนเงิน</string>
+    <string name="unclear_field_merchant">ร้านค้า</string>
+    <string name="unclear_field_date">วันที่</string>
+    <string name="unclear_field_ref">เลขอ้างอิง</string>
+    <string name="nl_query_range_label">%1$s ถึง %2$s</string>
+</resources>

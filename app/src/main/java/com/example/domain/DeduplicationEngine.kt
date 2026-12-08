@@ -23,11 +23,13 @@ object DeduplicationEngine {
         merchant: String,
         timestampMillis: Long,
         transactionRef: String?,
-        type: TransactionType
+        type: TransactionType,
+        currency: String = CurrencyCatalog.DEFAULT_CODE
     ): DuplicateCandidate? {
         if (amountCents <= 0L) return null
 
         val normalizedRef = transactionRef?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+        val normCurrency = CurrencyCatalog.normalizeCode(currency)
 
         // Priority 1: Exact transaction reference match
         if (normalizedRef != null) {
@@ -36,15 +38,16 @@ object DeduplicationEngine {
                     tx.transactionRef.trim().uppercase() == normalizedRef
             }
             if (refMatch != null) {
-                return refMatch.toCandidate("交易编号一致 ($normalizedRef)")
+                return refMatch.toCandidate("${CanonicalReasons.DUP_EXACT_REF}|$normalizedRef")
             }
         }
 
-        // Priority 2: Combined Amount + Time + Merchant check (amount alone is NEVER enough!)
+        // Priority 2: Combined Currency + Amount + Time + Merchant check (amount alone is NEVER enough!)
         val normalizedCandidateMerchant = normalizeMerchant(merchant)
         val bestMatch = existing
             .filter { tx ->
                 tx.type == type &&
+                    tx.currency.equals(normCurrency, ignoreCase = true) &&
                     tx.amountCents == amountCents &&
                     abs(tx.timestampMillis - timestampMillis) <= RECEIPT_MATCH_WINDOW_MS
             }
@@ -55,9 +58,9 @@ object DeduplicationEngine {
                 val eitherGeneric = isGenericMerchant(tx.merchant) || isGenericMerchant(merchant)
 
                 when {
-                    similarity >= 0.45 -> tx to "金额、时间与商家高度匹配"
+                    similarity >= 0.45 -> tx to CanonicalReasons.DUP_MERCHANT_TIME
                     eitherGeneric && timeDeltaMs <= GENERIC_MERCHANT_WINDOW_MS ->
-                        tx to "金额一致且交易时间相近"
+                        tx to CanonicalReasons.DUP_GENERIC_TIME
                     else -> null
                 }
             }
@@ -74,7 +77,8 @@ object DeduplicationEngine {
         amountCents: Long,
         merchant: String,
         paymentMethod: String,
-        timestampMillis: Long
+        timestampMillis: Long,
+        currency: String = CurrencyCatalog.DEFAULT_CODE
     ): TransactionEntity? = (matchNotification(
         existing = existing,
         notificationKey = notificationKey,
@@ -83,7 +87,8 @@ object DeduplicationEngine {
         amountCents = amountCents,
         merchant = merchant,
         paymentMethod = paymentMethod,
-        timestampMillis = timestampMillis
+        timestampMillis = timestampMillis,
+        currency = currency
     ) as? NotificationMatchResult.ExactDuplicate)?.existing
 
     fun matchNotification(
@@ -94,10 +99,12 @@ object DeduplicationEngine {
         amountCents: Long,
         merchant: String,
         paymentMethod: String,
-        timestampMillis: Long
+        timestampMillis: Long,
+        currency: String = CurrencyCatalog.DEFAULT_CODE
     ): NotificationMatchResult {
         val normRef = transactionRef?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
         val normMethod = paymentMethod.trim()
+        val normCurrency = CurrencyCatalog.normalizeCode(currency)
 
         // 1. Same bank/paymentMethod + same transaction reference => definitively the same transaction
         if (normRef != null) {
@@ -129,6 +136,7 @@ object DeduplicationEngine {
         val normMerchant = normalizeMerchant(merchant)
         val suspected = existing.firstOrNull { tx ->
             if (!tx.paymentMethod.equals(normMethod, ignoreCase = true)) return@firstOrNull false
+            if (!tx.currency.equals(normCurrency, ignoreCase = true)) return@firstOrNull false
             val delta = abs(tx.timestampMillis - timestampMillis)
             delta <= NOTIFICATION_REPEAT_WINDOW_MS &&
                 amountCents > 0L &&
@@ -151,7 +159,7 @@ object DeduplicationEngine {
     internal fun normalizeMerchant(raw: String): String {
         return raw.lowercase()
             .replace(Regex("""\b(sdn\s*bhd|bhd|enterprise|trading|restaurant|restoran|cafe|kedai)\b"""), " ")
-            .replace(Regex("""[^a-z0-9\u4e00-\u9fa5\s]"""), " ")
+            .replace(Regex("""[^a-z0-9\u4e00-\u9fa5\u0e00-\u0e7f\s]"""), " ")
             .replace(Regex("""\s+"""), " ")
             .trim()
     }
@@ -196,6 +204,7 @@ object DeduplicationEngine {
         id = id,
         merchant = merchant,
         amountCents = amountCents,
+        currency = currency,
         timestampMillis = timestampMillis,
         source = source,
         paymentMethod = paymentMethod,

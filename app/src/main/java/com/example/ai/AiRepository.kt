@@ -11,7 +11,9 @@ import com.example.data.InMemoryApiKeyStorage
 import com.example.domain.AiProvider
 import com.example.domain.CategoryCatalog
 import com.example.domain.CategorySuggester
+import com.example.domain.CurrencyCatalog
 import com.example.domain.LedgerQuerySpec
+import com.example.domain.LedgerTime
 import com.example.domain.LocalQueryParser
 import com.example.domain.LocalSentenceParser
 import com.example.domain.MalaysiaTime
@@ -37,6 +39,9 @@ import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.UnknownHostException
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 private const val TAG = "AiRepository"
@@ -798,17 +803,27 @@ class AiRepository(
         return stored ?: ""
     }
 
-    suspend fun parseReceiptImage(bitmap: Bitmap): ReceiptParseResult {
-        return parseReceiptFromImageBytes {
+    suspend fun parseReceiptImage(
+        bitmap: Bitmap,
+        zoneId: ZoneId = MalaysiaTime.ZONE_ID,
+        defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE
+    ): ReceiptParseResult {
+        return parseReceiptFromImageBytes(zoneId = zoneId, defaultCurrency = defaultCurrency) {
             withContext(Dispatchers.IO) { bitmapEncoder(bitmap) }
         }
     }
 
-    internal suspend fun parseReceiptFromBase64(imageBase64: String): ReceiptParseResult {
-        return parseReceiptFromImageBytes { imageBase64 }
+    internal suspend fun parseReceiptFromBase64(
+        imageBase64: String,
+        zoneId: ZoneId = MalaysiaTime.ZONE_ID,
+        defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE
+    ): ReceiptParseResult {
+        return parseReceiptFromImageBytes(zoneId = zoneId, defaultCurrency = defaultCurrency) { imageBase64 }
     }
 
     private suspend fun parseReceiptFromImageBytes(
+        zoneId: ZoneId,
+        defaultCurrency: String,
         imageBase64Provider: suspend () -> String
     ): ReceiptParseResult {
         val config = configProvider.getActiveAiConfig()
@@ -820,20 +835,21 @@ class AiRepository(
             throw VisionNotSupportedException(config.provider, config.model)
         }
 
+        val normDefaultCurrency = CurrencyCatalog.normalizeCode(defaultCurrency)
         val imageBase64 = imageBase64Provider()
         val categoriesStr = CategoryCatalog.allCategories.joinToString(", ")
         val promptText = """
-            你是一个马来西亚消费收据与电子钱包付款截图识别助手。请识别图片中的文字（支持简体中文、繁体中文、英文、马来文），并返回严格合法的 JSON 对象（不要加 markdown 代码块）。
+            你是一个多币种消费收据与电子钱包付款截图识别助手。请识别图片中的文字（支持简体中文、繁体中文、英文、马来文、印尼文、泰文），并返回严格合法的 JSON 对象（不要加 markdown 代码块）。
             重要规则：
             1. 优先提取最终实付金额（Total / Grand Total / Net Total / Amount Paid / Jumlah / 实付 / 合计）。
                例如收据写着 Total RM18.90、Cash RM20.00、Change RM1.10，amountPaid 必须返回 18.90（绝不要返回收现金 20.00 或找零 1.10）。
             2. 若字段模糊、被裁剪或无法辨认，请留空（amountPaid 设为 null，字符串设为 ""），并把字段名加入 unclearFields（可选值：金额、商家、日期、交易编号）。
-            3. 默认货币 MYR（RM），时区 Asia/Kuala_Lumpur，日期格式 YYYY-MM-DD HH:mm。
+            3. 若收据未写明币种则默认 $normDefaultCurrency，当前时区 ${zoneId.id}，日期格式 YYYY-MM-DD HH:mm。
             4. 给自己电子钱包充值（Reload / Top Up）设 type="TRANSFER"；退款或收款设 "INCOME"；一般消费设 "EXPENSE"。
             5. suggestedCategory 必须从以下选择之一：$categoriesStr
 
             JSON OUTPUT EXAMPLE:
-            {"merchant":"ABC Mamak","amountPaid":18.90,"currency":"MYR","dateTimeIso":"2026-12-07 13:15","paymentMethod":"Touch 'n Go eWallet","transactionRef":"TX123456","suggestedCategory":"餐饮","type":"EXPENSE","unclearFields":[]}
+            {"merchant":"ABC Mamak","amountPaid":18.90,"currency":"$normDefaultCurrency","dateTimeIso":"2026-12-07 13:15","paymentMethod":"Touch 'n Go eWallet","transactionRef":"TX123456","suggestedCategory":"餐饮","type":"EXPENSE","unclearFields":[]}
         """.trimIndent()
 
         val jsonStr = invokeConfiguredAi(
@@ -845,20 +861,20 @@ class AiRepository(
             imageBase64Jpeg = imageBase64
         )
         if (jsonStr.isBlank()) {
-            throw IllegalStateException("AI 未返回识别结果，请重试或手动填写。")
+            throw IllegalStateException("AI returned empty response")
         }
 
         val obj = SimpleJson.parseObject(jsonStr)
         val merchant = obj.str("merchant").trim()
+        val currency = CurrencyCatalog.normalizeCode(obj.str("currency", normDefaultCurrency).ifBlank { normDefaultCurrency })
         val rawAmt = obj.dbl("amountPaid")
         val amountCents = if (rawAmt != null && rawAmt > 0.0) {
-            MoneyFormatter.parseInputToCents(rawAmt.toString())
+            MoneyFormatter.parseInputToMinorUnits(rawAmt.toString(), currency, Locale.US)
         } else {
             null
         }
-        val currency = obj.str("currency", "MYR").ifBlank { "MYR" }
         val dateTimeRaw = obj.str("dateTimeIso").trim()
-        val timestampMillis = MalaysiaTime.parseDateTimeOrNull(dateTimeRaw)
+        val timestampMillis = LedgerTime.parseDateTimeOrNull(dateTimeRaw, zoneId, Locale.ROOT)
         val paymentMethod = obj.str("paymentMethod").trim()
         val transactionRef = obj.nullableStr("transactionRef")
         val typeStr = obj.str("type", "EXPENSE")
@@ -887,12 +903,17 @@ class AiRepository(
         )
     }
 
-    suspend fun parseSentence(input: String): SentenceAiResult {
-        val today = MalaysiaTime.today()
+    suspend fun parseSentence(
+        input: String,
+        zoneId: ZoneId = MalaysiaTime.ZONE_ID,
+        defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE
+    ): SentenceAiResult {
+        val today = LedgerTime.today(zoneId)
+        val normDefaultCurrency = CurrencyCatalog.normalizeCode(defaultCurrency)
         val config = configProvider.getActiveAiConfig()
         val key = resolveKeyOrNull(config.provider)
         if (key == null) {
-            val local = LocalSentenceParser.parse(input, today)
+            val local = LocalSentenceParser.parse(input, today, zoneId, normDefaultCurrency)
             return SentenceAiResult(
                 items = local,
                 usedOfflineFallback = true,
@@ -903,9 +924,9 @@ class AiRepository(
 
         val categoriesStr = CategoryCatalog.allCategories.joinToString(", ")
         val prompt = """
-            今天在 Asia/Kuala_Lumpur 的日期是 $today。
+            今天在 ${zoneId.id} 的日期是 $today。
             请把用户的记账描述拆分成一笔或多笔结构化交易，返回严格合法的 JSON 对象（不要加 markdown 代码块）。
-            默认货币 MYR（RM），未说明付款方式时默认 "现金"，category 必须从以下选：$categoriesStr，type 从 EXPENSE/INCOME/TRANSFER 选。
+            默认货币 $normDefaultCurrency，未说明付款方式时默认 "现金"，category 必须从以下选：$categoriesStr，type 从 EXPENSE/INCOME/TRANSFER 选。
             dateOffsetDays 为整数（0=今天，-1=昨天，-2=前天）。
             用户输入：$input
 
@@ -931,7 +952,10 @@ class AiRepository(
                 @Suppress("UNCHECKED_CAST")
                 val itemObj = rawItem as? Map<String, Any?> ?: continue
                 val rawAmt = itemObj.dbl("amount") ?: 0.0
-                val cents = MoneyFormatter.parseInputToCents(rawAmt.toString()) ?: continue
+                val itemCurrency = CurrencyCatalog.normalizeCode(
+                    itemObj.str("currency", normDefaultCurrency).ifBlank { normDefaultCurrency }
+                )
+                val cents = MoneyFormatter.parseInputToMinorUnits(rawAmt.toString(), itemCurrency, Locale.US) ?: continue
                 if (cents <= 0L) continue
                 val merchant = itemObj.str("merchant").trim()
                 val typeStr = itemObj.str("type", "EXPENSE")
@@ -942,11 +966,12 @@ class AiRepository(
                 val payment = itemObj.str("paymentMethod", "现金").ifBlank { "现金" }
                 val offset = itemObj.intVal("dateOffsetDays", 0)
                 val targetDate = today.plusDays(offset.toLong())
-                val ts = targetDate.atTime(12, 0).atZone(MalaysiaTime.ZONE_ID).toInstant().toEpochMilli()
+                val ts = targetDate.atTime(12, 0).atZone(zoneId).toInstant().toEpochMilli()
                 val note = itemObj.str("note").trim()
                 parsed.add(
                     ParsedSentenceItem(
                         amountCents = cents,
+                        currency = itemCurrency,
                         merchant = merchant.ifBlank { category },
                         category = category,
                         type = type,
@@ -957,7 +982,7 @@ class AiRepository(
                 )
             }
             if (parsed.isEmpty()) {
-                val fallback = LocalSentenceParser.parse(input, today)
+                val fallback = LocalSentenceParser.parse(input, today, zoneId, normDefaultCurrency)
                 SentenceAiResult(fallback, usedOfflineFallback = true, activeProvider = config.provider)
             } else {
                 SentenceAiResult(parsed, usedOfflineFallback = false, activeProvider = config.provider)
@@ -967,7 +992,7 @@ class AiRepository(
         } catch (e: Exception) {
             logWarn("Sentence parsing via ${config.provider.shortName} failed: ${e.message}")
             if (isNetworkException(e)) {
-                val local = LocalSentenceParser.parse(input, today)
+                val local = LocalSentenceParser.parse(input, today, zoneId, normDefaultCurrency)
                 SentenceAiResult(items = local, usedOfflineFallback = true, activeProvider = config.provider)
             } else {
                 throw e
@@ -975,23 +1000,27 @@ class AiRepository(
         }
     }
 
-    suspend fun parseNaturalQuery(question: String): QueryAiResult {
-        val today = MalaysiaTime.today()
+    suspend fun parseNaturalQuery(
+        question: String,
+        zoneId: ZoneId = MalaysiaTime.ZONE_ID
+    ): QueryAiResult {
+        val today = LedgerTime.today(zoneId)
         val config = configProvider.getActiveAiConfig()
         val key = resolveKeyOrNull(config.provider)
         if (key == null) {
             return QueryAiResult(
-                spec = LocalQueryParser.parse(question, today),
+                spec = LocalQueryParser.parse(question, today, zoneId),
                 usedOfflineFallback = true,
                 missingApiKey = true,
                 activeProvider = config.provider
             )
         }
 
-        val monthStart = MalaysiaTime.currentYearMonth().atDay(1)
-        val monthEnd = MalaysiaTime.currentYearMonth().atEndOfMonth()
+        val currentMonth = YearMonth.from(today)
+        val monthStart = currentMonth.atDay(1)
+        val monthEnd = currentMonth.atEndOfMonth()
         val prompt = """
-            今天在 Asia/Kuala_Lumpur 的日期是 $today（本月范围为 $monthStart 至 $monthEnd）。
+            今天在 ${zoneId.id} 的日期是 $today（本月范围为 $monthStart 至 $monthEnd）。
             请把用户的自然语言查账问题解析成严格合法的 JSON 查询条件（不要加 markdown 代码块），以便程序在本地数据库精确统计金额。
             注意：
             - 问具体商家或项目（例如“搭 Grab 花了多少？”）时设 keyword="Grab"，category=null。
@@ -1012,7 +1041,7 @@ class AiRepository(
                 schema = buildQuerySchema()
             )
             if (jsonStr.isBlank()) {
-                return QueryAiResult(LocalQueryParser.parse(question, today), usedOfflineFallback = true, activeProvider = config.provider)
+                return QueryAiResult(LocalQueryParser.parse(question, today, zoneId), usedOfflineFallback = true, activeProvider = config.provider)
             }
             val obj = SimpleJson.parseObject(jsonStr)
             val startStr = obj.str("startDate", monthStart.toString())
@@ -1045,7 +1074,7 @@ class AiRepository(
         } catch (e: Exception) {
             logWarn("Natural query parsing via ${config.provider.shortName} failed: ${e.message}")
             if (isNetworkException(e)) {
-                QueryAiResult(LocalQueryParser.parse(question, today), usedOfflineFallback = true, activeProvider = config.provider)
+                QueryAiResult(LocalQueryParser.parse(question, today, zoneId), usedOfflineFallback = true, activeProvider = config.provider)
             } else {
                 throw e
             }

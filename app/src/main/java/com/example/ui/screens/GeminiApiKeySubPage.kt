@@ -19,9 +19,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,8 +62,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,17 +76,17 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ai.GeminiErrorCategory
 import com.example.data.AutoRecordSettings
 import com.example.domain.AiProvider
 import com.example.ui.ApiKeyTestUiState
-import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.LocalAppRes
 import com.example.ui.theme.AppCorners
-import com.example.ui.theme.IncomeGreen
+import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MonoAmountFontFamily
-import com.example.ui.theme.PendingAmber
-import com.example.ui.theme.PendingContainer
 
 private val ollamaPresetUrls = listOf(
     "http://10.0.2.2:11434",
@@ -123,8 +123,9 @@ fun GeminiApiKeySubPage(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val strings = LocalAppStrings.current
-    val cardBorder = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+    val appRes = LocalAppRes.current
+    val financeColors = LocalFinanceColors.current
+    val cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
     var editingProvider by rememberSaveable { mutableStateOf(settings.activeAiProvider) }
     var keyInput by remember(editingProvider) { mutableStateOf("") }
@@ -158,12 +159,12 @@ fun GeminiApiKeySubPage(
     val showFormatHint = expectedPrefix != null &&
         trimmedKey.isNotEmpty() &&
         (!trimmedKey.startsWith(expectedPrefix) || trimmedKey.length < 16)
-    val formatWarningText = strings.apiKeyFormatWarningFor(editingProvider)
+    val formatWarningText = appRes.apiKeyFormatWarning(editingProvider)
 
     val badgeText = when {
-        !editingProvider.requiresApiKey -> strings.apiKeyLocalReadyBadge
-        editingProvider in configuredProviders -> strings.apiKeyConfiguredBadge
-        else -> strings.apiKeyUnconfiguredBadge
+        !editingProvider.requiresApiKey -> appRes.str(R.string.api_key_local_ready_badge)
+        editingProvider in configuredProviders -> appRes.str(R.string.api_key_configured_badge)
+        else -> appRes.str(R.string.api_key_unconfigured_badge)
     }
 
     val canTest = (!editingProvider.requiresApiKey || trimmedKey.isNotEmpty()) &&
@@ -179,43 +180,41 @@ fun GeminiApiKeySubPage(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("api_key_subpage"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Header
             item {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.padding(end = 8.dp)
                     ) {
                         SubPageBackButton(
                             onClick = onBack,
-                            contentDescription = strings.back,
+                            contentDescription = appRes.str(R.string.back),
                             testTag = "api_key_subpage_back"
                         )
                         Column {
-                            Text(strings.apiKeySubpageTitle, style = MaterialTheme.typography.headlineSmall)
+                            Text(appRes.str(R.string.api_key_subpage_title), style = MaterialTheme.typography.headlineSmall)
                             Text(
-                                text = strings.apiKeySubpageSubtitle,
+                                text = appRes.str(R.string.api_key_subpage_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
-
                     Surface(
                         color = if (providerIsReady) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            PendingContainer
+                            financeColors.pendingContainer
                         },
                         shape = AppCorners.BadgeShape
                     ) {
@@ -226,7 +225,7 @@ fun GeminiApiKeySubPage(
                             color = if (providerIsReady) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
-                                PendingAmber
+                                financeColors.onPendingContainer
                             },
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
@@ -238,7 +237,7 @@ fun GeminiApiKeySubPage(
             item {
                 Card(
                     shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -255,7 +254,7 @@ fun GeminiApiKeySubPage(
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary
                             )
-                            Text(strings.aiProviderSectionLabel, style = MaterialTheme.typography.titleMedium)
+                            Text(appRes.str(R.string.ai_provider_section_label), style = MaterialTheme.typography.titleMedium)
                         }
 
                         FlowRow(
@@ -283,7 +282,7 @@ fun GeminiApiKeySubPage(
                                                 modifier = Modifier
                                                     .size(8.dp)
                                                     .clip(CircleShape)
-                                                    .background(IncomeGreen)
+                                                    .background(financeColors.income)
                                             )
                                         }
                                     },
@@ -294,7 +293,7 @@ fun GeminiApiKeySubPage(
                                         )
                                     },
                                     modifier = Modifier
-                                        .height(48.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .testTag("ai_provider_chip_${provider.id}")
                                 )
                             }
@@ -307,7 +306,7 @@ fun GeminiApiKeySubPage(
             item {
                 Card(
                     shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -325,7 +324,7 @@ fun GeminiApiKeySubPage(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = strings.apiKeyInputLabelFor(editingProvider),
+                                text = appRes.apiKeyInputLabel(editingProvider),
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
@@ -338,7 +337,7 @@ fun GeminiApiKeySubPage(
                                     onResetTestState()
                                 }
                             },
-                            placeholder = { Text(strings.apiKeyPlaceholderFor(editingProvider)) },
+                            placeholder = { Text(appRes.apiKeyPlaceholder(editingProvider)) },
                             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = MonoAmountFontFamily),
                             visualTransformation = if (keyVisible) {
                                 VisualTransformation.None
@@ -358,11 +357,9 @@ fun GeminiApiKeySubPage(
                                         } else {
                                             Icons.Filled.Visibility
                                         },
-                                        contentDescription = if (keyVisible) {
-                                            strings.apiKeyHideDesc
-                                        } else {
-                                            strings.apiKeyShowDesc
-                                        }
+                                        contentDescription = appRes.str(
+                                            if (keyVisible) R.string.api_key_hide_desc else R.string.api_key_show_desc
+                                        )
                                     )
                                 }
                             },
@@ -375,7 +372,7 @@ fun GeminiApiKeySubPage(
 
                         if (!editingProvider.requiresApiKey) {
                             Text(
-                                text = strings.aiOllamaKeyOptionalHint,
+                                text = appRes.str(R.string.ai_ollama_key_optional_hint),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -383,7 +380,7 @@ fun GeminiApiKeySubPage(
                             Text(
                                 text = formatWarningText,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = PendingAmber
+                                color = financeColors.pending
                             )
                         }
 
@@ -395,7 +392,7 @@ fun GeminiApiKeySubPage(
                                 onClick = {
                                     val clipText = clipboard.getText()?.text?.trim().orEmpty()
                                     if (clipText.isEmpty()) {
-                                        onShowMessage(strings.apiKeyClipboardEmptyToast)
+                                        onShowMessage(appRes.str(R.string.api_key_clipboard_empty_toast))
                                     } else {
                                         keyInput = clipText
                                         onResetTestState()
@@ -404,45 +401,41 @@ fun GeminiApiKeySubPage(
                                 shape = AppCorners.ControlShape,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .testTag("api_key_paste_button")
                             ) {
                                 Icon(Icons.Filled.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(strings.apiKeyPasteBtn)
+                                Text(appRes.str(R.string.api_key_paste_btn), softWrap = true, textAlign = TextAlign.Center)
                             }
 
                             OutlinedButton(
                                 onClick = {
                                     keyInput = ""
-                                    onClearProviderKey(editingProvider, strings.apiKeyClearedToast)
+                                    onClearProviderKey(editingProvider, appRes.str(R.string.api_key_cleared_toast))
                                 },
                                 enabled = trimmedKey.isNotEmpty() || editingProvider in configuredProviders,
                                 shape = AppCorners.ControlShape,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .testTag("api_key_clear_button")
                             ) {
                                 Icon(Icons.Filled.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(strings.apiKeyClearBtn)
+                                Text(appRes.str(R.string.api_key_clear_btn), softWrap = true, textAlign = TextAlign.Center)
                             }
                         }
 
-                        HorizontalDivider(
-                            thickness = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
+                        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
-                        // Model Name + Quick Presets
                         OutlinedTextField(
                             value = modelInput,
                             onValueChange = {
                                 modelInput = it
                                 if (testState != ApiKeyTestUiState.Idle) onResetTestState()
                             },
-                            label = { Text(strings.aiModelInputLabel) },
+                            label = { Text(appRes.str(R.string.ai_model_input_label)) },
                             placeholder = { Text(editingProvider.defaultModel) },
                             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = MonoAmountFontFamily),
                             singleLine = true,
@@ -453,7 +446,7 @@ fun GeminiApiKeySubPage(
                         )
 
                         Text(
-                            text = strings.modelSetup.aiModelSuggestedLabel,
+                            text = appRes.str(R.string.ai_model_suggested_label),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -482,8 +475,12 @@ fun GeminiApiKeySubPage(
                         }
 
                         var showModels by remember(editingProvider, trimmedBaseUrl, trimmedKey) { mutableStateOf(false) }
-                        TextButton(onClick = { showModels = true }, enabled = canTest) {
-                            Text(strings.modelSetup.fetchModels)
+                        TextButton(
+                            onClick = { showModels = true },
+                            enabled = canTest,
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text(appRes.str(R.string.ai_fetch_models))
                         }
                         if (showModels) {
                             ModelListDialog(
@@ -497,11 +494,11 @@ fun GeminiApiKeySubPage(
                             )
                         }
 
-                        // Endpoint Base URL (always open for Ollama; toggleable for cloud proxies/relays)
                         if (editingProvider != AiProvider.OLLAMA) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(AppCorners.ControlShape)
                                     .clickable { showCustomEndpoint = !showCustomEndpoint }
                                     .padding(vertical = 8.dp, horizontal = 4.dp),
@@ -510,7 +507,8 @@ fun GeminiApiKeySubPage(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(
                                         Icons.Filled.Link,
@@ -519,7 +517,7 @@ fun GeminiApiKeySubPage(
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = strings.aiAdvancedEndpointToggle,
+                                        text = appRes.str(R.string.ai_advanced_endpoint_toggle),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -544,7 +542,7 @@ fun GeminiApiKeySubPage(
                                         baseUrlInput = it
                                         if (testState != ApiKeyTestUiState.Idle) onResetTestState()
                                     },
-                                    label = { Text(strings.aiBaseUrlInputLabel) },
+                                    label = { Text(appRes.str(R.string.ai_base_url_input_label)) },
                                     placeholder = { Text(editingProvider.defaultBaseUrl) },
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = MonoAmountFontFamily),
                                     singleLine = true,
@@ -556,7 +554,7 @@ fun GeminiApiKeySubPage(
 
                                 if (editingProvider == AiProvider.OLLAMA) {
                                     Text(
-                                        text = strings.aiOllamaPresetsLabel,
+                                        text = appRes.str(R.string.ai_ollama_presets_label),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -586,7 +584,6 @@ fun GeminiApiKeySubPage(
                             }
                         }
 
-                        // Test Connection & Save/Activate buttons
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -605,17 +602,17 @@ fun GeminiApiKeySubPage(
                                 shape = AppCorners.ControlShape,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .testTag("api_key_test_button")
                             ) {
                                 if (testState is ApiKeyTestUiState.Testing) {
                                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(strings.apiKeyTestingBtn)
+                                    Text(appRes.str(R.string.api_key_testing_btn), softWrap = true, textAlign = TextAlign.Center)
                                 } else {
                                     Icon(Icons.Filled.WifiTethering, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(strings.apiKeyTestBtn)
+                                    Text(appRes.str(R.string.api_key_test_btn), softWrap = true, textAlign = TextAlign.Center)
                                 }
                             }
 
@@ -626,24 +623,27 @@ fun GeminiApiKeySubPage(
                                         trimmedKey,
                                         trimmedModel,
                                         trimmedBaseUrl,
-                                        strings.apiKeySavedToastFor(editingProvider)
+                                        appRes.str(R.string.api_key_saved_toast, editingProvider.shortName)
                                     )
                                 },
                                 enabled = canSave,
                                 shape = AppCorners.ControlShape,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .testTag("api_key_save_button")
                             ) {
-                                Text(strings.apiKeySaveBtn)
+                                Text(appRes.str(R.string.api_key_save_btn), softWrap = true, textAlign = TextAlign.Center)
                             }
                         }
 
                         TextButton(
                             onClick = { onTestConnection(editingProvider, trimmedKey, trimmedModel, trimmedBaseUrl, true) },
-                            enabled = canTest
-                        ) { Text(strings.modelSetup.testReceipt) }
+                            enabled = canTest,
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text(appRes.str(R.string.ai_test_receipt))
+                        }
 
                         when (testState) {
                             ApiKeyTestUiState.Idle,
@@ -651,7 +651,7 @@ fun GeminiApiKeySubPage(
 
                             is ApiKeyTestUiState.Success -> {
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                    color = financeColors.incomeContainer,
                                     shape = AppCorners.ControlShape,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -665,16 +665,21 @@ fun GeminiApiKeySubPage(
                                         Icon(
                                             Icons.Filled.CheckCircle,
                                             contentDescription = null,
-                                            tint = IncomeGreen,
+                                            tint = financeColors.income,
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Text(
-                                            text = if (testState.receipt) strings.modelSetup.receiptTestSuccess else strings.apiKeyTestSuccess(
-                                                "${testState.provider.shortName} · ${testState.modelName}",
-                                                testState.latencyMs
-                                            ),
+                                            text = if (testState.receipt) {
+                                                appRes.str(R.string.ai_receipt_test_success)
+                                            } else {
+                                                appRes.str(
+                                                    R.string.api_key_test_success,
+                                                    "${testState.provider.shortName} · ${testState.modelName}",
+                                                    testState.latencyMs
+                                                )
+                                            },
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            color = financeColors.onIncomeContainer
                                         )
                                     }
                                 }
@@ -682,16 +687,16 @@ fun GeminiApiKeySubPage(
 
                             is ApiKeyTestUiState.Failure -> {
                                 val errorMessage = when (testState.category) {
-                                    GeminiErrorCategory.INVALID_KEY -> strings.apiKeyTestInvalid
-                                    GeminiErrorCategory.QUOTA_EXCEEDED -> strings.apiKeyTestQuota
-                                    GeminiErrorCategory.INVALID_ENDPOINT -> strings.apiKeyTestInvalidEndpoint
-                                    GeminiErrorCategory.INVALID_RESPONSE -> strings.modelSetup.probeMismatch
-                                    GeminiErrorCategory.MODEL_NOT_FOUND -> strings.apiKeyTestModelNotFound
-                                    GeminiErrorCategory.NETWORK -> strings.apiKeyTestNetworkFor(testState.provider)
-                                    GeminiErrorCategory.SERVER -> strings.apiKeyTestServer(testState.httpStatus)
+                                    GeminiErrorCategory.INVALID_KEY -> appRes.str(R.string.api_key_test_invalid)
+                                    GeminiErrorCategory.QUOTA_EXCEEDED -> appRes.str(R.string.api_key_test_quota)
+                                    GeminiErrorCategory.INVALID_ENDPOINT -> appRes.str(R.string.api_key_test_invalid_endpoint)
+                                    GeminiErrorCategory.INVALID_RESPONSE -> appRes.str(R.string.ai_probe_mismatch)
+                                    GeminiErrorCategory.MODEL_NOT_FOUND -> appRes.str(R.string.api_key_test_model_not_found)
+                                    GeminiErrorCategory.NETWORK -> appRes.apiKeyTestNetwork(testState.provider)
+                                    GeminiErrorCategory.SERVER -> appRes.apiKeyTestServer(testState.httpStatus)
                                 }
                                 Surface(
-                                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
+                                    color = MaterialTheme.colorScheme.errorContainer,
                                     shape = AppCorners.ControlShape,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -725,7 +730,7 @@ fun GeminiApiKeySubPage(
             item {
                 Card(
                     shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     border = cardBorder,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -735,6 +740,7 @@ fun GeminiApiKeySubPage(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 60.dp)
                                 .clickable { tutorialExpanded = !tutorialExpanded }
                                 .padding(16.dp)
                                 .testTag("api_key_tutorial_toggle"),
@@ -756,11 +762,11 @@ fun GeminiApiKeySubPage(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = strings.apiKeyTutorialHeaderFor(editingProvider),
+                                    text = appRes.apiKeyTutorialHeader(editingProvider),
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = strings.apiKeyTutorialSubheader,
+                                    text = appRes.str(R.string.api_key_tutorial_subheader),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -771,11 +777,13 @@ fun GeminiApiKeySubPage(
                                 } else {
                                     Icons.Filled.ExpandMore
                                 },
-                                contentDescription = if (tutorialExpanded) {
-                                    strings.apiKeyTutorialCollapseDesc
-                                } else {
-                                    strings.apiKeyTutorialExpandDesc
-                                },
+                                contentDescription = appRes.str(
+                                    if (tutorialExpanded) {
+                                        R.string.api_key_tutorial_collapse_desc
+                                    } else {
+                                        R.string.api_key_tutorial_expand_desc
+                                    }
+                                ),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -791,12 +799,9 @@ fun GeminiApiKeySubPage(
                                     .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                HorizontalDivider(
-                                    thickness = 0.75.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                                )
+                                HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
-                                strings.apiKeyTutorialStepsFor(editingProvider).forEachIndexed { index, (stepTitle, stepDesc) ->
+                                appRes.apiKeyTutorialSteps(editingProvider).forEachIndexed { index, (stepTitle, stepDesc) ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -843,13 +848,13 @@ fun GeminiApiKeySubPage(
                                                 context.startActivity(intent)
                                             } catch (_: ActivityNotFoundException) {
                                                 clipboard.setText(AnnotatedString(consoleUrl))
-                                                onShowMessage(strings.apiKeyNoBrowserToast)
+                                                onShowMessage(appRes.str(R.string.api_key_no_browser_toast))
                                             }
                                         },
                                         shape = AppCorners.ControlShape,
                                         modifier = Modifier
-                                            .weight(1.4f)
-                                            .height(48.dp)
+                                            .weight(1.3f)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("open_ai_studio_button")
                                     ) {
                                         Icon(
@@ -858,18 +863,22 @@ fun GeminiApiKeySubPage(
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text(strings.apiKeyOpenConsoleBtnFor(editingProvider))
+                                        Text(
+                                            text = appRes.apiKeyOpenConsoleBtn(editingProvider),
+                                            softWrap = true,
+                                            textAlign = TextAlign.Center
+                                        )
                                     }
 
                                     OutlinedButton(
                                         onClick = {
                                             clipboard.setText(AnnotatedString(consoleUrl))
-                                            onShowMessage(strings.apiKeyUrlCopiedToast)
+                                            onShowMessage(appRes.str(R.string.api_key_url_copied_toast))
                                         },
                                         shape = AppCorners.ControlShape,
                                         modifier = Modifier
                                             .weight(0.9f)
-                                            .height(48.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("copy_ai_studio_url_button")
                                     ) {
                                         Icon(
@@ -878,7 +887,11 @@ fun GeminiApiKeySubPage(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text(strings.apiKeyCopyStudioUrlBtn)
+                                        Text(
+                                            text = appRes.str(R.string.api_key_copy_url_btn),
+                                            softWrap = true,
+                                            textAlign = TextAlign.Center
+                                        )
                                     }
                                 }
                             }

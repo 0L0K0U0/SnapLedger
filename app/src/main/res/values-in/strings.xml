@@ -1,0 +1,528 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapLedger</string>
+    <string name="notification_listener_label">SnapLedger · Catat Otomatis Pembayaran</string>
+
+    <!-- Navigation & Widgets Manifest -->
+    <string name="tab_home">Beranda</string>
+    <string name="tab_bills">Tagihan</string>
+    <string name="tab_stats">Statistik</string>
+    <string name="tab_stats_nav">Statistik</string>
+    <string name="tab_settings">Pengaturan</string>
+    <string name="action_scan_receipt">Pindai Struk</string>
+    <string name="action_manual_entry">Catat Manual</string>
+    <string name="action_sentence_entry">Catatan Cepat</string>
+    <string name="widget_today_label">Pengeluaran Hari Ini (2×2)</string>
+    <string name="widget_today_desc">Tampilkan total &amp; jumlah hari ini, dukung sembunyikan nominal, ketuk untuk buka tagihan</string>
+    <string name="widget_quick_add_label">Catat Cepat (4×1)</string>
+    <string name="widget_quick_add_desc">Satu ketukan untuk Pindai Struk, Catat Manual, atau Catatan Cepat</string>
+    <string name="widget_weekly_label">Pengeluaran 7 Hari (4×2)</string>
+    <string name="widget_weekly_desc">Grafik batang 7 hari &amp; total, ketuk hari untuk rincian</string>
+    <string name="widget_pending_label">Menunggu Konfirmasi (4×2)</string>
+    <string name="widget_pending_desc">Tampilkan jumlah tertunda &amp; transaksi terbaru, ketuk untuk tinjau</string>
+
+    <!-- Common -->
+    <string name="cancel">Batal</string>
+    <string name="delete">Hapus</string>
+    <string name="confirm">Konfirmasi</string>
+    <string name="save">Simpan</string>
+    <string name="reset">Reset</string>
+    <string name="back">Kembali</string>
+    <string name="other_fallback">Lainnya</string>
+    <string name="follow_system">Ikuti Sistem</string>
+    <string name="follow_system_desc_lang">Cocokkan bahasa antarmuka sistem perangkat secara otomatis</string>
+    <string name="follow_system_desc_region">Gunakan wilayah sistem (%1$s) untuk format tanggal &amp; angka</string>
+    <string name="follow_system_desc_timezone">Gunakan zona waktu sistem (%1$s · %2$s)</string>
+    <string name="follow_system_desc_time_format">Ikuti sistem (saat ini %1$s)</string>
+    <string name="search_desc">Cari</string>
+    <string name="clear_search_desc">Hapus pencarian</string>
+
+    <!-- Home Screen -->
+    <string name="app_brand_title">SnapLedger</string>
+    <string name="app_subtitle">%1$s · Catatan Keuangan Lokal</string>
+    <string name="notif_disabled_pill">Akses Notif Mati</string>
+    <string name="auto_record_paused_pill">Catat Otomatis Dijeda</string>
+    <string name="auto_record_active_pill">Catat Otomatis · %1$s</string>
+    <string name="prev_month_desc">Bulan sebelumnya</string>
+    <string name="next_month_desc">Bulan berikutnya</string>
+    <string name="currency_timezone_badge">%1$s · %2$s</string>
+    <string name="monthly_balance">Saldo Bulanan</string>
+    <string name="monthly_expense">Pengeluaran</string>
+    <string name="monthly_income">Pemasukan</string>
+    <string name="monthly_transfer_summary">Isi ulang / Transfer bulan ini: %1$s (dikecualikan dari pengeluaran)</string>
+    <string name="scan_receipt_btn">Pindai Struk</string>
+    <string name="import_screenshot_btn">Galeri</string>
+    <string name="import_screenshot_desc">Impor foto struk atau tangkapan layar pembayaran</string>
+    <string name="manual_entry_btn">Catat Manual</string>
+    <string name="sentence_entry_btn">Catatan Cepat</string>
+    <string name="notif_banner_title">Aktifkan Catat Otomatis Notifikasi</string>
+    <string name="notif_banner_desc">Izinkan membaca notifikasi lokal dari Touch \'n Go, MAE &amp; aplikasi pilihan. Teks asli tetap di ponsel Anda.</string>
+    <string name="go_to_settings">Pengaturan</string>
+    <plurals name="pending_banner_title">
+        <item quantity="one">%1$d Transaksi Tertunda</item>
+        <item quantity="other">%1$d Transaksi Tertunda</item>
+    </plurals>
+    <string name="pending_banner_desc">Nominal belum jelas atau mode Tinjau Dulu tidak dihitung dalam total bulanan</string>
+    <string name="review_now">Tinjau</string>
+    <string name="recent_auto_title">Tercatat Otomatis Terbaru</string>
+    <string name="recent_auto_source_hint">Dari notifikasi</string>
+    <string name="recent_posted_title">Tercatat Terbaru</string>
+    <string name="all_bills_btn">Semua Tagihan</string>
+    <string name="empty_illustration_desc">Ilustrasi buku kas kosong</string>
+    <string name="empty_title">Belum ada transaksi tercatat</string>
+    <string name="empty_subtitle">Catat pembayaran otomatis melalui notifikasi, atau ketuk Pindai Struk, Catat Manual, atau Catatan Cepat di atas.</string>
+
+    <!-- Transaction Row & Types & Dialogs -->
+    <string name="pending_badge">Tertunda</string>
+    <string name="amount_unclear">Nominal perlu diisi</string>
+    <string name="excluded_from_expense">Bukan pengeluaran</string>
+    <string name="receipt_attached">Struk terlampir</string>
+    <string name="receipt_preview_desc">Struk atau tangkapan layar pembayaran</string>
+    <string name="duplicate_title">Kemungkinan Duplikat</string>
+    <string name="duplicate_body">Ditemukan catatan serupa (%1$s). Lampirkan struk ke catatan ini agar pengeluaran bulanan tidak terhitung ganda:</string>
+    <string name="duplicate_existing_prefix">Catatan ada</string>
+    <string name="duplicate_tx_ref">Ref: %1$s</string>
+    <string name="duplicate_attach_btn">Lampirkan ke Catatan Ada</string>
+    <string name="duplicate_separate_btn">Simpan sebagai Baru</string>
+
+    <string name="type_expense">Pengeluaran</string>
+    <string name="type_income">Pemasukan</string>
+    <string name="type_transfer">Transfer</string>
+    <string name="status_posted">Tercatat</string>
+    <string name="status_pending">Tertunda</string>
+    <string name="source_notification">Notifikasi</string>
+    <string name="source_receipt">Struk/Foto</string>
+    <string name="source_manual">Manual</string>
+    <string name="source_natural_language">Catatan Cepat</string>
+    <string name="auto_mode_direct">Catat Langsung</string>
+    <string name="auto_mode_direct_desc">Pembayaran berhasil dengan nominal jelas langsung tercatat; nominal/status tidak jelas masuk ke Tertunda.</string>
+    <string name="auto_mode_confirm_first">Tinjau Dulu</string>
+    <string name="auto_mode_confirm_first_desc">Semua notifikasi pembayaran yang terdeteksi masuk ke daftar Tertunda untuk Anda konfirmasi.</string>
+
+    <!-- Categories & Payment Methods -->
+    <string name="cat_food">Makanan</string>
+    <string name="cat_transport">Transportasi</string>
+    <string name="cat_shopping">Belanja</string>
+    <string name="cat_groceries">Kebutuhan</string>
+    <string name="cat_housing">Hunian</string>
+    <string name="cat_entertainment">Hiburan</string>
+    <string name="cat_medical">Kesehatan</string>
+    <string name="cat_other">Lainnya</string>
+    <string name="cat_salary">Gaji</string>
+    <string name="cat_refund">Pengembalian</string>
+    <string name="cat_received">Diterima</string>
+    <string name="cat_bonus">Bonus</string>
+    <string name="cat_other_income">Pemasukan Lain</string>
+    <string name="cat_transfer">Isi Ulang / Transfer</string>
+    <string name="pm_cash">Tunai</string>
+    <string name="pm_bank_card">Kartu Bank</string>
+    <string name="pm_other">Lainnya</string>
+
+    <!-- Canonical Reasons -->
+    <string name="reason_confirm_first">Mode Tinjau Dulu aktif — konfirmasi sebelum dicatat</string>
+    <string name="reason_suspected_duplicate">Kemungkinan pembayaran ganda (tanpa ID referensi) — pastikan transaksi berbeda</string>
+    <string name="reason_unclear_amount">Nominal pasti tidak dapat dikenali</string>
+    <string name="reason_unclear_status">Status transaksi masih diproses — pastikan berhasil</string>
+    <string name="reason_unclear_both">Nominal dan status transaksi sama-sama belum jelas</string>
+    <string name="reason_dup_exact_ref">Nomor referensi cocok (%1$s)</string>
+    <string name="reason_dup_merchant_time">Nominal, waktu, dan merchant sangat mirip</string>
+    <string name="reason_dup_generic_time">Nominal sama dan waktu transaksi berdekatan</string>
+
+    <!-- Bills Screen -->
+    <string name="bills_title">Semua Tagihan</string>
+    <plurals name="bills_summary_items">
+        <item quantity="one">%1$d catatan · Tercatat %2$s</item>
+        <item quantity="other">%1$d catatan · Tercatat %2$s</item>
+    </plurals>
+    <string name="export_csv">Ekspor CSV</string>
+    <string name="export_csv_subject">Ekspor CSV SnapLedger</string>
+    <string name="export_csv_chooser">Ekspor Tagihan CSV</string>
+    <string name="date_filter_chip">Tanggal: %1$s</string>
+    <string name="clear_date_filter_desc">Hapus filter tanggal</string>
+    <string name="bills_search_placeholder">Cari merchant, kategori, metode, atau referensi</string>
+    <string name="filter_all">Semua</string>
+    <string name="filter_expense">Pengeluaran</string>
+    <string name="filter_income">Pemasukan</string>
+    <string name="filter_transfer">Transfer</string>
+    <string name="filter_pending">Tertunda</string>
+    <string name="filter_notification">Notifikasi</string>
+    <string name="filter_receipt">Struk</string>
+    <string name="filter_manual">Manual/Teks</string>
+    <string name="bills_empty_title">Tidak ada catatan yang cocok</string>
+    <string name="bills_empty_subtitle">Coba ubah filter atau hapus kata kunci pencarian.</string>
+
+    <!-- Stats Screen -->
+    <string name="stats_title">Statistik &amp; Tanya Cerdas</string>
+    <string name="stats_subtitle">%1$s · Total hanya menghitung catatan terkonfirmasi</string>
+    <string name="nl_query_header">Kueri Bahasa Alami (Hitungan Lokal Akurat)</string>
+    <string name="nl_query_placeholder">mis. Berapa pengeluaran Grab saya bulan ini?</string>
+    <string name="nl_query_send_desc">Jalankan kueri</string>
+    <string name="nl_sample_1">Berapa pengeluaran Grab bulan ini?</string>
+    <string name="nl_sample_2">Total biaya makan bulan ini</string>
+    <string name="nl_sample_3">Pengeluaran dompet digital 7 hari terakhir</string>
+    <string name="nl_sample_4">Biaya parkir bulan ini berapa?</string>
+    <string name="nl_query_loading">Memahami pertanyaan &amp; menghitung transaksi tercatat…</string>
+    <string name="nl_query_result_title">Hasil · %1$s</string>
+    <plurals name="nl_query_matched_count">
+        <item quantity="one">%1$d transaksi tercatat cocok</item>
+        <item quantity="other">%1$d transaksi tercatat cocok</item>
+    </plurals>
+    <string name="nl_query_offline_suffix"> (aturan luring)</string>
+    <plurals name="nl_query_details_header">
+        <item quantity="one">Rincian Cocok (%1$d)</item>
+        <item quantity="other">Rincian Cocok (%1$d)</item>
+    </plurals>
+    <string name="category_breakdown_title">Pengeluaran per Kategori</string>
+    <string name="category_breakdown_empty">Belum ada pengeluaran tercatat bulan ini.</string>
+    <plurals name="stats_count_suffix">
+        <item quantity="one">%1$d trx</item>
+        <item quantity="other">%1$d trx</item>
+    </plurals>
+    <string name="payment_breakdown_title">Berdasarkan Metode Bayar</string>
+
+    <!-- Settings Main & Subpages -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_subtitle">SnapLedger · %1$s · %2$s</string>
+    <string name="settings_section_preferences">AI &amp; Preferensi</string>
+    <string name="settings_section_locale_currency">Bahasa, Wilayah, Waktu &amp; Mata Uang</string>
+    <string name="settings_section_appearance">Widget Layar Utama</string>
+    <string name="settings_section_auto_log">Mesin Catat Otomatis</string>
+    <string name="settings_section_privacy">Privasi &amp; Panduan</string>
+    <string name="settings_hero_ai_label">Mesin AI</string>
+    <string name="settings_hero_auto_log_label">Catat Otomatis</string>
+
+    <string name="language_setting_title">Bahasa Aplikasi</string>
+    <string name="language_setting_desc">Ikuti sistem atau pilih dari 6 bahasa</string>
+    <string name="language_subpage_title">Bahasa Aplikasi</string>
+    <string name="language_subpage_subtitle">Pilih bahasa antarmuka dan notifikasi (langsung berlaku &amp; memperbarui widget)</string>
+
+    <string name="region_setting_title">Wilayah &amp; Format</string>
+    <string name="region_setting_desc">Mengatur urutan tanggal, desimal &amp; pemisah ribuan</string>
+    <string name="region_subpage_title">Pengaturan Wilayah</string>
+    <string name="region_subpage_subtitle">Format tanggal dan angka mengikuti wilayah ini; bahasa tetap diatur terpisah</string>
+    <string name="region_search_placeholder">Cari nama negara/wilayah atau kode (mis. ID, MY, US)</string>
+    <string name="region_preview_sample">Tanggal %1$s · Angka %2$s</string>
+
+    <string name="timezone_setting_title">Zona Waktu &amp; Jam</string>
+    <string name="timezone_setting_desc">Menentukan tampilan waktu transaksi dan pengelompokan tanggal/bulan</string>
+    <string name="timezone_subpage_title">Pengaturan Zona Waktu</string>
+    <string name="timezone_subpage_subtitle">Stempel waktu asli tetap tersimpan; waktu tampilan dan tanggal dihitung ulang sesuai zona waktu</string>
+    <string name="timezone_search_placeholder">Cari kota atau ID zona waktu (mis. Jakarta, Kuala_Lumpur, UTC)</string>
+    <string name="timezone_current_time_preview">Waktu saat ini: %1$s</string>
+    <string name="time_format_title">Format Jam</string>
+    <string name="time_format_system">Ikuti Sistem</string>
+    <string name="time_format_12h">12 Jam</string>
+    <string name="time_format_24h">24 Jam</string>
+
+    <string name="currency_setting_title">Mata Uang Bawaan</string>
+    <string name="currency_setting_desc">Dipilih awal untuk catat manual baru; tagihan &amp; notifikasi lama pertahankan mata uang asli</string>
+    <string name="currency_subpage_title">Mata Uang Bawaan</string>
+    <string name="currency_subpage_subtitle">Cari nama atau kode mata uang (nominal &amp; mata uang catatan lama tidak berubah)</string>
+    <string name="currency_search_placeholder">Cari nama atau kode mata uang (mis. IDR, MYR, USD, JPY)</string>
+    <plurals name="currency_decimal_digits">
+        <item quantity="one">%1$d angka desimal</item>
+        <item quantity="other">%1$d angka desimal</item>
+    </plurals>
+
+    <string name="appearance_title">Widget Layar Utama</string>
+    <string name="hide_widget_amount_title">Sembunyikan Nominal Hari Ini di Widget</string>
+    <string name="hide_widget_amount_desc">Menampilkan %1$s •••• pada widget Pengeluaran Hari Ini</string>
+
+    <string name="notif_granted_title">Akses Notifikasi Aktif</string>
+    <string name="notif_missing_title">Akses Notifikasi Diperlukan</string>
+    <string name="notif_granted_desc">SnapLedger dapat membaca notifikasi dari aplikasi bank &amp; e-wallet terpilih secara lokal</string>
+    <string name="notif_missing_desc">Izinkan Akses Notifikasi di Pengaturan Android untuk mencatat transaksi otomatis</string>
+    <string name="manage_notif_access">Kelola Akses Notifikasi</string>
+    <string name="grant_notif_access">Aktifkan Akses Notifikasi</string>
+    <string name="enable_auto_record_title">Aktifkan Catat Otomatis Pembayaran</string>
+    <string name="enable_auto_record_desc">Jeda kapan saja; notifikasi saat dijeda tidak dicatat</string>
+    <string name="auto_mode_title">Mode Catat Otomatis</string>
+
+    <string name="monitored_apps_card_title">Aplikasi Bank &amp; Dompet Dipantau</string>
+    <plurals name="monitored_apps_summary">
+        <item quantity="one">%1$d aplikasi dipilih</item>
+        <item quantity="other">%1$d aplikasi dipilih</item>
+    </plurals>
+    <string name="monitored_apps_card_subtitle">Ketuk untuk memilih Touch \'n Go, MAE, AmOnline, atau tambah nama paket khusus</string>
+    <string name="monitored_apps_subpage_title">Aplikasi Dipantau</string>
+    <string name="monitored_apps_subpage_desc">Hanya notifikasi dari aplikasi tercentang di bawah yang diproses lokal; lainnya diabaikan.</string>
+    <string name="monitored_apps_search_placeholder">Cari nama bank, dompet, atau nama paket</string>
+    <string name="reset_defaults_btn">Atur Ulang</string>
+    <string name="installed_on_device_badge">Terpasang</string>
+    <string name="custom_packages_header">Nama Paket Khusus</string>
+    <string name="custom_package_placeholder">Tambah nama paket khusus (mis. com.example.bank)</string>
+    <string name="add_package_desc">Tambah paket</string>
+    <string name="privacy_title">Privasi &amp; Penyimpanan Lokal</string>
+    <string name="privacy_bullets">• Semua teks notifikasi diproses lokal di perangkat; notifikasi mentah tidak pernah diunggah.\n• Catatan dan foto struk tersimpan di penyimpanan perangkat setelah menutup atau memulai ulang aplikasi.\n• OTP/TAC, promo, dan pembayaran gagal otomatis diabaikan; isi ulang dompet diklasifikasikan sebagai Transfer.</string>
+    <string name="widget_guide_title">Panduan Widget &amp; Perangkat Fisik</string>
+    <string name="widget_guide_bullets">• Tekan lama layar utama → Widget → cari \"SnapLedger\" untuk menambahkan Pengeluaran Hari Ini (2×2), Catat Cepat (4×1), Pengeluaran 7 Hari (4×2), atau Menunggu Konfirmasi (4×2).\n• Saat Akses Notifikasi aktif, notifikasi pembayaran nyata langsung tercatat dan memperbarui widget.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Pengingat Catatan Tertunda</string>
+    <string name="notif_channel_desc">Notifikasi dengan tombol satu ketuk untuk konfirmasi atau lihat detail transaksi tertunda</string>
+    <string name="notif_review_title">%1$s · Perlu ditinjau</string>
+    <string name="notif_quick_confirm_title">%1$s · %2$s %3$s</string>
+    <string name="notif_confirm_action">Konfirmasi</string>
+    <string name="notif_view_details_action">Detail</string>
+    <string name="notif_review_action">Tinjau</string>
+    <string name="notif_ready_to_confirm_hint">Menunggu konfirmasi</string>
+    <string name="post_notif_title">Izin Kirim Notifikasi (Untuk Pengingat Tertunda)</string>
+    <string name="post_notif_granted_desc">Aktif: Transaksi tertunda muncul di panel notifikasi agar dapat langsung dikonfirmasi atau dilihat detailnya.</string>
+    <string name="post_notif_missing_desc">Nonaktif: Transaksi tertunda tetap disimpan dan bisa dikonfirmasi lewat daftar Tertunda di aplikasi.</string>
+    <string name="post_notif_grant_btn">Izinkan Notifikasi</string>
+    <string name="post_notif_manage_btn">Kelola Izin Notifikasi</string>
+    <string name="notif_already_posted_toast">Transaksi sudah dikonfirmasi</string>
+    <string name="notif_not_found_toast">Transaksi tertunda tidak ditemukan</string>
+    <plurals name="show_all_pending_btn">
+        <item quantity="one">Lihat semua tertunda (%1$d)</item>
+        <item quantity="other">Lihat semua tertunda (%1$d)</item>
+    </plurals>
+
+    <!-- Entry Sheets -->
+    <string name="scan_chooser_desc">Foto struk kertas langsung, atau impor foto struk/tangkapan layar pembayaran dari galeri.</string>
+    <string name="scan_chooser_camera">Kamera</string>
+    <string name="scan_chooser_gallery">Galeri / Tangkapan Layar</string>
+    <string name="manual_sheet_subtitle">Mata uang bawaan sudah dipilih awal; cukup isi nominal &amp; pilih kategori untuk menyimpan.</string>
+    <string name="currency_label">Mata Uang</string>
+    <string name="amount_currency_label">Nominal (%1$s)</string>
+    <string name="amount_example_hint">mis. %1$s</string>
+    <string name="amount_error_invalid">Masukkan nominal valid lebih dari 0</string>
+    <string name="category_label">Kategori</string>
+    <string name="merchant_optional_label">Merchant / Keterangan (opsional)</string>
+    <string name="merchant_optional_placeholder">mis. Parkir, Warung</string>
+    <string name="payment_method_label">Metode Bayar</string>
+    <string name="date_label">Tanggal (mis. %1$s)</string>
+    <string name="note_optional_label">Catatan (opsional)</string>
+    <string name="save_bill_btn">Simpan Catatan</string>
+
+    <string name="sentence_sheet_subtitle">Masukkan satu atau beberapa pengeluaran sekaligus untuk dipecah menjadi catatan terpisah.</string>
+    <string name="sentence_input_label">Deskripsi pengeluaran</string>
+    <string name="sentence_placeholder">mis. Makan siang 12 ribu, naik Grab 8 ribu</string>
+    <string name="sentence_example_text">Makan siang 12, naik Grab 8</string>
+    <string name="sentence_fill_example">Isi contoh: %1$s</string>
+    <string name="sentence_parsing_btn">Sedang memisahkan…</string>
+    <string name="sentence_parse_btn">Pecah Jadi Catatan</string>
+    <plurals name="sentence_draft_title">
+        <item quantity="one">Tinjau hasil (%1$d item):</item>
+        <item quantity="other">Tinjau hasil (%1$d item):</item>
+    </plurals>
+    <string name="sentence_item_index">Item #%1$d</string>
+    <string name="sentence_remove_item_desc">Hapus item</string>
+    <string name="sentence_date_prefix">Tanggal: </string>
+    <plurals name="sentence_confirm_all_btn">
+        <item quantity="one">Konfirmasi &amp; Simpan Semua (%1$d)</item>
+        <item quantity="other">Konfirmasi &amp; Simpan Semua (%1$d)</item>
+    </plurals>
+
+    <string name="receipt_sheet_title">Tinjau Pindai Struk</string>
+    <string name="receipt_recognizing">Mengenali teks struk &amp; jumlah bayar…</string>
+    <string name="receipt_unclear_banner">Kolom berikut kurang jelas dan dikosongkan untuk Anda lengkapi: %1$s</string>
+    <string name="receipt_paid_amount_label">Jumlah Dibayar (%1$s)</string>
+    <string name="receipt_amount_placeholder">Tinjau atau isi nominal, mis. 18.90</string>
+    <string name="receipt_amount_unclear_hint">Nominal kurang jelas — isi secara manual</string>
+    <string name="receipt_merchant_label">Merchant</string>
+    <string name="receipt_merchant_placeholder">Isi nama merchant jika kurang jelas</string>
+    <string name="receipt_date_time_label">Waktu Transaksi (%1$s)</string>
+    <string name="receipt_ref_label">No. Referensi / ID Transaksi (untuk cek duplikat)</string>
+    <string name="receipt_amount_required_error">Masukkan nominal bayar yang valid</string>
+    <string name="receipt_save_btn">Konfirmasi &amp; Simpan</string>
+
+    <plurals name="pending_sheet_title">
+        <item quantity="one">Transaksi Tertunda (%1$d)</item>
+        <item quantity="other">Transaksi Tertunda (%1$d)</item>
+    </plurals>
+    <string name="pending_sheet_subtitle">Dikecualikan dari ringkasan bulanan hingga Anda meninjau atau melengkapi nominalnya.</string>
+    <string name="pending_sheet_empty">Tidak ada transaksi tertunda saat ini.</string>
+    <string name="pending_reason_prefix">Alasan: </string>
+    <string name="pending_note_prefix">Ringkasan: </string>
+    <string name="pending_merchant_label">Merchant / Rincian</string>
+    <string name="pending_ignore_delete_btn">Abaikan &amp; Hapus</string>
+    <string name="pending_confirm_btn">Konfirmasi &amp; Catat</string>
+
+    <string name="edit_sheet_title">Detail &amp; Ubah Catatan</string>
+    <string name="edit_merchant_label">Merchant</string>
+    <string name="edit_note_label">Catatan</string>
+    <string name="edit_ref_prefix">Referensi: </string>
+    <string name="edit_save_btn">Simpan Perubahan</string>
+    <string name="delete_dialog_title">Hapus catatan ini?</string>
+    <string name="delete_dialog_body">Ini akan menghapus \"%1$s\" dari riwayat lokal dan statistik Anda.</string>
+
+    <!-- Widgets -->
+    <string name="widget_today_title">Pengeluaran Hari Ini</string>
+    <plurals name="widget_today_count">
+        <item quantity="one">%1$d transaksi hari ini</item>
+        <item quantity="other">%1$d transaksi hari ini</item>
+    </plurals>
+    <string name="widget_scan_label">Struk</string>
+    <string name="widget_manual_label">Manual</string>
+    <string name="widget_sentence_label">Catatan Cepat</string>
+    <string name="widget_weekly_title">Pengeluaran 7 Hari</string>
+    <string name="widget_today_bar_label">Kini</string>
+    <string name="widget_pending_title">Menunggu Konfirmasi</string>
+    <plurals name="widget_pending_badge">
+        <item quantity="one">%1$d tertunda</item>
+        <item quantity="other">%1$d tertunda</item>
+    </plurals>
+    <string name="widget_pending_all_done">Semua selesai</string>
+    <string name="widget_pending_all_done_hint">Semua catatan otomatis sudah ditinjau; item tertunda tidak dihitung</string>
+    <string name="widget_pending_merchant_fallback">Merchant belum diisi</string>
+    <string name="widget_pending_hint_compact">Ketuk untuk tinjau</string>
+    <string name="widget_pending_hint_full">Ketuk untuk konfirmasi · Tertunda tidak dihitung</string>
+    <string name="weekday_mon">S</string>
+    <string name="weekday_tue">S</string>
+    <string name="weekday_wed">R</string>
+    <string name="weekday_thu">K</string>
+    <string name="weekday_fri">J</string>
+    <string name="weekday_sat">S</string>
+    <string name="weekday_sun">M</string>
+
+    <!-- BYOK Multi-Provider AI & Tutorial -->
+    <string name="api_key_setting_title">Model AI &amp; Kunci API (Kuota Sendiri)</string>
+    <string name="api_key_setting_desc">Dukung Gemini, GPT, Claude, DeepSeek &amp; Ollama lokal · Tersimpan terenkripsi di perangkat</string>
+    <string name="api_key_configured_badge">Terkonfigurasi</string>
+    <string name="api_key_unconfigured_badge">Belum disetel · Lokal</string>
+    <string name="api_key_local_ready_badge">Host Lokal</string>
+    <string name="api_key_subpage_title">Model AI &amp; Kunci API</string>
+    <string name="api_key_subpage_subtitle">Pilih penyedia awan atau lokal · Kunci hanya tersimpan terenkripsi di perangkat ini</string>
+    <string name="ai_provider_section_label">Pilih Penyedia AI</string>
+    <string name="ai_model_input_label">ID Model</string>
+    <string name="ai_model_suggested_label">Preset model yang disarankan</string>
+    <string name="ai_fetch_models">Muat Model Server</string>
+    <string name="ai_model_list_failure">Gagal memuat model. Periksa URL &amp; kunci API, atau ketik ID model secara manual.</string>
+    <string name="ai_model_list_empty">Tidak ada model dikembalikan server.</string>
+    <string name="ai_test_receipt">Uji Pindai Struk (Sampel)</string>
+    <string name="ai_receipt_test_success">Model berhasil membaca RM12.50 dari struk sampel.</string>
+    <string name="ai_probe_mismatch">Model merespons, tetapi hasil tidak sesuai harapan.</string>
+    <string name="ai_base_url_input_label">URL Dasar Endpoint</string>
+    <string name="ai_advanced_endpoint_toggle">URL Dasar / Proksi Khusus (opsional)</string>
+    <string name="ai_ollama_presets_label">Preset host Ollama umum</string>
+    <string name="api_key_input_label_provider">Kunci API %1$s Anda</string>
+    <string name="api_key_input_label_ollama">Token Akses / Bearer (opsional untuk Ollama lokal)</string>
+    <string name="api_key_placeholder_gemini">Tempel Kunci API Google AI Studio Anda</string>
+    <string name="api_key_placeholder_openai">Tempel Kunci API OpenAI berawalan sk-…</string>
+    <string name="api_key_placeholder_claude">Tempel Kunci Anthropic berawalan sk-ant-…</string>
+    <string name="api_key_placeholder_deepseek">Tempel Kunci API DeepSeek berawalan sk-…</string>
+    <string name="api_key_placeholder_ollama">Kosongkan untuk Ollama lokal (atau tempel token proksi)</string>
+    <string name="ai_ollama_key_optional_hint">Tips: Ollama lokal/LAN tidak butuh Kunci API — cukup isi URL Dasar (mis. IP LAN PC) lalu Uji Koneksi.</string>
+    <string name="ai_vision_not_supported_notice">Model %1$s saat ini (%2$s) khusus teks dan belum mendukung foto struk. Isi nominal secara manual atau ganti ke model visi di Pengaturan.</string>
+    <string name="api_key_show_desc">Tampilkan kunci API</string>
+    <string name="api_key_hide_desc">Sembunyikan kunci API</string>
+    <string name="api_key_paste_btn">Tempel</string>
+    <string name="api_key_clear_btn">Hapus</string>
+    <string name="api_key_save_btn">Simpan &amp; Aktifkan</string>
+    <string name="api_key_test_btn">Uji Koneksi</string>
+    <string name="api_key_testing_btn">Menguji…</string>
+    <string name="api_key_format_warning_gemini">Tips: Pastikan seluruh kunci disalin dari Google AI Studio.</string>
+    <string name="api_key_format_warning_openai">Tips: Kunci API OpenAI umumnya diawali dengan sk-.</string>
+    <string name="api_key_format_warning_claude">Tips: Kunci Anthropic Claude umumnya diawali dengan sk-ant-.</string>
+    <string name="api_key_format_warning_deepseek">Tips: Kunci API DeepSeek umumnya diawali dengan sk-.</string>
+    <string name="api_key_test_success">Terhubung! %1$s merespons dalam %2$d ms. Anda dapat menyimpan sekarang.</string>
+    <string name="api_key_test_invalid">Kunci tidak valid, kosong, atau dicabut (401/403). Salin ulang atau buat kunci baru.</string>
+    <string name="api_key_test_quota">Batas tarif atau kuota tercapai (429). Periksa saldo atau kuota akun Anda.</string>
+    <string name="api_key_test_invalid_endpoint">Format URL dasar tidak valid. Masukkan URL lengkap diawali http:// atau https://.</string>
+    <string name="api_key_test_model_not_found">Model tidak ditemukan (404). Periksa ID model (atau jalankan ollama pull dahulu).</string>
+    <string name="api_key_test_network_ollama">Gagal terhubung ke Ollama. Periksa IP LAN, port 11434, dan pastikan OLLAMA_HOST=0.0.0.0 diatur di PC.</string>
+    <string name="api_key_test_network_cloud">Tidak dapat menjangkau server %1$s. Periksa koneksi internet atau URL khusus.</string>
+    <string name="api_key_test_server">Kesalahan respons server. Coba lagi nanti.</string>
+    <string name="api_key_test_server_code">Kesalahan respons server (%1$d). Coba lagi nanti.</string>
+    <string name="api_key_saved_toast">Disimpan dan mengganti penyedia AI aktif ke %1$s</string>
+    <string name="api_key_cleared_toast">Kunci API untuk penyedia ini telah dihapus dari perangkat</string>
+    <string name="api_key_clipboard_empty_toast">Papan klip kosong</string>
+    <string name="api_key_tutorial_header_ollama">Cara menyetel &amp; menghubungkan Ollama lokal</string>
+    <string name="api_key_tutorial_header_cloud">Cara mendapatkan &amp; menyetel Kunci API %1$s</string>
+    <string name="api_key_tutorial_subheader">4 langkah cepat · Ketuk untuk buka atau tutup</string>
+    <string name="api_key_tutorial_expand_desc">Buka panduan</string>
+    <string name="api_key_tutorial_collapse_desc">Tutup panduan</string>
+    <string name="api_key_open_console_gemini">Buka Google AI Studio</string>
+    <string name="api_key_open_console_openai">Buka OpenAI Platform</string>
+    <string name="api_key_open_console_claude">Buka Anthropic Console</string>
+    <string name="api_key_open_console_deepseek">Buka DeepSeek Platform</string>
+    <string name="api_key_open_console_ollama">Unduh Ollama</string>
+    <string name="api_key_copy_url_btn">Salin URL</string>
+    <string name="api_key_url_copied_toast">URL disalin ke papan klip</string>
+    <string name="api_key_no_browser_toast">Peramban tidak ditemukan — URL telah disalin untuk dibuka manual</string>
+
+    <string name="tutorial_gemini_s1_t">Buka Google AI Studio</string>
+    <string name="tutorial_gemini_s1_d">Ketuk \"Buka Google AI Studio\" di bawah lalu masuk dengan akun Google Anda.</string>
+    <string name="tutorial_gemini_s2_t">Buat Kunci API</string>
+    <string name="tutorial_gemini_s2_d">Klik \"Create API key\", pilih atau buat proyek Google Cloud, lalu salin seluruh kunci.</string>
+    <string name="tutorial_gemini_s3_t">Tempel &amp; Uji Koneksi</string>
+    <string name="tutorial_gemini_s3_d">Kembali ke halaman ini, ketuk Tempel → Uji Koneksi, lalu ketuk Simpan &amp; Aktifkan.</string>
+    <string name="tutorial_gemini_s4_t">Privasi &amp; Kuota</string>
+    <string name="tutorial_gemini_s4_d">Kunci dienkripsi lokal dan dikirim langsung ke endpoint yang Anda atur.</string>
+
+    <string name="tutorial_openai_s1_t">Masuk ke OpenAI Platform</string>
+    <string name="tutorial_openai_s1_d">Buka OpenAI Platform di bawah, masuk dan pastikan kuota atau saldo API Anda tersedia.</string>
+    <string name="tutorial_openai_s2_t">Buat Secret Key</string>
+    <string name="tutorial_openai_s2_d">Di halaman API Keys, klik \"Create new secret key\" dan salin kunci sk-… (model bawaan %1$s mendukung pindai struk).</string>
+    <string name="tutorial_openai_s3_t">Tempel Kunci &amp; Proksi Opsional</string>
+    <string name="tutorial_openai_s3_d">Tempel kunci dan Uji Koneksi. Jika memakai proksi kompatibel OpenAI, buka URL Dasar Khusus.</string>
+    <string name="tutorial_openai_s4_t">Simpan dengan Aman</string>
+    <string name="tutorial_openai_s4_d">Ketuk Simpan &amp; Aktifkan untuk mengenkripsi kunci secara lokal dan mengaktifkan GPT.</string>
+
+    <string name="tutorial_claude_s1_t">Masuk ke Anthropic Console</string>
+    <string name="tutorial_claude_s1_d">Buka Anthropic Console di bawah lalu buka Settings → API Keys.</string>
+    <string name="tutorial_claude_s2_t">Buat &amp; Salin Kunci</string>
+    <string name="tutorial_claude_s2_d">Klik \"Create Key\" dan salin kunci sk-ant-… (model bawaan %1$s mendukung pembacaan struk akurat).</string>
+    <string name="tutorial_claude_s3_t">Uji Autentikasi x-api-key</string>
+    <string name="tutorial_claude_s3_d">Tempel kunci lalu ketuk Uji Koneksi untuk memastikan terhubung sebelum menyimpan.</string>
+    <string name="tutorial_claude_s4_t">Penyimpanan Terisolasi</string>
+    <string name="tutorial_claude_s4_d">Kunci tiap penyedia disimpan terpisah secara terenkripsi di ponsel Anda.</string>
+
+    <string name="tutorial_deepseek_s1_t">Masuk ke DeepSeek Platform</string>
+    <string name="tutorial_deepseek_s1_d">Buka DeepSeek Open Platform di bawah lalu buka bagian API keys.</string>
+    <string name="tutorial_deepseek_s2_t">Buat Kunci &amp; Kemampuan Model</string>
+    <string name="tutorial_deepseek_s2_d">deepseek-flash mendukung struk dan teks. deepseek-v4-pro khusus teks.</string>
+    <string name="tutorial_deepseek_s3_t">Tempel &amp; Uji Koneksi</string>
+    <string name="tutorial_deepseek_s3_d">Salin kunci sk-… Anda, tempel di atas lalu ketuk Uji Koneksi.</string>
+    <string name="tutorial_deepseek_s4_t">Simpan &amp; Ganti Penyedia</string>
+    <string name="tutorial_deepseek_s4_d">Ketuk Simpan &amp; Aktifkan untuk menjadikan DeepSeek asisten AI aktif Anda.</string>
+
+    <string name="tutorial_ollama_s1_t">Pasang Ollama &amp; Unduh Model</string>
+    <string name="tutorial_ollama_s1_d">Di PC Anda, jalankan \"ollama pull qwen2.5vl\" (disarankan untuk struk) atau \"ollama pull qwen2.5:7b\".</string>
+    <string name="tutorial_ollama_s2_t">Buka Akses LAN</string>
+    <string name="tutorial_ollama_s2_d">Atur OLLAMA_HOST=0.0.0.0:11434 lalu mulai ulang Ollama di PC untuk ponsel fisik (emulator gunakan 10.0.2.2:11434).</string>
+    <string name="tutorial_ollama_s3_t">Isi URL Dasar &amp; Model</string>
+    <string name="tutorial_ollama_s3_d">Masukkan http://IP-LAN-PC:11434 di atas dan samakan ID model — Kunci API tidak dibutuhkan.</string>
+    <string name="tutorial_ollama_s4_t">Uji &amp; Jalankan Offline</string>
+    <string name="tutorial_ollama_s4_d">Uji koneksi lalu simpan untuk AI lokal sepenuhnya tanpa biaya cloud.</string>
+
+    <string name="missing_api_key_receipt_notice">Kunci API penyedia saat ini belum disetel. Isi nominal manual dari gambar, atau buka Pengaturan untuk mengisi kunci / ganti ke Ollama.</string>
+    <string name="missing_api_key_sentence_notice">Tanpa Kunci API — dipecah dengan aturan lokal (tambah kunci atau pakai Ollama untuk analisis cerdas)</string>
+    <string name="missing_api_key_query_notice">Tanpa Kunci API · Atur kunci cloud atau Ollama di Pengaturan</string>
+    <string name="configure_api_key_now_btn">Atur AI / Kunci</string>
+    <string name="ai_error_invalid_key_hint">Kunci API %1$s tidak valid atau dicabut. Periksa di Pengaturan → Model AI &amp; Kunci API.</string>
+    <string name="ai_error_quota_hint">Kuota atau batas tarif %1$s tercapai (429). Coba lagi nanti atau ganti penyedia.</string>
+    <string name="ai_error_endpoint_hint">URL dasar AI tidak valid. Periksa di Pengaturan → Model AI &amp; Kunci API.</string>
+    <string name="ai_error_model_not_found_hint">Model AI tidak ditemukan (404). Periksa ejaan ID model.</string>
+
+    <!-- ViewModel & Runtime Feedback -->
+    <string name="msg_camera_permission_denied">Izin kamera ditolak; Anda masih bisa mengimpor struk dari Galeri.</string>
+    <string name="msg_auto_record_enabled">Catat otomatis notifikasi pembayaran diaktifkan</string>
+    <string name="msg_auto_record_paused">Catat otomatis notifikasi pembayaran dijeda</string>
+    <string name="msg_custom_package_added">Paket dipantau ditambahkan: %1$s</string>
+    <string name="msg_manual_saved">Tercatat: %1$s</string>
+    <string name="msg_sentence_error_empty">Nominal tidak dikenali. Coba mis. \"Makan siang 12 ribu, Grab 8 ribu\".</string>
+    <string name="msg_sentence_error_generic">Gagal memecah kalimat. Periksa jaringan atau gunakan catat manual.</string>
+    <plurals name="msg_sentence_saved">
+        <item quantity="one">%1$d catatan disimpan</item>
+        <item quantity="other">%1$d catatan disimpan</item>
+    </plurals>
+    <string name="msg_image_read_failed">Tidak dapat membaca gambar terpilih; coba lagi</string>
+    <string name="msg_image_process_failed">Pemrosesan gambar gagal</string>
+    <string name="msg_receipt_saved">Catatan struk disimpan</string>
+    <string name="msg_receipt_attached">Struk dilampirkan ke catatan yang ada tanpa biaya ganda</string>
+    <string name="msg_receipt_saved_separate">Disimpan sebagai catatan baru</string>
+    <string name="msg_pending_confirmed">Dikonfirmasi dan dicatat</string>
+    <string name="msg_tx_updated">Catatan diperbarui</string>
+    <string name="msg_tx_deleted">Catatan dihapus</string>
+    <string name="msg_query_failed">Pencarian gagal; coba beberapa saat lagi</string>
+    <string name="msg_csv_export_failed">Ekspor CSV gagal: %1$s</string>
+    <string name="msg_receipt_ocr_error">Pengenalan otomatis gagal (%1$s); isi nominal secara manual.</string>
+    <string name="msg_network_check">Periksa koneksi internet</string>
+    <string name="unclear_field_amount">Nominal</string>
+    <string name="unclear_field_merchant">Merchant</string>
+    <string name="unclear_field_date">Tanggal</string>
+    <string name="unclear_field_ref">Referensi</string>
+    <string name="nl_query_range_label">%1$s sampai %2$s</string>
+</resources>

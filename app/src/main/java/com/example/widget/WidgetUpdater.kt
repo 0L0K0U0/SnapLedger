@@ -17,15 +17,18 @@ import android.widget.RemoteViews
 import com.example.R
 import com.example.data.AppDatabase
 import com.example.data.SettingsRepository
+import com.example.domain.CurrencyCatalog
 import com.example.domain.MoneyFormatter
 import com.example.domain.WidgetDataCalculator
 import com.example.domain.WidgetSnapshotData
-import com.example.ui.i18n.AppStrings
-import com.example.ui.i18n.stringsForLanguage
+import com.example.ui.i18n.AppResourceAccessor
+import com.example.ui.i18n.DisplayConfigResolver
+import com.example.ui.i18n.LocalizedContextHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -44,14 +47,35 @@ object WidgetUpdater {
         val appContext = context.applicationContext
         val transactions = AppDatabase.getInstance(appContext).transactionDao().getAllSnapshot()
         val settings = SettingsRepository(appContext).getCurrentSettings()
-        val strings = stringsForLanguage(settings.language)
-        val snapshot = WidgetDataCalculator.compute(transactions, language = settings.language)
+        val config = DisplayConfigResolver.resolve(appContext, settings)
+        val localizedContext = LocalizedContextHelper.createLocalizedContext(appContext, config.resolvedLanguage)
+        val appRes = AppResourceAccessor(localizedContext, config)
+        val snapshot = WidgetDataCalculator.compute(
+            transactions = transactions,
+            zoneId = config.zoneId,
+            defaultCurrency = config.defaultCurrency,
+            todayBarLabel = appRes.str(R.string.widget_today_bar_label),
+            weekdayLabelProvider = { day -> appRes.weekdayNarrowLabel(day) }
+        )
         val manager = AppWidgetManager.getInstance(appContext)
 
-        updateTodayWidgets(appContext, manager, snapshot, settings.hideWidgetAmount, strings)
-        updateQuickAddWidgets(appContext, manager, strings)
-        updateWeeklyWidgets(appContext, manager, snapshot, strings)
-        updatePendingWidgets(appContext, manager, snapshot, strings)
+        updateTodayWidgets(appContext, manager, snapshot, settings.hideWidgetAmount, appRes)
+        updateQuickAddWidgets(appContext, manager, appRes)
+        updateWeeklyWidgets(appContext, manager, snapshot, appRes)
+        updatePendingWidgets(appContext, manager, snapshot, appRes)
+    }
+
+    private fun formatCurrencyTotals(
+        totalsByCurrency: Map<String, Long>,
+        defaultCurrency: String,
+        regionLocale: Locale
+    ): String {
+        if (totalsByCurrency.isEmpty()) {
+            return MoneyFormatter.format(0L, defaultCurrency, regionLocale)
+        }
+        return totalsByCurrency.entries.joinToString(" · ") { (cur, minor) ->
+            MoneyFormatter.format(minor, cur, regionLocale)
+        }
     }
 
     internal fun updateTodayWidgets(
@@ -59,7 +83,7 @@ object WidgetUpdater {
         manager: AppWidgetManager,
         snapshot: WidgetSnapshotData,
         hideAmount: Boolean,
-        strings: AppStrings = stringsForLanguage(com.example.domain.AppLanguage.ZH),
+        appRes: AppResourceAccessor,
         targetIds: IntArray? = null
     ) {
         val ids = targetIds ?: manager.getAppWidgetIds(
@@ -67,22 +91,32 @@ object WidgetUpdater {
         )
         if (ids.isEmpty()) return
 
+        val regionLocale = appRes.config.regionLocale
+        val prefix = CurrencyCatalog.displayPrefix(snapshot.defaultCurrency, regionLocale)
+
         for (id in ids) {
             val options = manager.getAppWidgetOptions(id)
             val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 140)
             val views = RemoteViews(context.packageName, R.layout.widget_today_expense)
 
-            views.setTextViewText(R.id.widget_today_title, strings.widgetTodayTitle)
+            views.setTextViewText(R.id.widget_today_title, appRes.str(R.string.widget_today_title))
 
             val amountText = if (hideAmount) {
-                "RM ••••"
+                "$prefix ••••"
             } else {
-                MoneyFormatter.formatRm(snapshot.todayExpenseCents)
+                formatCurrencyTotals(snapshot.todayExpenseByCurrency, snapshot.defaultCurrency, regionLocale)
             }
             views.setTextViewText(R.id.widget_today_amount, amountText)
-            views.setTextViewText(R.id.widget_today_count, strings.widgetTodayCount(snapshot.todayExpenseCount))
+            views.setTextViewText(
+                R.id.widget_today_count,
+                appRes.plurals(R.plurals.widget_today_count, snapshot.todayExpenseCount, snapshot.todayExpenseCount)
+            )
 
-            val amountSp = if (minWidthDp < 130) 18f else 22f
+            val amountSp = when {
+                snapshot.todayExpenseByCurrency.size > 1 -> 15f
+                minWidthDp < 130 -> 18f
+                else -> 22f
+            }
             views.setTextViewTextSize(R.id.widget_today_amount, TypedValue.COMPLEX_UNIT_SP, amountSp)
 
             views.setOnClickPendingIntent(
@@ -112,7 +146,7 @@ object WidgetUpdater {
     internal fun updateQuickAddWidgets(
         context: Context,
         manager: AppWidgetManager,
-        strings: AppStrings = stringsForLanguage(com.example.domain.AppLanguage.ZH),
+        appRes: AppResourceAccessor,
         targetIds: IntArray? = null
     ) {
         val ids = targetIds ?: manager.getAppWidgetIds(
@@ -126,9 +160,9 @@ object WidgetUpdater {
             val labelSp = if (minWidthDp < 240) 11f else 12f
 
             val views = RemoteViews(context.packageName, R.layout.widget_quick_add)
-            views.setTextViewText(R.id.widget_text_scan, strings.widgetScanLabel)
-            views.setTextViewText(R.id.widget_text_manual, strings.widgetManualLabel)
-            views.setTextViewText(R.id.widget_text_sentence, strings.widgetSentenceLabel)
+            views.setTextViewText(R.id.widget_text_scan, appRes.str(R.string.widget_scan_label))
+            views.setTextViewText(R.id.widget_text_manual, appRes.str(R.string.widget_manual_label))
+            views.setTextViewText(R.id.widget_text_sentence, appRes.str(R.string.widget_sentence_label))
             views.setTextViewTextSize(R.id.widget_text_scan, TypedValue.COMPLEX_UNIT_SP, labelSp)
             views.setTextViewTextSize(R.id.widget_text_manual, TypedValue.COMPLEX_UNIT_SP, labelSp)
             views.setTextViewTextSize(R.id.widget_text_sentence, TypedValue.COMPLEX_UNIT_SP, labelSp)
@@ -154,7 +188,7 @@ object WidgetUpdater {
         context: Context,
         manager: AppWidgetManager,
         snapshot: WidgetSnapshotData,
-        strings: AppStrings = stringsForLanguage(com.example.domain.AppLanguage.ZH),
+        appRes: AppResourceAccessor,
         targetIds: IntArray? = null
     ) {
         val ids = targetIds ?: manager.getAppWidgetIds(
@@ -180,14 +214,20 @@ object WidgetUpdater {
             R.id.day_label_4, R.id.day_label_5, R.id.day_label_6
         )
 
+        val totalLabel = formatCurrencyTotals(
+            snapshot.sevenDayTotalByCurrency,
+            snapshot.defaultCurrency,
+            appRes.config.regionLocale
+        )
+
         for (id in ids) {
             val options: Bundle = manager.getAppWidgetOptions(id)
             val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120)
             val barCanvasHeightPx = if (minHeightDp < 105) 90 else 130
 
             val views = RemoteViews(context.packageName, R.layout.widget_weekly_expense)
-            views.setTextViewText(R.id.widget_weekly_title, strings.widgetWeeklyTitle)
-            views.setTextViewText(R.id.widget_weekly_total, MoneyFormatter.formatRm(snapshot.sevenDayTotalCents))
+            views.setTextViewText(R.id.widget_weekly_title, appRes.str(R.string.widget_weekly_title))
+            views.setTextViewText(R.id.widget_weekly_total, totalLabel)
 
             snapshot.last7Days.forEachIndexed { index, stat ->
                 val ratio = if (stat.expenseCents <= 0L) 0.08f else (stat.expenseCents.toFloat() / maxDayCents.toFloat()).coerceIn(0.14f, 1f)
@@ -220,7 +260,7 @@ object WidgetUpdater {
         context: Context,
         manager: AppWidgetManager,
         snapshot: WidgetSnapshotData,
-        strings: AppStrings = stringsForLanguage(com.example.domain.AppLanguage.ZH),
+        appRes: AppResourceAccessor,
         targetIds: IntArray? = null
     ) {
         val ids = targetIds ?: manager.getAppWidgetIds(
@@ -233,30 +273,41 @@ object WidgetUpdater {
             val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
             val views = RemoteViews(context.packageName, R.layout.widget_pending_bills)
 
-            views.setTextViewText(R.id.widget_pending_title, strings.widgetPendingTitle)
+            views.setTextViewText(R.id.widget_pending_title, appRes.str(R.string.widget_pending_title))
 
             if (snapshot.pendingCount == 0) {
-                views.setTextViewText(R.id.widget_pending_badge, strings.widgetPendingBadge(0))
-                views.setTextViewText(R.id.widget_pending_merchant, strings.widgetPendingAllDone)
+                views.setTextViewText(
+                    R.id.widget_pending_badge,
+                    appRes.plurals(R.plurals.widget_pending_badge, 0, 0)
+                )
+                views.setTextViewText(R.id.widget_pending_merchant, appRes.str(R.string.widget_pending_all_done))
                 views.setTextViewText(R.id.widget_pending_amount, "")
                 views.setViewVisibility(R.id.widget_pending_amount, View.GONE)
-                views.setTextViewText(R.id.widget_pending_hint, strings.widgetPendingAllDoneHint)
+                views.setTextViewText(R.id.widget_pending_hint, appRes.str(R.string.widget_pending_all_done_hint))
             } else {
-                views.setTextViewText(R.id.widget_pending_badge, strings.widgetPendingBadge(snapshot.pendingCount))
+                views.setTextViewText(
+                    R.id.widget_pending_badge,
+                    appRes.plurals(R.plurals.widget_pending_badge, snapshot.pendingCount, snapshot.pendingCount)
+                )
                 views.setTextViewText(
                     R.id.widget_pending_merchant,
-                    snapshot.latestPendingMerchant ?: strings.widgetPendingMerchantFallback
+                    snapshot.latestPendingMerchant ?: appRes.str(R.string.widget_pending_merchant_fallback)
                 )
                 val amtLabel = if (snapshot.latestPendingUnclear || snapshot.latestPendingAmountCents == null) {
-                    strings.amountUnclear
+                    appRes.str(R.string.amount_unclear)
                 } else {
-                    MoneyFormatter.formatRm(snapshot.latestPendingAmountCents)
+                    MoneyFormatter.format(
+                        snapshot.latestPendingAmountCents,
+                        snapshot.latestPendingCurrency,
+                        appRes.config.regionLocale
+                    )
                 }
                 views.setViewVisibility(R.id.widget_pending_amount, View.VISIBLE)
                 views.setTextViewText(R.id.widget_pending_amount, amtLabel)
                 views.setTextViewText(
                     R.id.widget_pending_hint,
-                    if (minWidthDp < 230) strings.widgetPendingHintCompact else strings.widgetPendingHintFull
+                    if (minWidthDp < 230) appRes.str(R.string.widget_pending_hint_compact)
+                    else appRes.str(R.string.widget_pending_hint_full)
                 )
             }
 

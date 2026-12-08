@@ -7,6 +7,10 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val LightColorScheme = lightColorScheme(
@@ -28,6 +32,11 @@ private val LightColorScheme = lightColorScheme(
     onSurface = WarmOnSurface,
     surfaceVariant = WarmSurfaceVariant,
     onSurfaceVariant = WarmOnSurfaceVariant,
+    surfaceContainerLowest = WarmSurfaceContainerLowest,
+    surfaceContainerLow = WarmSurfaceContainerLow,
+    surfaceContainer = WarmSurfaceContainer,
+    surfaceContainerHigh = WarmSurfaceContainerHigh,
+    surfaceContainerHighest = WarmSurfaceContainerHighest,
     outline = WarmOutline,
     outlineVariant = WarmOutlineVariant
 )
@@ -41,17 +50,90 @@ private val DarkColorScheme = darkColorScheme(
     onSecondary = DarkAmberOnSecondary,
     secondaryContainer = DarkAmberSecondaryContainer,
     onSecondaryContainer = DarkAmberOnSecondaryContainer,
-    tertiary = SlateTertiaryContainer,
-    onTertiary = SlateOnTertiaryContainer,
+    tertiary = DarkSlateTertiary,
+    onTertiary = DarkSlateOnTertiary,
+    tertiaryContainer = DarkSlateTertiaryContainer,
+    onTertiaryContainer = DarkSlateOnTertiaryContainer,
     background = DarkBackground,
     onBackground = DarkOnBackground,
     surface = DarkSurface,
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
+    surfaceContainerLowest = DarkSurfaceContainerLowest,
+    surfaceContainerLow = DarkSurfaceContainerLow,
+    surfaceContainer = DarkSurfaceContainer,
+    surfaceContainerHigh = DarkSurfaceContainerHigh,
+    surfaceContainerHighest = DarkSurfaceContainerHighest,
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant
 )
+
+@Immutable
+data class FinanceSemanticColors(
+    val expense: Color,
+    val expenseContainer: Color,
+    val onExpenseContainer: Color,
+    val income: Color,
+    val incomeContainer: Color,
+    val onIncomeContainer: Color,
+    val transfer: Color,
+    val transferContainer: Color,
+    val onTransferContainer: Color,
+    val pending: Color,
+    val pendingContainer: Color,
+    val onPendingContainer: Color,
+    val heroCardBg: Color,
+    val heroSubCardBg: Color,
+    val heroContentPrimary: Color,
+    val heroContentSecondary: Color,
+    val heroExpense: Color,
+    val heroIncome: Color
+)
+
+private val LightFinanceSemanticColors = FinanceSemanticColors(
+    expense = ExpenseRed,
+    expenseContainer = ExpenseContainer,
+    onExpenseContainer = OnExpenseContainer,
+    income = IncomeGreen,
+    incomeContainer = IncomeContainer,
+    onIncomeContainer = OnIncomeContainer,
+    transfer = TransferBlue,
+    transferContainer = TransferContainer,
+    onTransferContainer = OnTransferContainer,
+    pending = PendingAmber,
+    pendingContainer = PendingContainer,
+    onPendingContainer = OnPendingContainer,
+    heroCardBg = LightHeroCardBg,
+    heroSubCardBg = LightHeroSubCardBg,
+    heroContentPrimary = LightHeroContentPrimary,
+    heroContentSecondary = LightHeroContentSecondary,
+    heroExpense = LightHeroExpense,
+    heroIncome = LightHeroIncome
+)
+
+private val DarkFinanceSemanticColors = FinanceSemanticColors(
+    expense = DarkExpenseRed,
+    expenseContainer = DarkExpenseContainer,
+    onExpenseContainer = DarkOnExpenseContainer,
+    income = DarkIncomeGreen,
+    incomeContainer = DarkIncomeContainer,
+    onIncomeContainer = DarkOnIncomeContainer,
+    transfer = DarkTransferBlue,
+    transferContainer = DarkTransferContainer,
+    onTransferContainer = DarkOnTransferContainer,
+    pending = DarkPendingAmber,
+    pendingContainer = DarkPendingContainer,
+    onPendingContainer = DarkOnPendingContainer,
+    heroCardBg = DarkHeroCardBg,
+    heroSubCardBg = DarkHeroSubCardBg,
+    heroContentPrimary = DarkHeroContentPrimary,
+    heroContentSecondary = DarkHeroContentSecondary,
+    heroExpense = DarkHeroExpense,
+    heroIncome = DarkHeroIncome
+)
+
+val LocalFinanceColors = staticCompositionLocalOf { LightFinanceSemanticColors }
 
 object AppCorners {
     val Badge = 8.dp
@@ -79,11 +161,14 @@ fun SuishoujiTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val financeColors = if (darkTheme) DarkFinanceSemanticColors else LightFinanceSemanticColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        shapes = AppShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalFinanceColors provides financeColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AppTypography,
+            shapes = AppShapes,
+            content = content
+        )
+    }
 }

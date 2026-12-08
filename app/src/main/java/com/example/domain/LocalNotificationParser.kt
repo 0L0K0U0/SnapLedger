@@ -1,6 +1,7 @@
 package com.example.domain
 
 import java.security.MessageDigest
+import java.util.Locale
 
 sealed interface NotificationParseOutcome {
     data class Ignored(val reason: String) : NotificationParseOutcome
@@ -8,6 +9,7 @@ sealed interface NotificationParseOutcome {
     data class ParsedTransaction(
         val type: TransactionType,
         val amountCents: Long,
+        val currency: String = CurrencyCatalog.DEFAULT_CODE,
         val isAmountUnclear: Boolean,
         val isStatusUnclear: Boolean,
         val merchant: String,
@@ -71,18 +73,22 @@ object LocalNotificationParser {
         "付款成功", "已付款", "支付成功", "消费", "扣款", "成功向"
     )
 
+    private const val CUR_TOKENS =
+        """RM|MYR|SGD|S\$|USD|US\$|THB|฿|IDR|Rp|TWD|NT\$|JPY|CNY|RMB|KRW|GBP|£|EUR|€|KWD|BHD|AUD|HKD"""
+    private const val AMT_NUM = """([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{1,3})?|[0-9]+(?:[.,][0-9]{1,3})?)"""
+
     private val amountAfterVerbRegex = Regex(
-        """(?:paid|payment\s+of|spent|charged|debited|received|reloaded|top\s*up|transferred|sent|bayar|sebanyak|付款|支付|消费|充值|收款)\s*(?:of|amount)?\s*(?:RM|MYR)\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)""",
+        """(?:paid|payment\s+of|spent|charged|debited|received|reloaded|top\s*up|transferred|sent|bayar|sebanyak|付款|支付|消费|充值|收款)\s*(?:of|amount)?\s*($CUR_TOKENS)\s*$AMT_NUM""",
         RegexOption.IGNORE_CASE
     )
 
     private val generalAmountRegex = Regex(
-        """(?:RM|MYR)\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)""",
+        """($CUR_TOKENS)\s*$AMT_NUM""",
         RegexOption.IGNORE_CASE
     )
 
     private val suffixAmountRegex = Regex(
-        """([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)\s*(?:RM|MYR)""",
+        """$AMT_NUM\s*($CUR_TOKENS)""",
         RegexOption.IGNORE_CASE
     )
 
@@ -92,10 +98,10 @@ object LocalNotificationParser {
     )
 
     private val merchantPatterns = listOf(
-        Regex("""(?:paid|payment(?:\s+of)?|sent|transferred)\s+(?:RM|MYR)\s*[0-9.,]+\s+(?:to|at|for)\s+(.+)""", RegexOption.IGNORE_CASE),
-        Regex("""(?:spent|charged|debited)\s+(?:RM|MYR)\s*[0-9.,]+\s+(?:at|to|on)\s+(.+)""", RegexOption.IGNORE_CASE),
-        Regex("""(?:received)\s+(?:RM|MYR)\s*[0-9.,]+\s+(?:from)\s+(.+)""", RegexOption.IGNORE_CASE),
-        Regex("""(?:bayar|pembayaran)\s+(?:RM|MYR)\s*[0-9.,]+\s+(?:kepada|di)\s+(.+)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:paid|payment(?:\s+of)?|sent|transferred)\s+(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:to|at|for)\s+(.+)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:spent|charged|debited)\s+(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:at|to|on)\s+(.+)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:received)\s+(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:from)\s+(.+)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:bayar|pembayaran)\s+(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:kepada|di)\s+(.+)""", RegexOption.IGNORE_CASE),
         Regex("""(?:merchant|recipient|to|at|kepada|di|商家)\s*[:\-]\s*(.+)""", RegexOption.IGNORE_CASE),
         Regex("""(?:向|在)\s*([^，。,.\n]+?)\s*(?:付款|支付|消费)""")
     )
@@ -105,23 +111,23 @@ object LocalNotificationParser {
         title: String?,
         text: String?,
         bigText: String? = null,
-        postTimeMillis: Long = MalaysiaTime.nowMillis(),
+        postTimeMillis: Long = LedgerTime.nowMillis(),
         appLabel: String? = null
     ): NotificationParseOutcome {
         val combinedParts = listOfNotNull(title?.trim(), bigText?.trim()?.takeIf { it.isNotBlank() } ?: text?.trim())
             .filter { it.isNotEmpty() }
         if (combinedParts.isEmpty()) {
-            return NotificationParseOutcome.Ignored("空通知")
+            return NotificationParseOutcome.Ignored("Empty notification")
         }
 
         val fullText = combinedParts.joinToString(" ").replace(Regex("\\s+"), " ").trim()
         val lower = fullText.lowercase()
 
         if (failedKeywords.any { lower.contains(it) }) {
-            return NotificationParseOutcome.Ignored("付款失败或已取消通知")
+            return NotificationParseOutcome.Ignored("Failed or cancelled payment")
         }
         if (noiseKeywords.any { lower.contains(it) }) {
-            return NotificationParseOutcome.Ignored("验证码或推广广告通知")
+            return NotificationParseOutcome.Ignored("OTP or promo notification")
         }
 
         val isUnclearStatus = unclearStatusKeywords.any { lower.contains(it) }
@@ -130,10 +136,11 @@ object LocalNotificationParser {
         val isIncome = incomeKeywords.any { lower.contains(it) }
         val isExpense = expenseKeywords.any { lower.contains(it) }
 
-        val hasCurrencyHint = lower.contains("rm") || lower.contains("myr")
+        val extracted = extractAmountAndCurrency(fullText)
+        val hasCurrencyHint = extracted != null || lower.contains("rm") || lower.contains("myr")
         if (!isReloadTransfer && !isIncome && !isExpense && !isUnclearStatus) {
             if (!hasCurrencyHint) {
-                return NotificationParseOutcome.Ignored("非交易类通知")
+                return NotificationParseOutcome.Ignored("Non-transaction notification")
             }
         }
 
@@ -143,11 +150,12 @@ object LocalNotificationParser {
             else -> TransactionType.EXPENSE
         }
 
-        val amountCents = extractTransactionAmountCents(fullText)
+        val amountCents = extracted?.first
+        val detectedCurrency = extracted?.second ?: CurrencyCatalog.DEFAULT_CODE
         val isAmountUnclear = amountCents == null || amountCents <= 0L
 
         if (!isReloadTransfer && !isIncome && !isExpense && isAmountUnclear) {
-            return NotificationParseOutcome.Ignored("非付款或金额通知")
+            return NotificationParseOutcome.Ignored("No payment intent or amount")
         }
 
         val paymentMethod = MalaysianPaymentApps.resolvePaymentMethod(packageName, appLabel)
@@ -156,9 +164,9 @@ object LocalNotificationParser {
         val category = CategorySuggester.suggest("$merchant $fullText", type)
 
         val unclearReason = when {
-            isAmountUnclear && isUnclearStatus -> "金额和交易状态均不明确"
-            isAmountUnclear -> "未能识别准确金额"
-            isUnclearStatus -> "交易状态为处理中，请核实是否成功"
+            isAmountUnclear && isUnclearStatus -> CanonicalReasons.UNCLEAR_BOTH
+            isAmountUnclear -> CanonicalReasons.UNCLEAR_AMOUNT
+            isUnclearStatus -> CanonicalReasons.UNCLEAR_STATUS
             else -> null
         }
 
@@ -166,6 +174,7 @@ object LocalNotificationParser {
         return NotificationParseOutcome.ParsedTransaction(
             type = type,
             amountCents = amountCents ?: 0L,
+            currency = detectedCurrency,
             isAmountUnclear = isAmountUnclear,
             isStatusUnclear = isUnclearStatus,
             merchant = merchant,
@@ -179,10 +188,35 @@ object LocalNotificationParser {
         )
     }
 
-    private fun extractTransactionAmountCents(fullText: String): Long? {
+    private fun normalizeCurrencyToken(token: String): String {
+        return when (token.trim().uppercase(Locale.ROOT)) {
+            "RM", "MYR" -> "MYR"
+            "SGD", "S$" -> "SGD"
+            "USD", "US$" -> "USD"
+            "THB", "฿" -> "THB"
+            "IDR", "RP" -> "IDR"
+            "TWD", "NT$" -> "TWD"
+            "JPY" -> "JPY"
+            "CNY", "RMB" -> "CNY"
+            "KRW" -> "KRW"
+            "GBP", "£" -> "GBP"
+            "EUR", "€" -> "EUR"
+            "KWD" -> "KWD"
+            "BHD" -> "BHD"
+            "AUD" -> "AUD"
+            "HKD" -> "HKD"
+            else -> CurrencyCatalog.normalizeCode(token)
+        }
+    }
+
+    private fun extractAmountAndCurrency(fullText: String): Pair<Long, String>? {
         val verbMatch = amountAfterVerbRegex.find(fullText)
         if (verbMatch != null) {
-            MoneyFormatter.parseInputToCents(verbMatch.groupValues[1])?.let { return it }
+            val cur = normalizeCurrencyToken(verbMatch.groupValues[1])
+            val parseLocale = if (cur == "IDR") Locale.forLanguageTag("in-ID") else Locale.US
+            MoneyFormatter.parseInputToMinorUnits(verbMatch.groupValues[2], cur, parseLocale)
+                ?.takeIf { it > 0L }
+                ?.let { return it to cur }
         }
 
         // Ignore amounts that directly follow balance / baki / 余额
@@ -191,18 +225,26 @@ object LocalNotificationParser {
 
         val prefixMatch = generalAmountRegex.find(primarySegment)
         if (prefixMatch != null) {
-            MoneyFormatter.parseInputToCents(prefixMatch.groupValues[1])?.let { return it }
+            val cur = normalizeCurrencyToken(prefixMatch.groupValues[1])
+            val parseLocale = if (cur == "IDR") Locale.forLanguageTag("in-ID") else Locale.US
+            MoneyFormatter.parseInputToMinorUnits(prefixMatch.groupValues[2], cur, parseLocale)
+                ?.takeIf { it > 0L }
+                ?.let { return it to cur }
         }
         val suffixMatch = suffixAmountRegex.find(primarySegment)
         if (suffixMatch != null) {
-            MoneyFormatter.parseInputToCents(suffixMatch.groupValues[1])?.let { return it }
+            val cur = normalizeCurrencyToken(suffixMatch.groupValues[2])
+            val parseLocale = if (cur == "IDR") Locale.forLanguageTag("in-ID") else Locale.US
+            MoneyFormatter.parseInputToMinorUnits(suffixMatch.groupValues[1], cur, parseLocale)
+                ?.takeIf { it > 0L }
+                ?.let { return it to cur }
         }
         return null
     }
 
     private fun extractTransactionRef(fullText: String): String? {
         val match = refRegex.find(fullText) ?: return null
-        return match.groupValues[1].trim().uppercase()
+        return match.groupValues[1].trim().uppercase(Locale.ROOT)
     }
 
     private fun extractMerchant(

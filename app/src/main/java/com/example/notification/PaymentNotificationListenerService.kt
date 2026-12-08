@@ -133,10 +133,14 @@ class PaymentNotificationListenerService : NotificationListenerService() {
                         )
                         if (ingestOutcome != null) {
                             if (ingestOutcome.status == TransactionStatus.PENDING) {
+                                val displayConfig = com.example.ui.i18n.DisplayConfigResolver.resolve(
+                                    applicationContext,
+                                    settings
+                                )
                                 PendingTransactionNotifier.notifyPendingTransaction(
                                     context = applicationContext,
                                     entity = ingestOutcome.entity,
-                                    language = settings.language
+                                    config = displayConfig
                                 )
                             } else {
                                 PendingTransactionNotifier.cancelForTransaction(

@@ -4,13 +4,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,35 +50,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.AutoRecordSettings
 import com.example.data.TransactionEntity
-import com.example.domain.MalaysiaTime
+import com.example.domain.LedgerTime
 import com.example.domain.MoneyFormatter
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.ui.MonthlySummary
-import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.components.TransactionRowCard
-import com.example.ui.components.rememberHeroGlassPalette
-import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.LocalAppRes
+import com.example.ui.i18n.LocalDisplayConfig
 import com.example.ui.theme.AppCorners
+import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MonoAmountFontFamily
-import com.example.ui.theme.PendingAmber
-import com.example.ui.theme.PendingContainer
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     summary: MonthlySummary,
     transactions: List<TransactionEntity>,
     settings: AutoRecordSettings,
-    glassTransparencyPercent: Int,
     notificationPermissionGranted: Boolean,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
@@ -97,15 +98,9 @@ fun HomeScreen(
         .filter { it.status == TransactionStatus.POSTED }
         .take(12)
 
-    val strings = LocalAppStrings.current
-    val darkTheme = isSystemInDarkTheme()
-    val heroPalette = rememberHeroGlassPalette(
-        transparencyPercent = glassTransparencyPercent,
-        darkTheme = darkTheme
-    )
-    val useDarkHeroInk = !darkTheme && glassTransparencyPercent > 52
-    val expenseTextColor = if (useDarkHeroInk) Color(0xFF9E3A10) else Color(0xFFFFD8B0)
-    val incomeTextColor = if (useDarkHeroInk) Color(0xFF0A6646) else Color(0xFFB5F5DA)
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
+    val financeColors = LocalFinanceColors.current
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -113,50 +108,52 @@ fun HomeScreen(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("home_list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header & Auto-Record Status Pill
+            // Header & Auto-Record Status Pill (FlowRow adapts gracefully on narrow screens & large font scales)
             item {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column {
+                    Column(modifier = Modifier.padding(end = 8.dp)) {
                         Text(
-                            text = strings.appBrandTitle,
+                            text = appRes.str(R.string.app_brand_title),
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = strings.appSubtitle,
+                            text = appRes.str(R.string.app_subtitle, config.defaultCurrency),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
                     val statusText = when {
-                        !notificationPermissionGranted -> strings.notifDisabledPill
-                        !settings.enabled -> strings.autoRecordPausedPill
-                        else -> "${strings.autoRecordActivePrefix} · ${strings.autoModeLabel(settings.mode)}"
+                        !notificationPermissionGranted -> appRes.str(R.string.notif_disabled_pill)
+                        !settings.enabled -> appRes.str(R.string.auto_record_paused_pill)
+                        else -> appRes.str(R.string.auto_record_active_pill, appRes.autoModeLabel(settings.mode))
                     }
                     val statusBg = when {
-                        !notificationPermissionGranted -> PendingContainer
+                        !notificationPermissionGranted -> financeColors.pendingContainer
                         !settings.enabled -> MaterialTheme.colorScheme.surfaceVariant
                         else -> MaterialTheme.colorScheme.primaryContainer
                     }
                     val statusFg = when {
-                        !notificationPermissionGranted -> PendingAmber
+                        !notificationPermissionGranted -> financeColors.onPendingContainer
                         !settings.enabled -> MaterialTheme.colorScheme.onSurfaceVariant
                         else -> MaterialTheme.colorScheme.onPrimaryContainer
                     }
 
                     Surface(
                         color = statusBg,
-                        shape = CircleShape,
+                        shape = AppCorners.ControlShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
-                            .clip(CircleShape)
+                            .defaultMinSize(minHeight = 40.dp)
+                            .clip(AppCorners.ControlShape)
                             .clickable {
                                 if (!notificationPermissionGranted) {
                                     onOpenSettings()
@@ -191,146 +188,254 @@ fun HomeScreen(
                 }
             }
 
-            // Emerald Liquid Glass Monthly Balance Card
+            // Solid Monthly Balance Hero Card (Multi-Currency Aware)
             item {
-                LiquidGlassSurface(
-                    palette = heroPalette,
-                    transparencyPercent = glassTransparencyPercent,
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = financeColors.heroCardBg),
                     shape = AppCorners.HeroShape,
-                    elevation = 10.dp,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("home_hero_glass_card")
+                        .testTag("home_hero_card")
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 IconButton(
                                     onClick = onPreviousMonth,
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = strings.prevMonthDesc,
-                                        tint = heroPalette.contentPrimary
+                                        contentDescription = appRes.str(R.string.prev_month_desc),
+                                        tint = financeColors.heroContentPrimary
                                     )
                                 }
                                 Text(
-                                    text = MalaysiaTime.formatMonth(summary.yearMonth, strings.language),
+                                    text = LedgerTime.formatMonth(summary.yearMonth, config.resolvedLanguage),
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = heroPalette.contentPrimary
+                                    color = financeColors.heroContentPrimary
                                 )
                                 IconButton(
                                     onClick = onNextMonth,
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = strings.nextMonthDesc,
-                                        tint = heroPalette.contentPrimary
+                                        contentDescription = appRes.str(R.string.next_month_desc),
+                                        tint = financeColors.heroContentPrimary
                                     )
                                 }
                             }
 
-                            Text(
-                                text = strings.currencyTimezoneBadge,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = heroPalette.contentSecondary
-                            )
+                            Surface(
+                                color = financeColors.heroSubCardBg,
+                                shape = AppCorners.BadgeShape
+                            ) {
+                                Text(
+                                    text = appRes.str(
+                                        R.string.currency_timezone_badge,
+                                        config.defaultCurrency,
+                                        config.zoneId.id
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = financeColors.heroContentSecondary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
 
-                        Column {
+                        val currencyList = summary.currencySummaries
+                        if (currencyList.size <= 1) {
+                            val primaryCur = currencyList.firstOrNull()?.currency ?: config.defaultCurrency
+                            Column {
+                                Text(
+                                    text = "${appRes.str(R.string.monthly_balance)} ($primaryCur)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = financeColors.heroContentSecondary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = MoneyFormatter.format(summary.balanceCents, primaryCur, config.regionLocale),
+                                    fontFamily = MonoAmountFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.displaySmall,
+                                    color = financeColors.heroContentPrimary,
+                                    modifier = Modifier.testTag("monthly_balance_text")
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    color = financeColors.heroSubCardBg,
+                                    shape = AppCorners.ControlShape,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Text(
+                                            text = appRes.str(R.string.monthly_expense),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = financeColors.heroContentSecondary
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = MoneyFormatter.format(summary.expenseCents, primaryCur, config.regionLocale),
+                                            fontFamily = MonoAmountFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = financeColors.heroExpense,
+                                            modifier = Modifier.testTag("monthly_expense_text")
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    color = financeColors.heroSubCardBg,
+                                    shape = AppCorners.ControlShape,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Text(
+                                            text = appRes.str(R.string.monthly_income),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = financeColors.heroContentSecondary
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = MoneyFormatter.format(summary.incomeCents, primaryCur, config.regionLocale),
+                                            fontFamily = MonoAmountFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = financeColors.heroIncome,
+                                            modifier = Modifier.testTag("monthly_income_text")
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (summary.transferCents > 0L) {
+                                Text(
+                                    text = appRes.str(
+                                        R.string.monthly_transfer_summary,
+                                        MoneyFormatter.format(summary.transferCents, primaryCur, config.regionLocale)
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = financeColors.heroContentSecondary
+                                )
+                            }
+                        } else {
+                            // Multi-currency separate balances inside the Hero card
                             Text(
-                                text = strings.monthlyBalance,
+                                text = appRes.str(R.string.monthly_balance),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = heroPalette.contentSecondary
+                                color = financeColors.heroContentSecondary
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = MoneyFormatter.formatRm(summary.balanceCents),
-                                fontFamily = MonoAmountFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.displaySmall,
-                                color = heroPalette.contentPrimary,
-                                modifier = Modifier.testTag("monthly_balance_text")
-                            )
-                        }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Surface(
-                                color = heroPalette.activePillColor,
-                                shape = AppCorners.ControlShape,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = strings.monthlyExpense,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = heroPalette.contentSecondary
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = MoneyFormatter.formatRm(summary.expenseCents),
-                                        fontFamily = MonoAmountFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = expenseTextColor,
-                                        modifier = Modifier.testTag("monthly_expense_text")
-                                    )
+                            currencyList.forEachIndexed { idx, cs ->
+                                Surface(
+                                    color = financeColors.heroSubCardBg,
+                                    shape = AppCorners.ControlShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("currency_summary_card_${cs.currency}")
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Surface(
+                                                color = financeColors.heroCardBg,
+                                                shape = AppCorners.BadgeShape
+                                            ) {
+                                                Text(
+                                                    text = cs.currency,
+                                                    fontFamily = MonoAmountFontFamily,
+                                                    fontWeight = FontWeight.Bold,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = financeColors.heroContentPrimary,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                )
+                                            }
+                                            Text(
+                                                text = MoneyFormatter.format(cs.balanceCents, cs.currency, config.regionLocale),
+                                                fontFamily = MonoAmountFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.titleLarge,
+                                                color = financeColors.heroContentPrimary,
+                                                modifier = if (idx == 0) Modifier.testTag("monthly_balance_text") else Modifier
+                                            )
+                                        }
+
+                                        HorizontalDivider(
+                                            thickness = 0.75.dp,
+                                            color = financeColors.heroContentSecondary.copy(alpha = 0.25f)
+                                        )
+
+                                        FlowRow(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = "${appRes.str(R.string.monthly_expense)}: ${
+                                                    MoneyFormatter.format(cs.expenseCents, cs.currency, config.regionLocale)
+                                                }",
+                                                fontFamily = MonoAmountFontFamily,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = financeColors.heroExpense,
+                                                modifier = if (idx == 0) Modifier.testTag("monthly_expense_text") else Modifier
+                                            )
+                                            Text(
+                                                text = "${appRes.str(R.string.monthly_income)}: ${
+                                                    MoneyFormatter.format(cs.incomeCents, cs.currency, config.regionLocale)
+                                                }",
+                                                fontFamily = MonoAmountFontFamily,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = financeColors.heroIncome,
+                                                modifier = if (idx == 0) Modifier.testTag("monthly_income_text") else Modifier
+                                            )
+                                        }
+
+                                        if (cs.transferCents > 0L) {
+                                            Text(
+                                                text = appRes.str(
+                                                    R.string.monthly_transfer_summary,
+                                                    MoneyFormatter.format(cs.transferCents, cs.currency, config.regionLocale)
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = financeColors.heroContentSecondary
+                                            )
+                                        }
+                                    }
                                 }
                             }
-
-                            Surface(
-                                color = heroPalette.activePillColor,
-                                shape = AppCorners.ControlShape,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = strings.monthlyIncome,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = heroPalette.contentSecondary
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = MoneyFormatter.formatRm(summary.incomeCents),
-                                        fontFamily = MonoAmountFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = incomeTextColor,
-                                        modifier = Modifier.testTag("monthly_income_text")
-                                    )
-                                }
-                            }
-                        }
-
-                        if (summary.transferCents > 0L) {
-                            Text(
-                                text = "${strings.monthlyTransferPrefix}${MoneyFormatter.formatRm(summary.transferCents)}${strings.monthlyTransferSuffix}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = heroPalette.contentSecondary
-                            )
                         }
                     }
                 }
             }
 
-            // Primary Action Row
+            // Primary Action Grid (Adaptive minHeight + soft wrap for long translations & large fonts)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -340,35 +445,49 @@ fun HomeScreen(
                         Button(
                             onClick = onTakePhotoClick,
                             shape = AppCorners.ControlShape,
-                            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 14.dp),
+                            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp),
                             modifier = Modifier
-                                .weight(1.35f)
+                                .weight(1.25f)
+                                .defaultMinSize(minHeight = 52.dp)
                                 .testTag("scan_receipt_button")
                         ) {
                             Icon(
                                 Icons.Filled.CameraAlt,
-                                contentDescription = strings.scanReceiptBtn,
+                                contentDescription = appRes.str(R.string.scan_receipt_btn),
                                 modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(strings.scanReceiptBtn, style = MaterialTheme.typography.labelLarge)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = appRes.str(R.string.scan_receipt_btn),
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                softWrap = true,
+                                maxLines = 2
+                            )
                         }
 
                         FilledTonalButton(
                             onClick = onPickGalleryClick,
                             shape = AppCorners.ControlShape,
-                            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 12.dp),
+                            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 52.dp)
                                 .testTag("import_screenshot_button")
                         ) {
                             Icon(
                                 Icons.Filled.PhotoLibrary,
-                                contentDescription = strings.importScreenshotDesc,
+                                contentDescription = appRes.str(R.string.import_screenshot_desc),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(strings.importScreenshotBtn, style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = appRes.str(R.string.import_screenshot_btn),
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                softWrap = true,
+                                maxLines = 2
+                            )
                         }
                     }
 
@@ -379,14 +498,21 @@ fun HomeScreen(
                         OutlinedButton(
                             onClick = onManualEntryClick,
                             shape = AppCorners.ControlShape,
-                            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp),
+                            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 52.dp)
                                 .testTag("manual_entry_button")
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(strings.manualEntryBtn, style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = appRes.str(R.string.manual_entry_btn),
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                softWrap = true,
+                                maxLines = 2
+                            )
                         }
 
                         FilledTonalButton(
@@ -396,14 +522,21 @@ fun HomeScreen(
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                             ),
                             shape = AppCorners.ControlShape,
-                            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp),
+                            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 52.dp)
                                 .testTag("sentence_entry_button")
                         ) {
                             Icon(Icons.Filled.SmartToy, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(strings.sentenceEntryBtn, style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = appRes.str(R.string.sentence_entry_btn),
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                softWrap = true,
+                                maxLines = 2
+                            )
                         }
                     }
                 }
@@ -413,8 +546,8 @@ fun HomeScreen(
             if (!notificationPermissionGranted) {
                 item {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = PendingContainer),
-                        border = BorderStroke(0.75.dp, PendingAmber.copy(alpha = 0.25f)),
+                        colors = CardDefaults.cardColors(containerColor = financeColors.pendingContainer),
+                        border = BorderStroke(1.dp, financeColors.pending.copy(alpha = 0.4f)),
                         shape = AppCorners.CardShape,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -430,29 +563,36 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.7f)),
+                                    .background(MaterialTheme.colorScheme.surface),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     Icons.Filled.NotificationsActive,
                                     contentDescription = null,
-                                    tint = PendingAmber
+                                    tint = financeColors.pending
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = strings.notifBannerTitle,
+                                    text = appRes.str(R.string.notif_banner_title),
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = Color(0xFF4F2B00)
+                                    color = financeColors.onPendingContainer
                                 )
                                 Text(
-                                    text = strings.notifBannerDesc,
+                                    text = appRes.str(R.string.notif_banner_desc),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF6B3E00)
+                                    color = financeColors.onPendingContainer.copy(alpha = 0.88f)
                                 )
                             }
-                            TextButton(onClick = onOpenSettings) {
-                                Text(strings.goToSettings, color = PendingAmber, fontWeight = FontWeight.Bold)
+                            TextButton(
+                                onClick = onOpenSettings,
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            ) {
+                                Text(
+                                    text = appRes.str(R.string.go_to_settings),
+                                    color = financeColors.pending,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
@@ -463,8 +603,8 @@ fun HomeScreen(
             if (summary.pendingCount > 0) {
                 item {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = PendingContainer),
-                        border = BorderStroke(0.75.dp, PendingAmber.copy(alpha = 0.25f)),
+                        colors = CardDefaults.cardColors(containerColor = financeColors.pendingContainer),
+                        border = BorderStroke(1.dp, financeColors.pending.copy(alpha = 0.4f)),
                         shape = AppCorners.CardShape,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -479,26 +619,30 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 Icons.Filled.PendingActions,
-                                contentDescription = strings.pendingBadge,
-                                tint = PendingAmber,
+                                contentDescription = appRes.str(R.string.pending_badge),
+                                tint = financeColors.pending,
                                 modifier = Modifier.size(28.dp)
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = strings.pendingBannerTitle(summary.pendingCount),
+                                    text = appRes.plurals(
+                                        R.plurals.pending_banner_title,
+                                        summary.pendingCount,
+                                        summary.pendingCount
+                                    ),
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = Color(0xFF4F2B00)
+                                    color = financeColors.onPendingContainer
                                 )
                                 Text(
-                                    text = strings.pendingBannerDesc,
+                                    text = appRes.str(R.string.pending_banner_desc),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF6B3E00)
+                                    color = financeColors.onPendingContainer.copy(alpha = 0.88f)
                                 )
                             }
                             Text(
-                                text = strings.reviewNow,
+                                text = appRes.str(R.string.review_now),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = PendingAmber
+                                color = financeColors.pending
                             )
                         }
                     }
@@ -513,11 +657,12 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = strings.recentAutoTitle,
-                            style = MaterialTheme.typography.titleMedium
+                            text = appRes.str(R.string.recent_auto_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = strings.recentAutoSourceHint,
+                            text = appRes.str(R.string.recent_auto_source_hint),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -538,12 +683,16 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = strings.recentPostedTitle,
-                        style = MaterialTheme.typography.titleMedium
+                        text = appRes.str(R.string.recent_posted_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
                     )
                     if (transactions.isNotEmpty()) {
-                        TextButton(onClick = onOpenAllBills) {
-                            Text(strings.allBillsBtn)
+                        TextButton(
+                            onClick = onOpenAllBills,
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text(appRes.str(R.string.all_bills_btn))
                         }
                     }
                 }
@@ -553,8 +702,8 @@ fun HomeScreen(
                 item {
                     Card(
                         shape = AppCorners.CardShape,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -566,7 +715,7 @@ fun HomeScreen(
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.img_empty_ledger_1796632770080),
-                                contentDescription = strings.emptyIllustrationDesc,
+                                contentDescription = appRes.str(R.string.empty_illustration_desc),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -574,11 +723,11 @@ fun HomeScreen(
                                     .clip(AppCorners.ControlShape)
                             )
                             Text(
-                                text = strings.emptyTitle,
+                                text = appRes.str(R.string.empty_title),
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = strings.emptySubtitle,
+                                text = appRes.str(R.string.empty_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

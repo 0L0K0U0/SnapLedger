@@ -6,14 +6,17 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.domain.AiProvider
 import com.example.domain.AppLanguage
 import com.example.domain.AutoRecordMode
+import com.example.domain.CurrencyCatalog
 import com.example.domain.MalaysianPaymentApps
+import com.example.domain.RegionCatalog
+import com.example.domain.TimeFormatMode
+import com.example.domain.TimezoneCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -104,9 +107,12 @@ data class AutoRecordSettings(
     val mode: AutoRecordMode = AutoRecordMode.DIRECT,
     val selectedPackages: Set<String> = MalaysianPaymentApps.defaultPackageSet,
     val onboardingDismissed: Boolean = false,
-    val glassTransparencyPercent: Int = 35,
     val hideWidgetAmount: Boolean = false,
-    val language: AppLanguage = AppLanguage.ZH,
+    val language: AppLanguage = AppLanguage.SYSTEM,
+    val regionCode: String = RegionCatalog.SYSTEM_CODE,
+    val timezoneId: String = TimezoneCatalog.SYSTEM_ID,
+    val timeFormat: TimeFormatMode = TimeFormatMode.SYSTEM,
+    val defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE,
     val activeAiProvider: AiProvider = AiProvider.GEMINI,
     val providerModels: Map<AiProvider, String> = emptyMap(),
     val providerBaseUrls: Map<AiProvider, String> = emptyMap()
@@ -131,9 +137,12 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
         val AUTO_MODE = stringPreferencesKey("auto_record_mode")
         val SELECTED_PACKAGES = stringSetPreferencesKey("selected_packages")
         val ONBOARDING_DISMISSED = booleanPreferencesKey("onboarding_dismissed")
-        val GLASS_TRANSPARENCY = intPreferencesKey("glass_transparency_percent")
         val HIDE_WIDGET_AMOUNT = booleanPreferencesKey("hide_widget_amount")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val REGION_CODE = stringPreferencesKey("region_code")
+        val TIMEZONE_ID = stringPreferencesKey("timezone_id")
+        val TIME_FORMAT = stringPreferencesKey("time_format")
+        val DEFAULT_CURRENCY = stringPreferencesKey("default_currency")
         val ACTIVE_AI_PROVIDER = stringPreferencesKey("active_ai_provider")
         fun modelKey(provider: AiProvider) = stringPreferencesKey("ai_model_${provider.id}")
         fun baseUrlKey(provider: AiProvider) = stringPreferencesKey("ai_base_url_${provider.id}")
@@ -142,9 +151,12 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
     val settingsFlow: Flow<AutoRecordSettings> = context.settingsDataStore.data.map { prefs ->
         val modeName = prefs[Keys.AUTO_MODE] ?: AutoRecordMode.DIRECT.name
         val mode = AutoRecordMode.entries.firstOrNull { it.name == modeName } ?: AutoRecordMode.DIRECT
-        val transparency = (prefs[Keys.GLASS_TRANSPARENCY] ?: 35).coerceIn(0, 80)
-        val langCode = prefs[Keys.APP_LANGUAGE] ?: AppLanguage.ZH.code
-        val language = AppLanguage.entries.firstOrNull { it.code == langCode } ?: AppLanguage.ZH
+        val rawLang = prefs[Keys.APP_LANGUAGE]
+        val language = if (rawLang.isNullOrBlank()) AppLanguage.SYSTEM else AppLanguage.fromCode(rawLang)
+        val regionCode = RegionCatalog.normalizeCode(prefs[Keys.REGION_CODE])
+        val timezoneId = TimezoneCatalog.normalizeId(prefs[Keys.TIMEZONE_ID])
+        val timeFormat = TimeFormatMode.fromCode(prefs[Keys.TIME_FORMAT])
+        val defaultCurrency = CurrencyCatalog.normalizeCode(prefs[Keys.DEFAULT_CURRENCY])
         val activeProvider = AiProvider.fromId(prefs[Keys.ACTIVE_AI_PROVIDER])
         val models = AiProvider.entries.mapNotNull { p ->
             prefs[Keys.modelKey(p)]?.trim()?.takeIf { it.isNotEmpty() }?.let { p to it }
@@ -158,9 +170,12 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
             mode = mode,
             selectedPackages = prefs[Keys.SELECTED_PACKAGES] ?: MalaysianPaymentApps.defaultPackageSet,
             onboardingDismissed = prefs[Keys.ONBOARDING_DISMISSED] ?: false,
-            glassTransparencyPercent = transparency,
             hideWidgetAmount = prefs[Keys.HIDE_WIDGET_AMOUNT] ?: false,
             language = language,
+            regionCode = regionCode,
+            timezoneId = timezoneId,
+            timeFormat = timeFormat,
+            defaultCurrency = defaultCurrency,
             activeAiProvider = activeProvider,
             providerModels = models,
             providerBaseUrls = baseUrls
@@ -179,17 +194,28 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
         context.settingsDataStore.edit { it[Keys.AUTO_MODE] = mode.name }
     }
 
-    suspend fun setGlassTransparencyPercent(percent: Int) {
-        val clamped = percent.coerceIn(0, 80)
-        context.settingsDataStore.edit { it[Keys.GLASS_TRANSPARENCY] = clamped }
-    }
-
     suspend fun setHideWidgetAmount(hide: Boolean) {
         context.settingsDataStore.edit { it[Keys.HIDE_WIDGET_AMOUNT] = hide }
     }
 
     suspend fun setAppLanguage(language: AppLanguage) {
         context.settingsDataStore.edit { it[Keys.APP_LANGUAGE] = language.code }
+    }
+
+    suspend fun setRegionCode(regionCode: String) {
+        context.settingsDataStore.edit { it[Keys.REGION_CODE] = RegionCatalog.normalizeCode(regionCode) }
+    }
+
+    suspend fun setTimezoneId(timezoneId: String) {
+        context.settingsDataStore.edit { it[Keys.TIMEZONE_ID] = TimezoneCatalog.normalizeId(timezoneId) }
+    }
+
+    suspend fun setTimeFormat(timeFormat: TimeFormatMode) {
+        context.settingsDataStore.edit { it[Keys.TIME_FORMAT] = timeFormat.code }
+    }
+
+    suspend fun setDefaultCurrency(currencyCode: String) {
+        context.settingsDataStore.edit { it[Keys.DEFAULT_CURRENCY] = CurrencyCatalog.normalizeCode(currencyCode) }
     }
 
     suspend fun setActiveAiProvider(provider: AiProvider) {

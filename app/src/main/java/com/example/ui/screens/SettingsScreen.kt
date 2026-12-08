@@ -10,13 +10,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -40,9 +43,11 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -56,7 +61,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -77,27 +81,35 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.AutoRecordSettings
 import com.example.domain.AiProvider
 import com.example.domain.AppLanguage
 import com.example.domain.AutoRecordMode
+import com.example.domain.CurrencyCatalog
+import com.example.domain.LedgerTime
 import com.example.domain.MalaysianPaymentApps
+import com.example.domain.MoneyFormatter
+import com.example.domain.RegionCatalog
+import com.example.domain.TimeFormatMode
+import com.example.domain.TimezoneCatalog
 import com.example.notification.NotificationPermissionHelper
 import com.example.ui.ApiKeyTestUiState
-import com.example.ui.components.LiquidGlassSurface
-import com.example.ui.components.rememberHeroGlassPalette
-import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.LocalAppRes
+import com.example.ui.i18n.LocalDisplayConfig
 import com.example.ui.theme.AppCorners
-import com.example.ui.theme.IncomeGreen
+import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MonoAmountFontFamily
-import com.example.ui.theme.PendingAmber
-import com.example.ui.theme.PendingContainer
-import kotlin.math.roundToInt
+import java.time.Instant
+import java.time.ZoneId
 
 enum class SettingsSubPage {
     MAIN,
-    MONITORED_APPS,
     LANGUAGE,
+    REGION,
+    TIMEZONE,
+    DEFAULT_CURRENCY,
+    MONITORED_APPS,
     GEMINI_API_KEY
 }
 
@@ -107,13 +119,16 @@ fun SettingsScreen(
     configuredProviders: Set<AiProvider>,
     activeAiReady: Boolean,
     apiKeyTestState: ApiKeyTestUiState,
-    glassTransparencyPercent: Int,
     notificationPermissionGranted: Boolean,
     postNotificationGranted: Boolean = true,
     onRequestPostNotificationPermission: () -> Unit = {},
     subPage: SettingsSubPage,
     onSubPageChange: (SettingsSubPage) -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onSelectRegion: (String) -> Unit,
+    onSelectTimezone: (String) -> Unit,
+    onSelectTimeFormat: (TimeFormatMode) -> Unit,
+    onSelectDefaultCurrency: (String) -> Unit,
     onLoadStoredApiKey: suspend (AiProvider) -> String,
     onSaveProviderConfig: (AiProvider, String, String, String, String) -> Unit,
     onClearProviderKey: (AiProvider, String) -> Unit,
@@ -121,7 +136,6 @@ fun SettingsScreen(
     onListModels: suspend (AiProvider, String, String) -> List<String>,
     onResetApiKeyTestState: () -> Unit,
     onShowMessage: (String) -> Unit,
-    onGlassTransparencyChange: (Int) -> Unit,
     onSetHideWidgetAmount: (Boolean) -> Unit,
     onSetAutoRecordEnabled: (Boolean) -> Unit,
     onSetAutoRecordMode: (AutoRecordMode) -> Unit,
@@ -130,7 +144,6 @@ fun SettingsScreen(
     onAddCustomPackage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Back inside Settings sub-pages returns to Settings MAIN without changing FloatingNav collapse state
     BackHandler(enabled = subPage != SettingsSubPage.MAIN) {
         onSubPageChange(SettingsSubPage.MAIN)
     }
@@ -148,17 +161,44 @@ fun SettingsScreen(
             SettingsSubPage.MAIN -> SettingsMainContent(
                 settings = settings,
                 activeAiReady = activeAiReady,
-                glassTransparencyPercent = glassTransparencyPercent,
                 notificationPermissionGranted = notificationPermissionGranted,
                 postNotificationGranted = postNotificationGranted,
                 onRequestPostNotificationPermission = onRequestPostNotificationPermission,
                 onOpenApiKey = { onSubPageChange(SettingsSubPage.GEMINI_API_KEY) },
                 onOpenMonitoredApps = { onSubPageChange(SettingsSubPage.MONITORED_APPS) },
                 onOpenLanguage = { onSubPageChange(SettingsSubPage.LANGUAGE) },
-                onGlassTransparencyChange = onGlassTransparencyChange,
+                onOpenRegion = { onSubPageChange(SettingsSubPage.REGION) },
+                onOpenTimezone = { onSubPageChange(SettingsSubPage.TIMEZONE) },
+                onOpenCurrency = { onSubPageChange(SettingsSubPage.DEFAULT_CURRENCY) },
                 onSetHideWidgetAmount = onSetHideWidgetAmount,
                 onSetAutoRecordEnabled = onSetAutoRecordEnabled,
                 onSetAutoRecordMode = onSetAutoRecordMode
+            )
+
+            SettingsSubPage.LANGUAGE -> LanguageSubPage(
+                currentLanguage = settings.language,
+                onBack = { onSubPageChange(SettingsSubPage.MAIN) },
+                onSelectLanguage = onSelectLanguage
+            )
+
+            SettingsSubPage.REGION -> RegionSubPage(
+                currentRegionCode = settings.regionCode,
+                onBack = { onSubPageChange(SettingsSubPage.MAIN) },
+                onSelectRegion = onSelectRegion
+            )
+
+            SettingsSubPage.TIMEZONE -> TimezoneSubPage(
+                currentTimezoneSetting = settings.timezoneId,
+                currentTimeFormat = settings.timeFormat,
+                onBack = { onSubPageChange(SettingsSubPage.MAIN) },
+                onSelectTimezone = onSelectTimezone,
+                onSelectTimeFormat = onSelectTimeFormat
+            )
+
+            SettingsSubPage.DEFAULT_CURRENCY -> DefaultCurrencySubPage(
+                currentCurrencyCode = settings.defaultCurrency,
+                onBack = { onSubPageChange(SettingsSubPage.MAIN) },
+                onSelectCurrency = onSelectDefaultCurrency
             )
 
             SettingsSubPage.MONITORED_APPS -> MonitoredAppsSubPage(
@@ -167,12 +207,6 @@ fun SettingsScreen(
                 onTogglePackage = onTogglePackage,
                 onResetDefaults = onResetDefaultPackages,
                 onAddCustomPackage = onAddCustomPackage
-            )
-
-            SettingsSubPage.LANGUAGE -> LanguageSubPage(
-                currentLanguage = settings.language,
-                onBack = { onSubPageChange(SettingsSubPage.MAIN) },
-                onSelectLanguage = onSelectLanguage
             )
 
             SettingsSubPage.GEMINI_API_KEY -> GeminiApiKeySubPage(
@@ -206,6 +240,7 @@ private fun SettingsSectionHeader(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsNavRow(
     icon: ImageVector,
@@ -222,6 +257,7 @@ private fun SettingsNavRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 64.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag(testTag),
@@ -244,34 +280,37 @@ private fun SettingsNavRow(
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
+                softWrap = true,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                softWrap = true,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-        Surface(
-            color = badgeBg,
-            shape = AppCorners.BadgeShape
-        ) {
-            Text(
-                text = badgeText,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = badgeFg,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-            )
+            Surface(
+                color = badgeBg,
+                shape = AppCorners.BadgeShape
+            ) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = badgeFg,
+                    softWrap = true,
+                    maxLines = 2,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -289,8 +328,9 @@ internal fun SubPageBackButton(
     testTag: String
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = CircleShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.size(48.dp)
     ) {
         IconButton(
@@ -312,36 +352,57 @@ internal fun SubPageBackButton(
 private fun SettingsMainContent(
     settings: AutoRecordSettings,
     activeAiReady: Boolean,
-    glassTransparencyPercent: Int,
     notificationPermissionGranted: Boolean,
     postNotificationGranted: Boolean,
     onRequestPostNotificationPermission: () -> Unit,
     onOpenApiKey: () -> Unit,
     onOpenMonitoredApps: () -> Unit,
     onOpenLanguage: () -> Unit,
-    onGlassTransparencyChange: (Int) -> Unit,
+    onOpenRegion: () -> Unit,
+    onOpenTimezone: () -> Unit,
+    onOpenCurrency: () -> Unit,
     onSetHideWidgetAmount: (Boolean) -> Unit,
     onSetAutoRecordEnabled: (Boolean) -> Unit,
     onSetAutoRecordMode: (AutoRecordMode) -> Unit
 ) {
     val context = LocalContext.current
-    val strings = LocalAppStrings.current
-    val darkTheme = isSystemInDarkTheme()
-    val heroPalette = rememberHeroGlassPalette(
-        transparencyPercent = glassTransparencyPercent,
-        darkTheme = darkTheme
-    )
-    val cardBorder = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
+    val financeColors = LocalFinanceColors.current
+    val cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+
     val activeProvider = settings.activeAiProvider
     val aiStatusShort = when {
-        !activeProvider.requiresApiKey -> "${activeProvider.shortName} · ${strings.apiKeyLocalReadyBadge}"
-        activeAiReady -> "${activeProvider.shortName} · ${strings.apiKeyConfiguredBadge}"
-        else -> "${activeProvider.shortName} · ${strings.apiKeyUnconfiguredBadge}"
+        !activeProvider.requiresApiKey -> "${activeProvider.shortName} · ${appRes.str(R.string.api_key_local_ready_badge)}"
+        activeAiReady -> "${activeProvider.shortName} · ${appRes.str(R.string.api_key_configured_badge)}"
+        else -> "${activeProvider.shortName} · ${appRes.str(R.string.api_key_unconfigured_badge)}"
     }
     val autoLogShort = when {
-        !notificationPermissionGranted -> strings.notifDisabledPill
-        !settings.enabled -> strings.autoRecordPausedPill
-        else -> strings.autoModeLabel(settings.mode)
+        !notificationPermissionGranted -> appRes.str(R.string.notif_disabled_pill)
+        !settings.enabled -> appRes.str(R.string.auto_record_paused_pill)
+        else -> appRes.autoModeLabel(settings.mode)
+    }
+
+    val languageBadge = if (settings.language == AppLanguage.SYSTEM) {
+        "${appRes.str(R.string.follow_system)} (${config.resolvedLanguage.nativeLabel})"
+    } else {
+        settings.language.nativeLabel
+    }
+
+    val regionBadge = if (settings.regionCode == RegionCatalog.SYSTEM_CODE) {
+        "${appRes.str(R.string.follow_system)} (${config.regionLocale.country.ifBlank { "MY" }})"
+    } else {
+        "${RegionCatalog.displayNameFor(settings.regionCode, config.languageLocale)} (${settings.regionCode})"
+    }
+
+    val timezoneShort = if (settings.timezoneId == TimezoneCatalog.SYSTEM_ID) {
+        "${appRes.str(R.string.follow_system)} · ${TimezoneCatalog.formatOffset(config.zoneId)}"
+    } else {
+        "${config.zoneId.id.substringAfterLast('/').replace('_', ' ')} · ${TimezoneCatalog.formatOffset(config.zoneId)}"
+    }
+
+    val currencyInfo = remember(config.defaultCurrency, config.languageLocale, config.regionLocale) {
+        CurrencyCatalog.infoFor(config.defaultCurrency, config.languageLocale, config.regionLocale)
     }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -350,24 +411,24 @@ private fun SettingsMainContent(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("settings_list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Text(
-                    text = strings.settingsTitle,
+                    text = appRes.str(R.string.settings_title),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
 
-            // Emerald Liquid Glass Status Hero Card
+            // Solid Emerald Status Hero Card
             item {
-                LiquidGlassSurface(
-                    palette = heroPalette,
-                    transparencyPercent = glassTransparencyPercent,
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = financeColors.heroCardBg),
                     shape = AppCorners.HeroShape,
-                    elevation = 8.dp,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -383,19 +444,23 @@ private fun SettingsMainContent(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = strings.appBrandTitle,
+                                    text = appRes.str(R.string.app_brand_title),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = heroPalette.contentPrimary
+                                    color = financeColors.heroContentPrimary
                                 )
                                 Text(
-                                    text = strings.settingsSubtitle,
+                                    text = appRes.str(
+                                        R.string.settings_subtitle,
+                                        config.defaultCurrency,
+                                        config.zoneId.id
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = heroPalette.contentSecondary
+                                    color = financeColors.heroContentSecondary
                                 )
                             }
                             Surface(
-                                color = heroPalette.activePillColor,
+                                color = financeColors.heroSubCardBg,
                                 shape = AppCorners.ControlShape,
                                 modifier = Modifier.size(44.dp)
                             ) {
@@ -403,7 +468,7 @@ private fun SettingsMainContent(
                                     Icon(
                                         imageVector = Icons.Filled.AutoAwesome,
                                         contentDescription = null,
-                                        tint = heroPalette.contentPrimary,
+                                        tint = financeColors.heroContentPrimary,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
@@ -415,10 +480,11 @@ private fun SettingsMainContent(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Surface(
-                                color = heroPalette.activePillColor,
+                                color = financeColors.heroSubCardBg,
                                 shape = AppCorners.ControlShape,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .defaultMinSize(minHeight = 56.dp)
                                     .clip(AppCorners.ControlShape)
                                     .clickable(onClick = onOpenApiKey)
                             ) {
@@ -427,26 +493,27 @@ private fun SettingsMainContent(
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Text(
-                                        text = strings.settingsHeroAiLabel,
+                                        text = appRes.str(R.string.settings_hero_ai_label),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = heroPalette.contentSecondary
+                                        color = financeColors.heroContentSecondary
                                     )
                                     Text(
                                         text = aiStatusShort,
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = heroPalette.contentPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        color = financeColors.heroContentPrimary,
+                                        softWrap = true,
+                                        maxLines = 2
                                     )
                                 }
                             }
 
                             Surface(
-                                color = heroPalette.activePillColor,
+                                color = financeColors.heroSubCardBg,
                                 shape = AppCorners.ControlShape,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .defaultMinSize(minHeight = 56.dp)
                                     .clip(AppCorners.ControlShape)
                                     .clickable {
                                         if (!notificationPermissionGranted) {
@@ -461,17 +528,17 @@ private fun SettingsMainContent(
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Text(
-                                        text = strings.settingsHeroAutoLogLabel,
+                                        text = appRes.str(R.string.settings_hero_auto_log_label),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = heroPalette.contentSecondary
+                                        color = financeColors.heroContentSecondary
                                     )
                                     Text(
                                         text = autoLogShort,
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = heroPalette.contentPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        color = financeColors.heroContentPrimary,
+                                        softWrap = true,
+                                        maxLines = 2
                                     )
                                 }
                             }
@@ -480,15 +547,15 @@ private fun SettingsMainContent(
                 }
             }
 
-            // Section 1: AI & Preferences (Grouped Card)
+            // Section 1: AI & Monitored Apps
             item {
-                SettingsSectionHeader(title = strings.settingsSectionPreferences)
+                SettingsSectionHeader(title = appRes.str(R.string.settings_section_preferences))
             }
 
             item {
                 Card(
                     shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -498,25 +565,25 @@ private fun SettingsMainContent(
                             iconBg = if (activeAiReady) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
-                                PendingContainer
+                                financeColors.pendingContainer
                             },
                             iconTint = if (activeAiReady) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
-                                PendingAmber
+                                financeColors.onPendingContainer
                             },
-                            title = strings.apiKeySettingTitle,
-                            subtitle = strings.apiKeySettingDesc,
+                            title = appRes.str(R.string.api_key_setting_title),
+                            subtitle = appRes.str(R.string.api_key_setting_desc),
                             badgeText = aiStatusShort,
                             badgeBg = if (activeAiReady) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                MaterialTheme.colorScheme.primaryContainer
                             } else {
-                                PendingContainer
+                                financeColors.pendingContainer
                             },
                             badgeFg = if (activeAiReady) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
-                                PendingAmber
+                                financeColors.onPendingContainer
                             },
                             onClick = onOpenApiKey,
                             testTag = "open_api_key_subpage_card"
@@ -525,36 +592,21 @@ private fun SettingsMainContent(
                         HorizontalDivider(
                             modifier = Modifier.padding(start = 72.dp, end = 16.dp),
                             thickness = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
-
-                        SettingsNavRow(
-                            icon = Icons.Filled.Language,
-                            iconBg = MaterialTheme.colorScheme.primaryContainer,
-                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            title = strings.languageSettingTitle,
-                            subtitle = strings.languageSettingDesc,
-                            badgeText = settings.language.nativeLabel,
-                            badgeBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                            badgeFg = MaterialTheme.colorScheme.onPrimaryContainer,
-                            onClick = onOpenLanguage,
-                            testTag = "open_language_subpage_card"
-                        )
-
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 72.dp, end = 16.dp),
-                            thickness = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            color = MaterialTheme.colorScheme.outlineVariant
                         )
 
                         SettingsNavRow(
                             icon = Icons.Filled.Apps,
                             iconBg = MaterialTheme.colorScheme.secondaryContainer,
                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            title = strings.monitoredAppsCardTitle,
-                            subtitle = strings.monitoredAppsCardSubtitle,
-                            badgeText = strings.monitoredAppsSummary(settings.selectedPackages.size),
-                            badgeBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                            title = appRes.str(R.string.monitored_apps_card_title),
+                            subtitle = appRes.str(R.string.monitored_apps_card_subtitle),
+                            badgeText = appRes.plurals(
+                                R.plurals.monitored_apps_summary,
+                                settings.selectedPackages.size,
+                                settings.selectedPackages.size
+                            ),
+                            badgeBg = MaterialTheme.colorScheme.secondaryContainer,
                             badgeFg = MaterialTheme.colorScheme.onSecondaryContainer,
                             onClick = onOpenMonitoredApps,
                             testTag = "open_monitored_apps_subpage_card"
@@ -563,212 +615,159 @@ private fun SettingsMainContent(
                 }
             }
 
-            // Section 2: Appearance & Widgets
+            // Section 2: Language, Region, Timezone & Currency (Independent settings)
             item {
-                SettingsSectionHeader(title = strings.settingsSectionAppearance)
+                SettingsSectionHeader(title = appRes.str(R.string.settings_section_locale_currency))
             }
 
             item {
                 Card(
                     shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = AppCorners.ControlShape,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            Icons.Filled.Palette,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                                Text(strings.appearanceTitle, style = MaterialTheme.typography.titleMedium)
-                            }
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                                shape = AppCorners.BadgeShape
-                            ) {
-                                Text(
-                                    text = "${glassTransparencyPercent}%",
-                                    fontFamily = MonoAmountFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier
-                                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                                        .testTag("glass_transparency_value")
-                                )
-                            }
-                        }
-
-                        LiquidGlassSurface(
-                            palette = heroPalette,
-                            transparencyPercent = glassTransparencyPercent,
-                            shape = AppCorners.ControlShape,
-                            elevation = 4.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("glass_preview_card")
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        Icons.Filled.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = heroPalette.contentPrimary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Column {
-                                        Text(
-                                            text = strings.glassPreviewTitle,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = heroPalette.contentPrimary
-                                        )
-                                        Text(
-                                            text = strings.glassPreviewSubtitle,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = heroPalette.contentSecondary
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "RM 15.50",
-                                    fontFamily = MonoAmountFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = heroPalette.contentPrimary
-                                )
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(strings.glassTransparencyLabel, style = MaterialTheme.typography.titleSmall)
-                            Slider(
-                                value = glassTransparencyPercent.toFloat(),
-                                onValueChange = { raw ->
-                                    onGlassTransparencyChange(raw.roundToInt().coerceIn(0, 80))
-                                },
-                                valueRange = 0f..80f,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("glass_transparency_slider")
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    strings.glassOpaqueLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    strings.glassDefaultLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    strings.glassTranslucentLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                listOf(0, 35, 65).forEach { preset ->
-                                    FilterChip(
-                                        selected = glassTransparencyPercent == preset,
-                                        onClick = { onGlassTransparencyChange(preset) },
-                                        shape = AppCorners.ControlShape,
-                                        label = {
-                                            Text(
-                                                text = "$preset%",
-                                                fontFamily = MonoAmountFontFamily,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        }
-
-                        HorizontalDivider(
-                            thickness = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        SettingsNavRow(
+                            icon = Icons.Filled.Language,
+                            iconBg = MaterialTheme.colorScheme.primaryContainer,
+                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            title = appRes.str(R.string.language_setting_title),
+                            subtitle = appRes.str(R.string.language_setting_desc),
+                            badgeText = languageBadge,
+                            badgeBg = MaterialTheme.colorScheme.primaryContainer,
+                            badgeFg = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenLanguage,
+                            testTag = "open_language_subpage_card"
                         )
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 12.dp)
-                            ) {
-                                Text(strings.hideWidgetAmountTitle, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    text = strings.hideWidgetAmountDesc,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked = settings.hideWidgetAmount,
-                                onCheckedChange = onSetHideWidgetAmount,
-                                modifier = Modifier.testTag("hide_widget_amount_switch")
-                            )
-                        }
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        SettingsNavRow(
+                            icon = Icons.Filled.Public,
+                            iconBg = MaterialTheme.colorScheme.tertiaryContainer,
+                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                            title = appRes.str(R.string.region_setting_title),
+                            subtitle = appRes.str(R.string.region_setting_desc),
+                            badgeText = regionBadge,
+                            badgeBg = MaterialTheme.colorScheme.tertiaryContainer,
+                            badgeFg = MaterialTheme.colorScheme.onTertiaryContainer,
+                            onClick = onOpenRegion,
+                            testTag = "open_region_subpage_card"
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        SettingsNavRow(
+                            icon = Icons.Filled.Schedule,
+                            iconBg = MaterialTheme.colorScheme.secondaryContainer,
+                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            title = appRes.str(R.string.timezone_setting_title),
+                            subtitle = appRes.str(R.string.timezone_setting_desc),
+                            badgeText = timezoneShort,
+                            badgeBg = MaterialTheme.colorScheme.secondaryContainer,
+                            badgeFg = MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClick = onOpenTimezone,
+                            testTag = "open_timezone_subpage_card"
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        SettingsNavRow(
+                            icon = Icons.Filled.AttachMoney,
+                            iconBg = financeColors.incomeContainer,
+                            iconTint = financeColors.onIncomeContainer,
+                            title = appRes.str(R.string.currency_setting_title),
+                            subtitle = appRes.str(R.string.currency_setting_desc),
+                            badgeText = "${currencyInfo.code} · ${currencyInfo.symbol}",
+                            badgeBg = financeColors.incomeContainer,
+                            badgeFg = financeColors.onIncomeContainer,
+                            onClick = onOpenCurrency,
+                            testTag = "open_currency_subpage_card"
+                        )
                     }
                 }
             }
 
-            // Section 3: Auto-Log Engine (Unified Card)
+            // Section 3: Widgets (Opaque card, liquid glass removed)
             item {
-                SettingsSectionHeader(title = strings.settingsSectionAutoLog)
+                SettingsSectionHeader(title = appRes.str(R.string.settings_section_appearance))
             }
 
             item {
                 Card(
                     shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                    border = cardBorder,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = AppCorners.ControlShape,
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Filled.VisibilityOff,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        ) {
+                            Text(appRes.str(R.string.hide_widget_amount_title), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = appRes.str(
+                                    R.string.hide_widget_amount_desc,
+                                    CurrencyCatalog.displayPrefix(config.defaultCurrency, config.regionLocale)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = settings.hideWidgetAmount,
+                            onCheckedChange = onSetHideWidgetAmount,
+                            modifier = Modifier.testTag("hide_widget_amount_switch")
+                        )
+                    }
+                }
+            }
+
+            // Section 4: Auto-Log Engine
+            item {
+                SettingsSectionHeader(title = appRes.str(R.string.settings_section_auto_log))
+            }
+
+            item {
+                Card(
+                    shape = AppCorners.CardShape,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -778,9 +777,9 @@ private fun SettingsMainContent(
                     ) {
                         Surface(
                             color = if (notificationPermissionGranted) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                financeColors.incomeContainer
                             } else {
-                                PendingContainer.copy(alpha = 0.85f)
+                                financeColors.pendingContainer
                             },
                             shape = AppCorners.ControlShape,
                             modifier = Modifier.fillMaxWidth()
@@ -797,25 +796,42 @@ private fun SettingsMainContent(
                                         Icons.Filled.Warning
                                     },
                                     contentDescription = null,
-                                    tint = if (notificationPermissionGranted) IncomeGreen else PendingAmber
+                                    tint = if (notificationPermissionGranted) {
+                                        financeColors.income
+                                    } else {
+                                        financeColors.pending
+                                    }
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = if (notificationPermissionGranted) {
-                                            strings.notifGrantedTitle
+                                        text = appRes.str(
+                                            if (notificationPermissionGranted) {
+                                                R.string.notif_granted_title
+                                            } else {
+                                                R.string.notif_missing_title
+                                            }
+                                        ),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = if (notificationPermissionGranted) {
+                                            financeColors.onIncomeContainer
                                         } else {
-                                            strings.notifMissingTitle
-                                        },
-                                        style = MaterialTheme.typography.titleSmall
+                                            financeColors.onPendingContainer
+                                        }
                                     )
                                     Text(
-                                        text = if (notificationPermissionGranted) {
-                                            strings.notifGrantedDesc
-                                        } else {
-                                            strings.notifMissingDesc
-                                        },
+                                        text = appRes.str(
+                                            if (notificationPermissionGranted) {
+                                                R.string.notif_granted_desc
+                                            } else {
+                                                R.string.notif_missing_desc
+                                            }
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (notificationPermissionGranted) {
+                                            financeColors.onIncomeContainer.copy(alpha = 0.85f)
+                                        } else {
+                                            financeColors.onPendingContainer.copy(alpha = 0.85f)
+                                        }
                                     )
                                 }
                             }
@@ -826,7 +842,7 @@ private fun SettingsMainContent(
                             shape = AppCorners.ControlShape,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("open_notification_access_button")
                         ) {
                             Icon(
@@ -838,13 +854,18 @@ private fun SettingsMainContent(
                                 contentDescription = null
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (notificationPermissionGranted) strings.manageNotifAccess else strings.grantNotifAccess)
+                            Text(
+                                appRes.str(
+                                    if (notificationPermissionGranted) {
+                                        R.string.manage_notif_access
+                                    } else {
+                                        R.string.grant_notif_access
+                                    }
+                                )
+                            )
                         }
 
-                        HorizontalDivider(
-                            thickness = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
+                        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -856,9 +877,9 @@ private fun SettingsMainContent(
                                     .weight(1f)
                                     .padding(end = 12.dp)
                             ) {
-                                Text(strings.enableAutoRecordTitle, style = MaterialTheme.typography.titleSmall)
+                                Text(appRes.str(R.string.enable_auto_record_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    text = strings.enableAutoRecordDesc,
+                                    text = appRes.str(R.string.enable_auto_record_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -870,29 +891,27 @@ private fun SettingsMainContent(
                             )
                         }
 
-                        HorizontalDivider(
-                            thickness = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
+                        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
-                        Text(strings.autoModeTitle, style = MaterialTheme.typography.titleSmall)
+                        Text(appRes.str(R.string.auto_mode_title), style = MaterialTheme.typography.titleSmall)
 
                         AutoRecordMode.entries.forEach { mode ->
                             val selected = settings.mode == mode
                             Surface(
                                 color = if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                    MaterialTheme.colorScheme.primaryContainer
                                 } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                    MaterialTheme.colorScheme.surfaceContainerLow
                                 },
                                 border = if (selected) {
-                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+                                    BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary)
                                 } else {
-                                    null
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                                 },
                                 shape = AppCorners.ControlShape,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 56.dp)
                                     .clip(AppCorners.ControlShape)
                                     .clickable { onSetAutoRecordMode(mode) }
                                     .testTag("mode_${mode.name}")
@@ -908,32 +927,38 @@ private fun SettingsMainContent(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Column {
                                         Text(
-                                            text = strings.autoModeLabel(mode),
+                                            text = appRes.autoModeLabel(mode),
                                             style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            }
                                         )
                                         Text(
-                                            text = strings.autoModeDesc(mode),
+                                            text = appRes.autoModeDesc(mode),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
                                         )
                                     }
                                 }
                             }
                         }
 
-                        HorizontalDivider(
-                            thickness = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
+                        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
-                        // Reminder Notification Permission (Android 13+ POST_NOTIFICATIONS, distinct from Notification Listener)
                         Surface(
                             color = if (postNotificationGranted) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                MaterialTheme.colorScheme.primaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                MaterialTheme.colorScheme.surfaceContainerLow
                             },
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             shape = AppCorners.ControlShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -952,20 +977,22 @@ private fun SettingsMainContent(
                                             Icons.Filled.NotificationsOff
                                         },
                                         contentDescription = null,
-                                        tint = if (postNotificationGranted) IncomeGreen else PendingAmber,
+                                        tint = if (postNotificationGranted) financeColors.income else financeColors.pending,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = strings.pendingNotification.postNotifTitle,
+                                        text = appRes.str(R.string.post_notif_title),
                                         style = MaterialTheme.typography.titleSmall
                                     )
                                 }
                                 Text(
-                                    text = if (postNotificationGranted) {
-                                        strings.pendingNotification.postNotifGrantedDesc
-                                    } else {
-                                        strings.pendingNotification.postNotifMissingDesc
-                                    },
+                                    text = appRes.str(
+                                        if (postNotificationGranted) {
+                                            R.string.post_notif_granted_desc
+                                        } else {
+                                            R.string.post_notif_missing_desc
+                                        }
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -974,14 +1001,17 @@ private fun SettingsMainContent(
                                     shape = AppCorners.ControlShape,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .testTag("post_notification_permission_button")
                                 ) {
                                     Text(
-                                        if (postNotificationGranted) {
-                                            strings.pendingNotification.postNotifManageBtn
-                                        } else {
-                                            strings.pendingNotification.postNotifGrantBtn
-                                        }
+                                        appRes.str(
+                                            if (postNotificationGranted) {
+                                                R.string.post_notif_manage_btn
+                                            } else {
+                                                R.string.post_notif_grant_btn
+                                            }
+                                        )
                                     )
                                 }
                             }
@@ -990,17 +1020,15 @@ private fun SettingsMainContent(
                 }
             }
 
-            // Section 4: Privacy & Widget Guide
+            // Section 5: Privacy & Widget Guide
             item {
-                SettingsSectionHeader(title = strings.settingsSectionPrivacy)
+                SettingsSectionHeader(title = appRes.str(R.string.settings_section_privacy))
             }
 
             item {
                 Card(
                     shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1018,18 +1046,15 @@ private fun SettingsMainContent(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
-                            Text(strings.privacyTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(appRes.str(R.string.privacy_title), style = MaterialTheme.typography.titleSmall)
                         }
                         Text(
-                            text = strings.privacyBullets,
+                            text = appRes.str(R.string.privacy_bullets),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        HorizontalDivider(
-                            thickness = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
+                        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1041,13 +1066,797 @@ private fun SettingsMainContent(
                                 tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(18.dp)
                             )
-                            Text(strings.widgetGuideTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(appRes.str(R.string.widget_guide_title), style = MaterialTheme.typography.titleSmall)
                         }
                         Text(
-                            text = strings.widgetGuideBullets,
+                            text = appRes.str(R.string.widget_guide_bullets),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageSubPage(
+    currentLanguage: AppLanguage,
+    onBack: () -> Unit,
+    onSelectLanguage: (AppLanguage) -> Unit
+) {
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 640.dp)
+                .testTag("language_subpage"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SubPageBackButton(
+                        onClick = onBack,
+                        contentDescription = appRes.str(R.string.back),
+                        testTag = "language_subpage_back"
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(appRes.str(R.string.language_subpage_title), style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            text = appRes.str(R.string.language_subpage_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            items(AppLanguage.entries) { lang ->
+                val selected = currentLanguage == lang
+                val title = if (lang == AppLanguage.SYSTEM) {
+                    appRes.str(R.string.follow_system)
+                } else {
+                    lang.nativeLabel
+                }
+                val subtitle = when (lang) {
+                    AppLanguage.SYSTEM -> "${appRes.str(R.string.follow_system_desc_lang)} (${config.resolvedLanguage.nativeLabel})"
+                    AppLanguage.ZH_CN -> "随手记 · 简体中文界面"
+                    AppLanguage.ZH_TW -> "隨手記 · 繁體中文介面"
+                    AppLanguage.EN -> "SnapLedger · English UI"
+                    AppLanguage.MS -> "SnapLedger · Antaramuka Bahasa Melayu"
+                    AppLanguage.ID -> "SnapLedger · Antarmuka Bahasa Indonesia"
+                    AppLanguage.TH -> "SnapLedger · อินเทอร์เฟซภาษาไทย"
+                }
+
+                Card(
+                    shape = AppCorners.CardShape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLowest
+                        }
+                    ),
+                    border = if (selected) {
+                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 64.dp)
+                        .clip(AppCorners.CardShape)
+                        .clickable { onSelectLanguage(lang) }
+                        .testTag("lang_option_${lang.code}")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = { onSelectLanguage(lang) }
+                        )
+                        Surface(
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            shape = AppCorners.BadgeShape
+                        ) {
+                            Text(
+                                text = lang.code.uppercase(),
+                                fontFamily = MonoAmountFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                        if (selected) {
+                            Icon(
+                                Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RegionSubPage(
+    currentRegionCode: String,
+    onBack: () -> Unit,
+    onSelectRegion: (String) -> Unit
+) {
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val allRegions = remember(config.languageLocale) {
+        RegionCatalog.availableRegions(config.languageLocale)
+    }
+    val filteredRegions = remember(allRegions, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) {
+            allRegions
+        } else {
+            allRegions.filter {
+                it.code.lowercase().contains(q) || it.displayName.lowercase().contains(q)
+            }
+        }
+    }
+    val today = remember(config.zoneId) { LedgerTime.today(config.zoneId) }
+    val normalizedCurrent = RegionCatalog.normalizeCode(currentRegionCode)
+    val systemLocalePreview = remember { RegionCatalog.resolveRegionLocale(RegionCatalog.SYSTEM_CODE) }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 640.dp)
+                .testTag("region_subpage"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SubPageBackButton(
+                        onClick = onBack,
+                        contentDescription = appRes.str(R.string.back),
+                        testTag = "region_subpage_back"
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(appRes.str(R.string.region_subpage_title), style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            text = appRes.str(R.string.region_subpage_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text(appRes.str(R.string.region_search_placeholder)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appRes.str(R.string.search_desc)) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Filled.Close, contentDescription = appRes.str(R.string.clear_search_desc))
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = AppCorners.ControlShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("region_search_input")
+                )
+            }
+
+            if (searchQuery.isBlank()) {
+                val systemSelected = normalizedCurrent == RegionCatalog.SYSTEM_CODE
+                val sysDateSample = LedgerTime.formatLocalDate(today, systemLocalePreview)
+                val sysNumSample = MoneyFormatter.samplePlaceholder(config.defaultCurrency, systemLocalePreview)
+                item(key = "region_system") {
+                    Card(
+                        shape = AppCorners.CardShape,
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (systemSelected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            }
+                        ),
+                        border = if (systemSelected) {
+                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 64.dp)
+                            .clip(AppCorners.CardShape)
+                            .clickable { onSelectRegion(RegionCatalog.SYSTEM_CODE) }
+                            .testTag("region_option_system")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            RadioButton(
+                                selected = systemSelected,
+                                onClick = { onSelectRegion(RegionCatalog.SYSTEM_CODE) }
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = appRes.str(R.string.follow_system),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = if (systemSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                                Text(
+                                    text = appRes.str(
+                                        R.string.follow_system_desc_region,
+                                        systemLocalePreview.country.ifBlank { "MY" }
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = appRes.str(R.string.region_preview_sample, sysDateSample, sysNumSample),
+                                    fontFamily = MonoAmountFontFamily,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            items(filteredRegions, key = { it.code }) { region ->
+                val selected = normalizedCurrent == region.code
+                val itemLocale = remember(region.code) { RegionCatalog.resolveRegionLocale(region.code) }
+                val datePreview = remember(region.code, today) { LedgerTime.formatLocalDate(today, itemLocale) }
+                val numPreview = remember(region.code, config.defaultCurrency) {
+                    MoneyFormatter.samplePlaceholder(config.defaultCurrency, itemLocale)
+                }
+
+                Card(
+                    shape = AppCorners.CardShape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLowest
+                        }
+                    ),
+                    border = if (selected) {
+                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 60.dp)
+                        .clip(AppCorners.CardShape)
+                        .clickable { onSelectRegion(region.code) }
+                        .testTag("region_option_${region.code}")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = { onSelectRegion(region.code) }
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = AppCorners.BadgeShape
+                        ) {
+                            Text(
+                                text = region.code,
+                                fontFamily = MonoAmountFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = region.displayName,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                            Text(
+                                text = appRes.str(R.string.region_preview_sample, datePreview, numPreview),
+                                fontFamily = MonoAmountFontFamily,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TimezoneSubPage(
+    currentTimezoneSetting: String,
+    currentTimeFormat: TimeFormatMode,
+    onBack: () -> Unit,
+    onSelectTimezone: (String) -> Unit,
+    onSelectTimeFormat: (TimeFormatMode) -> Unit
+) {
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val nowMs = remember { Instant.now().toEpochMilli() }
+    val allZones = remember(config.languageLocale) {
+        TimezoneCatalog.availableTimezones(config.languageLocale)
+    }
+    val filteredZones = remember(allZones, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) {
+            allZones
+        } else {
+            allZones.filter {
+                it.id.lowercase().contains(q) ||
+                    it.displayName.lowercase().contains(q) ||
+                    it.offsetLabel.lowercase().contains(q)
+            }
+        }
+    }
+    val normalizedCurrent = TimezoneCatalog.normalizeId(currentTimezoneSetting)
+    val systemZone = remember { ZoneId.systemDefault() }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 640.dp)
+                .testTag("timezone_subpage"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SubPageBackButton(
+                        onClick = onBack,
+                        contentDescription = appRes.str(R.string.back),
+                        testTag = "timezone_subpage_back"
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(appRes.str(R.string.timezone_subpage_title), style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            text = appRes.str(R.string.timezone_subpage_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            // 12h / 24h / Follow System Time Format Selector Card
+            item {
+                Card(
+                    shape = AppCorners.CardShape,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(appRes.str(R.string.time_format_title), style = MaterialTheme.typography.titleSmall)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TimeFormatMode.entries.forEach { mode ->
+                                val label = when (mode) {
+                                    TimeFormatMode.SYSTEM -> appRes.str(R.string.time_format_system)
+                                    TimeFormatMode.HOUR_12 -> appRes.str(R.string.time_format_12h)
+                                    TimeFormatMode.HOUR_24 -> appRes.str(R.string.time_format_24h)
+                                }
+                                FilterChip(
+                                    selected = currentTimeFormat == mode,
+                                    onClick = { onSelectTimeFormat(mode) },
+                                    shape = AppCorners.ControlShape,
+                                    label = { Text(label) },
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 44.dp)
+                                        .testTag("time_format_${mode.code}")
+                                )
+                            }
+                        }
+                        Text(
+                            text = appRes.str(
+                                R.string.timezone_current_time_preview,
+                                LedgerTime.formatFullDateTime(
+                                    nowMs,
+                                    config.zoneId,
+                                    config.regionLocale,
+                                    config.use24Hour
+                                )
+                            ),
+                            fontFamily = MonoAmountFontFamily,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text(appRes.str(R.string.timezone_search_placeholder)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appRes.str(R.string.search_desc)) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Filled.Close, contentDescription = appRes.str(R.string.clear_search_desc))
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = AppCorners.ControlShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("timezone_search_input")
+                )
+            }
+
+            if (searchQuery.isBlank()) {
+                val systemSelected = normalizedCurrent == TimezoneCatalog.SYSTEM_ID
+                item(key = "timezone_system") {
+                    Card(
+                        shape = AppCorners.CardShape,
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (systemSelected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            }
+                        ),
+                        border = if (systemSelected) {
+                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 64.dp)
+                            .clip(AppCorners.CardShape)
+                            .clickable { onSelectTimezone(TimezoneCatalog.SYSTEM_ID) }
+                            .testTag("timezone_option_system")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            RadioButton(
+                                selected = systemSelected,
+                                onClick = { onSelectTimezone(TimezoneCatalog.SYSTEM_ID) }
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = appRes.str(R.string.follow_system),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = if (systemSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                                Text(
+                                    text = appRes.str(
+                                        R.string.follow_system_desc_timezone,
+                                        systemZone.id,
+                                        TimezoneCatalog.formatOffset(systemZone)
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            items(filteredZones, key = { it.id }) { tz ->
+                val selected = normalizedCurrent == tz.id
+                val preview = remember(tz.id, config.regionLocale, config.use24Hour) {
+                    LedgerTime.formatFullDateTime(
+                        nowMs,
+                        ZoneId.of(tz.id),
+                        config.regionLocale,
+                        config.use24Hour
+                    )
+                }
+
+                Card(
+                    shape = AppCorners.CardShape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLowest
+                        }
+                    ),
+                    border = if (selected) {
+                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 64.dp)
+                        .clip(AppCorners.CardShape)
+                        .clickable { onSelectTimezone(tz.id) }
+                        .testTag("timezone_option_${tz.id}")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = { onSelectTimezone(tz.id) }
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tz.displayName,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                            Text(
+                                text = "${tz.id} · ${tz.offsetLabel}",
+                                fontFamily = MonoAmountFontFamily,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = appRes.str(R.string.timezone_current_time_preview, preview),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DefaultCurrencySubPage(
+    currentCurrencyCode: String,
+    onBack: () -> Unit,
+    onSelectCurrency: (String) -> Unit
+) {
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val allCurrencies = remember(config.languageLocale, config.regionLocale) {
+        CurrencyCatalog.availableCurrencies(config.languageLocale, config.regionLocale)
+    }
+    val filteredCurrencies = remember(allCurrencies, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) {
+            allCurrencies
+        } else {
+            allCurrencies.filter {
+                it.code.lowercase().contains(q) ||
+                    it.displayName.lowercase().contains(q) ||
+                    it.symbol.lowercase().contains(q)
+            }
+        }
+    }
+    val normalizedCurrent = CurrencyCatalog.normalizeCode(currentCurrencyCode)
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 640.dp)
+                .testTag("currency_subpage"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SubPageBackButton(
+                        onClick = onBack,
+                        contentDescription = appRes.str(R.string.back),
+                        testTag = "currency_subpage_back"
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(appRes.str(R.string.currency_subpage_title), style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            text = appRes.str(R.string.currency_subpage_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text(appRes.str(R.string.currency_search_placeholder)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appRes.str(R.string.search_desc)) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Filled.Close, contentDescription = appRes.str(R.string.clear_search_desc))
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = AppCorners.ControlShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("currency_search_input")
+                )
+            }
+
+            items(filteredCurrencies, key = { it.code }) { currency ->
+                val selected = normalizedCurrent == currency.code
+                val decimalsLabel = appRes.plurals(
+                    R.plurals.currency_decimal_digits,
+                    currency.fractionDigits,
+                    currency.fractionDigits
+                )
+                val sampleFormatted = remember(currency.code, config.regionLocale) {
+                    MoneyFormatter.format(
+                        amountMinor = when (currency.fractionDigits) {
+                            0 -> 500L
+                            else -> 1250L
+                        },
+                        currencyCode = currency.code,
+                        regionLocale = config.regionLocale
+                    )
+                }
+
+                Card(
+                    shape = AppCorners.CardShape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLowest
+                        }
+                    ),
+                    border = if (selected) {
+                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 64.dp)
+                        .clip(AppCorners.CardShape)
+                        .clickable { onSelectCurrency(currency.code) }
+                        .testTag("currency_option_${currency.code}")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = { onSelectCurrency(currency.code) }
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = AppCorners.BadgeShape
+                        ) {
+                            Text(
+                                text = currency.code,
+                                fontFamily = MonoAmountFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = currency.displayName,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                            Text(
+                                text = "${currency.symbol} · $decimalsLabel · $sampleFormatted",
+                                fontFamily = MonoAmountFontFamily,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (selected) {
+                            Icon(
+                                Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
@@ -1064,8 +1873,8 @@ private fun MonitoredAppsSubPage(
     onAddCustomPackage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val strings = LocalAppStrings.current
-    val cardBorder = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+    val appRes = LocalAppRes.current
+    val cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var customPkgInput by rememberSaveable { mutableStateOf("") }
 
@@ -1110,7 +1919,7 @@ private fun MonitoredAppsSubPage(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("monitored_apps_subpage"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -1126,13 +1935,17 @@ private fun MonitoredAppsSubPage(
                     ) {
                         SubPageBackButton(
                             onClick = onBack,
-                            contentDescription = strings.back,
+                            contentDescription = appRes.str(R.string.back),
                             testTag = "apps_subpage_back"
                         )
                         Column {
-                            Text(strings.monitoredAppsSubpageTitle, style = MaterialTheme.typography.headlineSmall)
+                            Text(appRes.str(R.string.monitored_apps_subpage_title), style = MaterialTheme.typography.headlineSmall)
                             Text(
-                                strings.monitoredAppsSummary(settings.selectedPackages.size),
+                                appRes.plurals(
+                                    R.plurals.monitored_apps_summary,
+                                    settings.selectedPackages.size,
+                                    settings.selectedPackages.size
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -1141,16 +1954,18 @@ private fun MonitoredAppsSubPage(
 
                     TextButton(
                         onClick = onResetDefaults,
-                        modifier = Modifier.testTag("reset_default_apps_btn")
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("reset_default_apps_btn")
                     ) {
-                        Text(strings.resetDefaultsBtn)
+                        Text(appRes.str(R.string.reset_defaults_btn))
                     }
                 }
             }
 
             item {
                 Text(
-                    text = strings.monitoredAppsSubpageDesc,
+                    text = appRes.str(R.string.monitored_apps_subpage_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp)
@@ -1161,12 +1976,12 @@ private fun MonitoredAppsSubPage(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text(strings.monitoredAppsSearchPlaceholder) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = strings.searchDesc) },
+                    placeholder = { Text(appRes.str(R.string.monitored_apps_search_placeholder)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appRes.str(R.string.search_desc)) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Filled.Close, contentDescription = strings.clearSearchDesc)
+                                Icon(Icons.Filled.Close, contentDescription = appRes.str(R.string.clear_search_desc))
                             }
                         }
                     },
@@ -1181,7 +1996,7 @@ private fun MonitoredAppsSubPage(
             item {
                 Card(
                     shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1195,6 +2010,7 @@ private fun MonitoredAppsSubPage(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 52.dp)
                                     .clip(AppCorners.ControlShape)
                                     .clickable { onTogglePackage(app.packageName) }
                                     .padding(vertical = 6.dp, horizontal = 4.dp)
@@ -1217,7 +2033,7 @@ private fun MonitoredAppsSubPage(
                                                 shape = AppCorners.BadgeShape
                                             ) {
                                                 Text(
-                                                    strings.installedOnDeviceBadge,
+                                                    appRes.str(R.string.installed_on_device_badge),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1233,24 +2049,19 @@ private fun MonitoredAppsSubPage(
                                 }
                             }
                             if (idx < filteredPresets.lastIndex) {
-                                HorizontalDivider(
-                                    thickness = 0.75.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                                )
+                                HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
                             }
                         }
 
                         if (customPackages.isNotEmpty()) {
-                            HorizontalDivider(
-                                thickness = 0.75.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                            )
+                            HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text(strings.customPackagesHeader, style = MaterialTheme.typography.labelMedium)
+                            Text(appRes.str(R.string.custom_packages_header), style = MaterialTheme.typography.labelMedium)
                             customPackages.forEach { pkg ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .clip(AppCorners.ControlShape)
                                         .clickable { onTogglePackage(pkg) }
                                         .padding(vertical = 4.dp),
@@ -1271,7 +2082,7 @@ private fun MonitoredAppsSubPage(
             item {
                 Card(
                     shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1285,7 +2096,7 @@ private fun MonitoredAppsSubPage(
                         OutlinedTextField(
                             value = customPkgInput,
                             onValueChange = { customPkgInput = it },
-                            placeholder = { Text(strings.customPackagePlaceholder) },
+                            placeholder = { Text(appRes.str(R.string.custom_package_placeholder)) },
                             singleLine = true,
                             shape = AppCorners.ControlShape,
                             modifier = Modifier
@@ -1301,144 +2112,10 @@ private fun MonitoredAppsSubPage(
                             },
                             shape = AppCorners.ControlShape,
                             modifier = Modifier
-                                .height(48.dp)
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                 .testTag("add_custom_package_button")
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = strings.addPackageDesc)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LanguageSubPage(
-    currentLanguage: AppLanguage,
-    onBack: () -> Unit,
-    onSelectLanguage: (AppLanguage) -> Unit
-) {
-    val strings = LocalAppStrings.current
-
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 640.dp)
-                .testTag("language_subpage"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SubPageBackButton(
-                        onClick = onBack,
-                        contentDescription = strings.back,
-                        testTag = "language_subpage_back"
-                    )
-                    Column {
-                        Text(strings.languageSubpageTitle, style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            text = strings.languageSubpageSubtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            items(AppLanguage.entries) { lang ->
-                val selected = currentLanguage == lang
-                val secondaryDesc = when (lang) {
-                    AppLanguage.ZH -> "随手记 · 马来西亚令吉 RM · 中文界面"
-                    AppLanguage.EN -> "SnapLedger · Malaysian Ringgit (RM) · English UI"
-                    AppLanguage.MS -> "SnapLedger · Ringgit Malaysia (RM) · Antaramuka Bahasa Melayu"
-                }
-
-                Card(
-                    shape = AppCorners.CardShape,
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        }
-                    ),
-                    border = if (selected) {
-                        BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
-                    } else {
-                        BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(AppCorners.CardShape)
-                        .clickable { onSelectLanguage(lang) }
-                        .testTag("lang_option_${lang.code}")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        RadioButton(
-                            selected = selected,
-                            onClick = { onSelectLanguage(lang) }
-                        )
-                        Surface(
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            },
-                            shape = AppCorners.BadgeShape
-                        ) {
-                            Text(
-                                text = lang.code.uppercase(),
-                                fontFamily = MonoAmountFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = lang.nativeLabel,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                }
-                            )
-                            Text(
-                                text = secondaryDesc,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        if (selected) {
-                            Icon(
-                                Icons.Filled.CheckCircle,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                            Icon(Icons.Filled.Add, contentDescription = appRes.str(R.string.add_package_desc))
                         }
                     }
                 }

@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapLedger</string>
+    <string name="notification_listener_label">SnapLedger · Payment Auto-Log</string>
+
+    <string name="tab_home">Home</string>
+    <string name="tab_bills">Bills</string>
+    <string name="tab_stats">Stats</string>
+    <string name="tab_stats_nav">Stats &amp; Query</string>
+    <string name="tab_settings">Settings</string>
+    <string name="action_scan_receipt">Snap Receipt</string>
+    <string name="action_manual_entry">Manual Entry</string>
+    <string name="action_sentence_entry">Quick Note</string>
+    <string name="widget_today_label">Today\'s Spend (2×2)</string>
+    <string name="widget_today_desc">Shows today\'s spend &amp; count with privacy toggle; tap to open today\'s bills</string>
+    <string name="widget_quick_add_label">Quick Add (4×1)</string>
+    <string name="widget_quick_add_desc">One-tap shortcuts for Receipt Scan, Manual Entry, or Quick Note</string>
+    <string name="widget_weekly_label">Last 7 Days (4×2)</string>
+    <string name="widget_weekly_desc">7-day bar comparison and total; tap a day to view its bills</string>
+    <string name="widget_pending_label">Pending Bills (4×2)</string>
+    <string name="widget_pending_desc">Shows pending review count &amp; latest item; tap to review</string>
+
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="confirm">Confirm</string>
+    <string name="save">Save</string>
+    <string name="reset">Reset</string>
+    <string name="back">Back</string>
+    <string name="other_fallback">Other</string>
+    <string name="follow_system">Follow System</string>
+    <string name="follow_system_desc_lang">Matches your device system language automatically</string>
+    <string name="follow_system_desc_region">Uses system region (%1$s) for date and number formats</string>
+    <string name="follow_system_desc_timezone">Uses system timezone (%1$s · %2$s)</string>
+    <string name="follow_system_desc_time_format">Follow System (currently %1$s)</string>
+    <string name="search_desc">Search</string>
+    <string name="clear_search_desc">Clear search</string>
+
+    <string name="app_brand_title">SnapLedger</string>
+    <string name="app_subtitle">%1$s · Private On-Device Ledger</string>
+    <string name="notif_disabled_pill">Notif Access Off</string>
+    <string name="auto_record_paused_pill">Auto-Log Paused</string>
+    <string name="auto_record_active_pill">Auto-Log · %1$s</string>
+    <string name="prev_month_desc">Previous month</string>
+    <string name="next_month_desc">Next month</string>
+    <string name="currency_timezone_badge">%1$s · %2$s</string>
+    <string name="monthly_balance">Monthly Balance</string>
+    <string name="monthly_expense">Expenses</string>
+    <string name="monthly_income">Income</string>
+    <string name="monthly_transfer_summary">Top-ups / Transfers this month: %1$s (excluded from expenses)</string>
+    <string name="scan_receipt_btn">Snap Receipt</string>
+    <string name="import_screenshot_btn">Gallery</string>
+    <string name="import_screenshot_desc">Import receipt photo or payment screenshot</string>
+    <string name="manual_entry_btn">Manual Entry</string>
+    <string name="sentence_entry_btn">Quick Note</string>
+    <string name="notif_banner_title">Enable Auto-Log from Notifications</string>
+    <string name="notif_banner_desc">Allow reading Touch \'n Go, MAE &amp; selected apps locally. Raw notifications never leave your phone.</string>
+    <string name="go_to_settings">Settings</string>
+    <plurals name="pending_banner_title">
+        <item quantity="one">%1$d Pending Review</item>
+        <item quantity="other">%1$d Pending Reviews</item>
+    </plurals>
+    <string name="pending_banner_desc">Unclear amounts or Review-First items are excluded from monthly totals</string>
+    <string name="review_now">Review</string>
+    <string name="recent_auto_title">Recent Auto-Logged</string>
+    <string name="recent_auto_source_hint">From notification</string>
+    <string name="recent_posted_title">Recent Posted</string>
+    <string name="all_bills_btn">All Bills</string>
+    <string name="empty_illustration_desc">Empty ledger illustration</string>
+    <string name="empty_title">No posted transactions yet</string>
+    <string name="empty_subtitle">Capture payments automatically via notifications, or tap Snap Receipt, Manual Entry, or Quick Note above.</string>
+
+    <string name="pending_badge">Pending</string>
+    <string name="amount_unclear">Amount needed</string>
+    <string name="excluded_from_expense">Not an expense</string>
+    <string name="receipt_attached">Receipt attached</string>
+    <string name="receipt_preview_desc">Receipt or payment screenshot</string>
+    <string name="duplicate_title">Possible Duplicate</string>
+    <string name="duplicate_body">Found a similar bill (%1$s). Attach this receipt to it so your monthly spend isn\'t counted twice:</string>
+    <string name="duplicate_existing_prefix">Existing</string>
+    <string name="duplicate_tx_ref">Ref: %1$s</string>
+    <string name="duplicate_attach_btn">Attach to Existing Bill</string>
+    <string name="duplicate_separate_btn">Save as Separate Bill</string>
+
+    <string name="type_expense">Expense</string>
+    <string name="type_income">Income</string>
+    <string name="type_transfer">Transfer</string>
+    <string name="status_posted">Posted</string>
+    <string name="status_pending">Pending</string>
+    <string name="source_notification">Notification</string>
+    <string name="source_receipt">Receipt/Photo</string>
+    <string name="source_manual">Manual</string>
+    <string name="source_natural_language">Quick Note</string>
+    <string name="auto_mode_direct">Auto Post</string>
+    <string name="auto_mode_direct_desc">Clear successful payments save automatically; unclear amounts or statuses go to Pending.</string>
+    <string name="auto_mode_confirm_first">Review First</string>
+    <string name="auto_mode_confirm_first_desc">All detected payment notifications go to Pending for your review before posting.</string>
+
+    <string name="cat_food">Food &amp; Dining</string>
+    <string name="cat_transport">Transport</string>
+    <string name="cat_shopping">Shopping</string>
+    <string name="cat_groceries">Groceries</string>
+    <string name="cat_housing">Housing</string>
+    <string name="cat_entertainment">Entertainment</string>
+    <string name="cat_medical">Medical</string>
+    <string name="cat_other">Other</string>
+    <string name="cat_salary">Salary</string>
+    <string name="cat_refund">Refund</string>
+    <string name="cat_received">Received</string>
+    <string name="cat_bonus">Bonus</string>
+    <string name="cat_other_income">Other Income</string>
+    <string name="cat_transfer">Top-up / Transfer</string>
+    <string name="pm_cash">Cash</string>
+    <string name="pm_bank_card">Bank Card</string>
+    <string name="pm_other">Other</string>
+
+    <string name="reason_confirm_first">Review-First mode is enabled; confirm to post</string>
+    <string name="reason_suspected_duplicate">Possible duplicate payment (missing reference ID); please verify</string>
+    <string name="reason_unclear_amount">Could not detect exact amount</string>
+    <string name="reason_unclear_status">Payment is processing; verify completion</string>
+    <string name="reason_unclear_both">Both amount and payment status are unclear</string>
+    <string name="reason_dup_exact_ref">Matching transaction reference (%1$s)</string>
+    <string name="reason_dup_merchant_time">Matching amount, time, and merchant</string>
+    <string name="reason_dup_generic_time">Matching amount and close timestamp</string>
+
+    <string name="bills_title">All Bills</string>
+    <plurals name="bills_summary_items">
+        <item quantity="one">%1$d item · Posted spend %2$s</item>
+        <item quantity="other">%1$d items · Posted spend %2$s</item>
+    </plurals>
+    <string name="export_csv">Export CSV</string>
+    <string name="export_csv_subject">SnapLedger Bills CSV Export</string>
+    <string name="export_csv_chooser">Export Bills CSV</string>
+    <string name="date_filter_chip">Date: %1$s</string>
+    <string name="clear_date_filter_desc">Clear date filter</string>
+    <string name="bills_search_placeholder">Search merchant, category, method or ref</string>
+    <string name="filter_all">All</string>
+    <string name="filter_expense">Expense</string>
+    <string name="filter_income">Income</string>
+    <string name="filter_transfer">Transfer</string>
+    <string name="filter_pending">Pending</string>
+    <string name="filter_notification">Notification</string>
+    <string name="filter_receipt">Receipt</string>
+    <string name="filter_manual">Manual/Note</string>
+    <string name="bills_empty_title">No matching bills</string>
+    <string name="bills_empty_subtitle">Try adjusting filters or clearing your search query.</string>
+
+    <string name="stats_title">Stats &amp; Smart Query</string>
+    <string name="stats_subtitle">%1$s · Totals include posted records only</string>
+    <string name="nl_query_header">Natural Language Query (Exact Local Math)</string>
+    <string name="nl_query_placeholder">e.g. How much did I spend on Grab this month?</string>
+    <string name="nl_query_send_desc">Run query</string>
+    <string name="nl_sample_1">How much did I spend on Grab this month?</string>
+    <string name="nl_sample_2">How much for Food this month?</string>
+    <string name="nl_sample_3">E-wallet spend last 7 days</string>
+    <string name="nl_sample_4">Parking fees this month</string>
+    <string name="nl_query_loading">Analyzing query &amp; summing posted transactions…</string>
+    <string name="nl_query_result_title">Result · %1$s</string>
+    <plurals name="nl_query_matched_count">
+        <item quantity="one">%1$d posted transaction matched</item>
+        <item quantity="other">%1$d posted transactions matched</item>
+    </plurals>
+    <string name="nl_query_offline_suffix"> (offline rules)</string>
+    <plurals name="nl_query_details_header">
+        <item quantity="one">Matched Bill (%1$d)</item>
+        <item quantity="other">Matched Bills (%1$d)</item>
+    </plurals>
+    <string name="category_breakdown_title">Spending by Category</string>
+    <string name="category_breakdown_empty">No posted expenses this month.</string>
+    <plurals name="stats_count_suffix">
+        <item quantity="one">%1$d txn</item>
+        <item quantity="other">%1$d txns</item>
+    </plurals>
+    <string name="payment_breakdown_title">By Payment Method</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">SnapLedger · %1$s · %2$s</string>
+    <string name="settings_section_preferences">AI &amp; Preferences</string>
+    <string name="settings_section_locale_currency">Language, Region, Time &amp; Currency</string>
+    <string name="settings_section_appearance">Home Widgets</string>
+    <string name="settings_section_auto_log">Auto-Log Engine</string>
+    <string name="settings_section_privacy">Privacy &amp; Guide</string>
+    <string name="settings_hero_ai_label">AI Engine</string>
+    <string name="settings_hero_auto_log_label">Auto-Log</string>
+
+    <string name="language_setting_title">Interface Language</string>
+    <string name="language_setting_desc">Follow system or switch between 6 languages</string>
+    <string name="language_subpage_title">Interface Language</string>
+    <string name="language_subpage_subtitle">Controls UI and notification language immediately</string>
+
+    <string name="region_setting_title">Region &amp; Formats</string>
+    <string name="region_setting_desc">Controls date order, decimal, and grouping separators</string>
+    <string name="region_subpage_title">Region Settings</string>
+    <string name="region_subpage_subtitle">Formats dates and numbers; UI copy stays controlled by Language</string>
+    <string name="region_search_placeholder">Search country or code (e.g. MY, US, ID, TH)</string>
+    <string name="region_preview_sample">Date %1$s · Number %2$s</string>
+
+    <string name="timezone_setting_title">Timezone &amp; Clock</string>
+    <string name="timezone_setting_desc">Controls transaction timestamps and day/month grouping</string>
+    <string name="timezone_subpage_title">Timezone Settings</string>
+    <string name="timezone_subpage_subtitle">Recalculates displayed times and date buckets while keeping original timestamps</string>
+    <string name="timezone_search_placeholder">Search city or timezone ID (e.g. Kuala_Lumpur, Bangkok, UTC)</string>
+    <string name="timezone_current_time_preview">Current time: %1$s</string>
+    <string name="time_format_title">Time Format</string>
+    <string name="time_format_system">Follow System</string>
+    <string name="time_format_12h">12-hour</string>
+    <string name="time_format_24h">24-hour</string>
+
+    <string name="currency_setting_title">Default Currency</string>
+    <string name="currency_setting_desc">Pre-selected for new manual entries; existing bills keep their currency</string>
+    <string name="currency_subpage_title">Default Currency</string>
+    <string name="currency_subpage_subtitle">Search currency name or ISO code (existing bills retain original amounts)</string>
+    <string name="currency_search_placeholder">Search currency name or code (e.g. MYR, USD, JPY, THB)</string>
+    <plurals name="currency_decimal_digits">
+        <item quantity="one">%1$d decimal</item>
+        <item quantity="other">%1$d decimals</item>
+    </plurals>
+
+    <string name="appearance_title">Widgets</string>
+    <string name="hide_widget_amount_title">Hide Today\'s Amount on Widget</string>
+    <string name="hide_widget_amount_desc">Masks the Today Expense widget total as %1$s ••••</string>
+
+    <string name="notif_granted_title">Notification Access Enabled</string>
+    <string name="notif_missing_title">Notification Access Needed</string>
+    <string name="notif_granted_desc">SnapLedger can read notifications from selected bank &amp; e-wallet apps locally</string>
+    <string name="notif_missing_desc">Grant Notification Access in Android Settings to enable auto-logging</string>
+    <string name="manage_notif_access">Manage Notification Access</string>
+    <string name="grant_notif_access">Enable Notification Access</string>
+    <string name="enable_auto_record_title">Enable Payment Auto-Log</string>
+    <string name="enable_auto_record_desc">Pause anytime; paused notifications are not recorded</string>
+    <string name="auto_mode_title">Auto-Log Posting Mode</string>
+
+    <string name="monitored_apps_card_title">Monitored Wallets &amp; Bank Apps</string>
+    <plurals name="monitored_apps_summary">
+        <item quantity="one">%1$d app selected</item>
+        <item quantity="other">%1$d apps selected</item>
+    </plurals>
+    <string name="monitored_apps_card_subtitle">Choose Touch \'n Go, MAE, AmOnline, or add custom package IDs</string>
+    <string name="monitored_apps_subpage_title">Monitored Apps</string>
+    <string name="monitored_apps_subpage_desc">Only notifications from checked apps below are parsed; all other apps are ignored.</string>
+    <string name="monitored_apps_search_placeholder">Search bank, wallet, or package name</string>
+    <string name="reset_defaults_btn">Reset Defaults</string>
+    <string name="installed_on_device_badge">Installed</string>
+    <string name="custom_packages_header">Custom Package Names</string>
+    <string name="custom_package_placeholder">Add custom package ID (e.g. com.example.bank)</string>
+    <string name="add_package_desc">Add package</string>
+    <string name="privacy_title">Privacy &amp; On-Device Promise</string>
+    <string name="privacy_bullets">• All notification text is parsed locally on-device; raw notifications are never uploaded.\n• Bills and receipt photos stay in local app storage across restarts.\n• OTP/TAC codes, promos, and failed payments are ignored; wallet top-ups become transfers.</string>
+    <string name="widget_guide_title">Home Widgets &amp; Device Tips</string>
+    <string name="widget_guide_bullets">• Long-press home screen → Widgets → search \"SnapLedger\" for Today (2×2), Quick Add (4×1), Weekly (4×2), and Pending (4×2).\n• With Notification Access on, live payments auto-log and refresh widgets immediately.</string>
+
+    <string name="notif_channel_name">Pending Bill Alerts</string>
+    <string name="notif_channel_desc">Alerts for Review-First or unclear bills with one-tap confirm and detail actions</string>
+    <string name="notif_review_title">%1$s · Pending Review</string>
+    <string name="notif_quick_confirm_title">%1$s · %2$s %3$s</string>
+    <string name="notif_confirm_action">Confirm &amp; Post</string>
+    <string name="notif_view_details_action">View Details</string>
+    <string name="notif_review_action">Review</string>
+    <string name="notif_ready_to_confirm_hint">Ready to confirm</string>
+    <string name="post_notif_title">Alert Notification Permission</string>
+    <string name="post_notif_granted_desc">Enabled: Pending items appear in notifications with quick confirm and detail actions.</string>
+    <string name="post_notif_missing_desc">Disabled: Pending items still save locally for in-app review.</string>
+    <string name="post_notif_grant_btn">Allow Alert Notifications</string>
+    <string name="post_notif_manage_btn">Manage Alert Notifications</string>
+    <string name="notif_already_posted_toast">This bill is already posted</string>
+    <string name="notif_not_found_toast">Pending bill not found</string>
+    <plurals name="show_all_pending_btn">
+        <item quantity="one">Show all pending (%1$d)</item>
+        <item quantity="other">Show all pending (%1$d)</item>
+    </plurals>
+
+    <string name="scan_chooser_desc">Capture a paper receipt with the camera or pick a receipt screenshot from Gallery.</string>
+    <string name="scan_chooser_camera">Take Photo</string>
+    <string name="scan_chooser_gallery">Gallery / Screenshot</string>
+    <string name="manual_sheet_subtitle">Pre-filled with your default currency. Enter an amount and category to save.</string>
+    <string name="currency_label">Currency</string>
+    <string name="amount_currency_label">Amount (%1$s)</string>
+    <string name="amount_example_hint">e.g. %1$s</string>
+    <string name="amount_error_invalid">Enter a valid amount greater than 0</string>
+    <string name="category_label">Category</string>
+    <string name="merchant_optional_label">Merchant / Note (Optional)</string>
+    <string name="merchant_optional_placeholder">e.g. Parking, Kopitiam</string>
+    <string name="payment_method_label">Payment Method</string>
+    <string name="date_label">Date (e.g. %1$s)</string>
+    <string name="note_optional_label">Memo (Optional)</string>
+    <string name="save_bill_btn">Save Bill</string>
+
+    <string name="sentence_sheet_subtitle">Type one or more expenses in plain text to split into separate drafts.</string>
+    <string name="sentence_input_label">Describe your expenses</string>
+    <string name="sentence_placeholder">e.g. Lunch 12, Grab ride 8</string>
+    <string name="sentence_example_text">Lunch RM12, Grab ride RM8</string>
+    <string name="sentence_fill_example">Use example: %1$s</string>
+    <string name="sentence_parsing_btn">Parsing…</string>
+    <string name="sentence_parse_btn">Split into Bills</string>
+    <plurals name="sentence_draft_title">
+        <item quantity="one">Review split draft (%1$d item):</item>
+        <item quantity="other">Review split drafts (%1$d items):</item>
+    </plurals>
+    <string name="sentence_item_index">Item %1$d</string>
+    <string name="sentence_remove_item_desc">Remove item</string>
+    <string name="sentence_date_prefix">Date: </string>
+    <plurals name="sentence_confirm_all_btn">
+        <item quantity="one">Post %1$d Bill</item>
+        <item quantity="other">Post All %1$d Bills</item>
+    </plurals>
+
+    <string name="receipt_sheet_title">Receipt Scan Review</string>
+    <string name="receipt_recognizing">Reading receipt details &amp; total paid…</string>
+    <string name="receipt_unclear_banner">These fields look unclear; please fill in: %1$s</string>
+    <string name="receipt_paid_amount_label">Amount Paid (%1$s)</string>
+    <string name="receipt_amount_placeholder">Confirm or enter final amount paid, e.g. 18.90</string>
+    <string name="receipt_amount_unclear_hint">Amount unclear — please enter manually</string>
+    <string name="receipt_merchant_label">Merchant</string>
+    <string name="receipt_merchant_placeholder">Enter merchant name if unclear</string>
+    <string name="receipt_date_time_label">Date &amp; Time (%1$s)</string>
+    <string name="receipt_ref_label">Transaction Ref / ID (for deduplication, optional)</string>
+    <string name="receipt_amount_required_error">Please enter a valid amount paid</string>
+    <string name="receipt_save_btn">Confirm &amp; Save</string>
+
+    <plurals name="pending_sheet_title">
+        <item quantity="one">Pending Review (%1$d item)</item>
+        <item quantity="other">Pending Reviews (%1$d items)</item>
+    </plurals>
+    <string name="pending_sheet_subtitle">Excluded from monthly totals until verified or completed.</string>
+    <string name="pending_sheet_empty">No pending items to review.</string>
+    <string name="pending_reason_prefix">Reason: </string>
+    <string name="pending_note_prefix">Note: </string>
+    <string name="pending_merchant_label">Merchant / Summary</string>
+    <string name="pending_ignore_delete_btn">Discard</string>
+    <string name="pending_confirm_btn">Confirm &amp; Post</string>
+
+    <string name="edit_sheet_title">Bill Details &amp; Edit</string>
+    <string name="edit_merchant_label">Merchant</string>
+    <string name="edit_note_label">Memo</string>
+    <string name="edit_ref_prefix">Ref ID: </string>
+    <string name="edit_save_btn">Save Changes</string>
+    <string name="delete_dialog_title">Delete this bill?</string>
+    <string name="delete_dialog_body">\"%1$s\" will be permanently removed from your local ledger and stats.</string>
+
+    <string name="widget_today_title">Today\'s Spend</string>
+    <plurals name="widget_today_count">
+        <item quantity="one">%1$d txn today</item>
+        <item quantity="other">%1$d txns today</item>
+    </plurals>
+    <string name="widget_scan_label">Scan</string>
+    <string name="widget_manual_label">Manual</string>
+    <string name="widget_sentence_label">Quick Note</string>
+    <string name="widget_weekly_title">Last 7 Days</string>
+    <string name="widget_today_bar_label">Today</string>
+    <string name="widget_pending_title">Pending Review</string>
+    <plurals name="widget_pending_badge">
+        <item quantity="one">%1$d pending</item>
+        <item quantity="other">%1$d pending</item>
+    </plurals>
+    <string name="widget_pending_all_done">All caught up</string>
+    <string name="widget_pending_all_done_hint">Every auto-logged item is verified</string>
+    <string name="widget_pending_merchant_fallback">Merchant needed</string>
+    <string name="widget_pending_hint_compact">Tap to review</string>
+    <string name="widget_pending_hint_full">Tap to review · Pending items excluded from expenses</string>
+    <string name="weekday_mon">M</string>
+    <string name="weekday_tue">T</string>
+    <string name="weekday_wed">W</string>
+    <string name="weekday_thu">T</string>
+    <string name="weekday_fri">F</string>
+    <string name="weekday_sat">S</string>
+    <string name="weekday_sun">S</string>
+
+    <string name="api_key_setting_title">AI Model &amp; API Key (BYOK)</string>
+    <string name="api_key_setting_desc">Supports Gemini, GPT, Claude, DeepSeek, and local Ollama. Keys stay encrypted on device.</string>
+    <string name="api_key_configured_badge">Ready</string>
+    <string name="api_key_unconfigured_badge">Not Set · Local</string>
+    <string name="api_key_local_ready_badge">Local Ready</string>
+    <string name="api_key_subpage_title">AI Model &amp; API Key</string>
+    <string name="api_key_subpage_subtitle">Switch cloud or local engines · Encrypted on device</string>
+    <string name="ai_provider_section_label">Select AI Provider</string>
+    <string name="ai_model_input_label">Model ID</string>
+    <string name="ai_model_suggested_label">Quick Presets</string>
+    <string name="ai_fetch_models">Fetch Server Models</string>
+    <string name="ai_model_list_failure">Could not load model list. Check URL and key, or enter a Model ID manually.</string>
+    <string name="ai_model_list_empty">Server returned no models.</string>
+    <string name="ai_test_receipt">Test Receipt OCR (Sample)</string>
+    <string name="ai_receipt_test_success">Model read RM12.50 from the sample receipt.</string>
+    <string name="ai_probe_mismatch">Model responded, but output did not match expectation.</string>
+    <string name="ai_base_url_input_label">Base URL</string>
+    <string name="ai_advanced_endpoint_toggle">Custom Base URL / Relay (Optional)</string>
+    <string name="ai_ollama_presets_label">Ollama Endpoint Presets</string>
+    <string name="api_key_input_label_provider">Your %1$s API Key</string>
+    <string name="api_key_input_label_ollama">Bearer Token (Optional for local Ollama)</string>
+    <string name="api_key_placeholder_gemini">Paste your Google AI Studio API key</string>
+    <string name="api_key_placeholder_openai">Paste OpenAI API key (sk-...)</string>
+    <string name="api_key_placeholder_claude">Paste Anthropic API key (sk-ant-...)</string>
+    <string name="api_key_placeholder_deepseek">Paste DeepSeek API key (sk-...)</string>
+    <string name="api_key_placeholder_ollama">Leave blank for local Ollama (optional reverse-proxy token)</string>
+    <string name="ai_ollama_key_optional_hint">Tip: Local/LAN Ollama does not need an API key. Set your LAN Base URL and tap Test.</string>
+    <string name="ai_vision_not_supported_notice">%1$s model (%2$s) is text-only and cannot scan receipt images. Enter values manually or switch to a vision model in Settings.</string>
+    <string name="api_key_show_desc">Show key</string>
+    <string name="api_key_hide_desc">Hide key</string>
+    <string name="api_key_paste_btn">Paste</string>
+    <string name="api_key_clear_btn">Clear</string>
+    <string name="api_key_save_btn">Save &amp; Use</string>
+    <string name="api_key_test_btn">Test</string>
+    <string name="api_key_testing_btn">Testing…</string>
+    <string name="api_key_format_warning_gemini">Tip: Paste your full key from Google AI Studio.</string>
+    <string name="api_key_format_warning_openai">Tip: OpenAI keys usually start with sk-.</string>
+    <string name="api_key_format_warning_claude">Tip: Anthropic keys usually start with sk-ant-.</string>
+    <string name="api_key_format_warning_deepseek">Tip: DeepSeek keys usually start with sk-.</string>
+    <string name="api_key_test_success">Connected to %1$s in %2$d ms. Ready to save and use!</string>
+    <string name="api_key_test_invalid">Invalid or missing key (401/403). Check your key or generate a new one.</string>
+    <string name="api_key_test_quota">Quota or rate limit exceeded (429). Check your provider billing/quota.</string>
+    <string name="api_key_test_invalid_endpoint">Invalid Base URL. Use a full http:// or https:// URL.</string>
+    <string name="api_key_test_model_not_found">Model not found (404). Verify model ID (run ollama pull first for Ollama).</string>
+    <string name="api_key_test_network_ollama">Cannot reach Ollama. Check LAN IP, port 11434, and OLLAMA_HOST=0.0.0.0.</string>
+    <string name="api_key_test_network_cloud">Cannot reach %1$s. Check network connectivity or custom endpoint.</string>
+    <string name="api_key_test_server">Server error; please try again shortly.</string>
+    <string name="api_key_test_server_code">Server error (%1$d); please try again shortly.</string>
+    <string name="api_key_saved_toast">Saved &amp; switched active AI to %1$s</string>
+    <string name="api_key_cleared_toast">Cleared stored API key for this provider</string>
+    <string name="api_key_clipboard_empty_toast">Clipboard is empty</string>
+    <string name="api_key_tutorial_header_ollama">How to run &amp; connect local Ollama</string>
+    <string name="api_key_tutorial_header_cloud">How to get your %1$s API Key</string>
+    <string name="api_key_tutorial_subheader">4 quick steps · Tap to expand or collapse</string>
+    <string name="api_key_tutorial_expand_desc">Expand tutorial</string>
+    <string name="api_key_tutorial_collapse_desc">Collapse tutorial</string>
+    <string name="api_key_open_console_gemini">Open Google AI Studio</string>
+    <string name="api_key_open_console_openai">Open OpenAI Platform</string>
+    <string name="api_key_open_console_claude">Open Anthropic Console</string>
+    <string name="api_key_open_console_deepseek">Open DeepSeek Platform</string>
+    <string name="api_key_open_console_ollama">Download Ollama</string>
+    <string name="api_key_copy_url_btn">Copy URL</string>
+    <string name="api_key_url_copied_toast">URL copied</string>
+    <string name="api_key_no_browser_toast">No browser found; URL copied to clipboard</string>
+
+    <string name="tutorial_gemini_s1_t">Open Google AI Studio</string>
+    <string name="tutorial_gemini_s1_d">Tap \"Open Google AI Studio\" below and sign in with your Google account.</string>
+    <string name="tutorial_gemini_s2_t">Create an API Key</string>
+    <string name="tutorial_gemini_s2_d">Tap \"Create API key\", pick or create a Cloud project, then copy the key.</string>
+    <string name="tutorial_gemini_s3_t">Paste &amp; Test Connection</string>
+    <string name="tutorial_gemini_s3_d">Return here, tap Paste → Test, then tap Save &amp; Use once green.</string>
+    <string name="tutorial_gemini_s4_t">Quota &amp; Privacy</string>
+    <string name="tutorial_gemini_s4_d">Keys are encrypted locally and sent only to your configured endpoint.</string>
+
+    <string name="tutorial_openai_s1_t">Open OpenAI Platform</string>
+    <string name="tutorial_openai_s1_d">Sign in to OpenAI Platform and verify your API billing/credits.</string>
+    <string name="tutorial_openai_s2_t">Create a Secret Key</string>
+    <string name="tutorial_openai_s2_d">Create a new sk-... secret key (recommended model %1$s supports receipt vision).</string>
+    <string name="tutorial_openai_s3_t">Configure &amp; Test</string>
+    <string name="tutorial_openai_s3_d">Paste the key and tap Test; expand Custom Base URL if using a proxy.</string>
+    <string name="tutorial_openai_s4_t">Save Locally</string>
+    <string name="tutorial_openai_s4_d">Tap Save &amp; Use to encrypt the key locally and activate GPT.</string>
+
+    <string name="tutorial_claude_s1_t">Open Anthropic Console</string>
+    <string name="tutorial_claude_s1_d">Sign in to Anthropic Console and open Settings → API Keys.</string>
+    <string name="tutorial_claude_s2_t">Create a Key</string>
+    <string name="tutorial_claude_s2_d">Copy your sk-ant-... key; %1$s is recommended for accurate receipt OCR.</string>
+    <string name="tutorial_claude_s3_t">Test &amp; Activate</string>
+    <string name="tutorial_claude_s3_d">Paste the key and tap Test to verify x-api-key auth before saving.</string>
+    <string name="tutorial_claude_s4_t">Isolated Storage</string>
+    <string name="tutorial_claude_s4_d">Keys are stored separately per provider and encrypted on device.</string>
+
+    <string name="tutorial_deepseek_s1_t">Open DeepSeek Platform</string>
+    <string name="tutorial_deepseek_s1_d">Sign in to DeepSeek Platform and create a key under API keys.</string>
+    <string name="tutorial_deepseek_s2_t">Model Capabilities</string>
+    <string name="tutorial_deepseek_s2_d">deepseek-flash supports receipt vision &amp; text; deepseek-v4-pro is text-only.</string>
+    <string name="tutorial_deepseek_s3_t">Paste &amp; Test</string>
+    <string name="tutorial_deepseek_s3_d">Paste your sk-... key and tap Test to verify connectivity.</string>
+    <string name="tutorial_deepseek_s4_t">Save &amp; Switch</string>
+    <string name="tutorial_deepseek_s4_d">Tap Save &amp; Use to set DeepSeek as your active assistant.</string>
+
+    <string name="tutorial_ollama_s1_t">Install Ollama &amp; Pull a Model</string>
+    <string name="tutorial_ollama_s1_d">Run \"ollama pull qwen2.5vl\" for receipt OCR or \"ollama pull qwen2.5:7b\" on your PC.</string>
+    <string name="tutorial_ollama_s2_t">Enable LAN Access</string>
+    <string name="tutorial_ollama_s2_d">For physical phones, set OLLAMA_HOST=0.0.0.0:11434 on your PC and restart Ollama (emulator uses 10.0.2.2:11434).</string>
+    <string name="tutorial_ollama_s3_t">Enter Base URL &amp; Model</string>
+    <string name="tutorial_ollama_s3_d">Set Base URL to http://PC-LAN-IP:11434; no API key required.</string>
+    <string name="tutorial_ollama_s4_t">Zero-Cloud Local AI</string>
+    <string name="tutorial_ollama_s4_d">Tap Test then Save &amp; Use for private offline-LAN OCR and parsing.</string>
+
+    <string name="missing_api_key_receipt_notice">No API key configured for the current provider. Enter fields manually from the image or configure an AI key / Ollama in Settings.</string>
+    <string name="missing_api_key_sentence_notice">No API key set — parsed with offline rules (add a key or Ollama for complex notes)</string>
+    <string name="missing_api_key_query_notice">No API key · Configure cloud AI or Ollama in Settings</string>
+    <string name="configure_api_key_now_btn">Configure AI</string>
+    <string name="ai_error_invalid_key_hint">Invalid %1$s API key. Verify or test your key in Settings → AI Model &amp; API Key.</string>
+    <string name="ai_error_quota_hint">%1$s quota or rate limit exceeded (429). Try again later or switch providers.</string>
+    <string name="ai_error_endpoint_hint">Invalid AI Base URL. Check endpoint settings.</string>
+    <string name="ai_error_model_not_found_hint">Selected AI model was not found (404). Verify the Model ID.</string>
+
+    <string name="msg_camera_permission_denied">Camera permission denied. You can still import receipts from Gallery.</string>
+    <string name="msg_auto_record_enabled">Payment auto-logging enabled</string>
+    <string name="msg_auto_record_paused">Payment auto-logging paused</string>
+    <string name="msg_custom_package_added">Added monitored app: %1$s</string>
+    <string name="msg_manual_saved">Saved: %1$s</string>
+    <string name="msg_sentence_error_empty">Could not recognize an amount. Try e.g. \"Lunch 12, Grab 8\".</string>
+    <string name="msg_sentence_error_generic">Smart split failed. Check your connection or use Manual Entry.</string>
+    <plurals name="msg_sentence_saved">
+        <item quantity="one">Posted %1$d transaction</item>
+        <item quantity="other">Posted %1$d transactions</item>
+    </plurals>
+    <string name="msg_image_read_failed">Unable to read the selected image</string>
+    <string name="msg_image_process_failed">Failed to process image</string>
+    <string name="msg_receipt_saved">Receipt bill saved</string>
+    <string name="msg_receipt_attached">Receipt attached to existing bill without double-counting</string>
+    <string name="msg_receipt_saved_separate">Saved as a separate bill</string>
+    <string name="msg_pending_confirmed">Confirmed and posted</string>
+    <string name="msg_tx_updated">Bill updated</string>
+    <string name="msg_tx_deleted">Bill deleted</string>
+    <string name="msg_query_failed">Query failed; please try again</string>
+    <string name="msg_csv_export_failed">CSV export failed: %1$s</string>
+    <string name="msg_receipt_ocr_error">Auto-scan unavailable (%1$s). Fill in details from the photo.</string>
+    <string name="msg_network_check">check network</string>
+    <string name="unclear_field_amount">Amount</string>
+    <string name="unclear_field_merchant">Merchant</string>
+    <string name="unclear_field_date">Date</string>
+    <string name="unclear_field_ref">Reference ID</string>
+    <string name="nl_query_range_label">%1$s to %2$s</string>
+</resources>

@@ -1,8 +1,11 @@
 package com.example.data
 
 import com.example.domain.AutoRecordMode
+import com.example.domain.CanonicalReasons
+import com.example.domain.CurrencyCatalog
 import com.example.domain.DeduplicationEngine
 import com.example.domain.DuplicateCandidate
+import com.example.domain.LedgerTime
 import com.example.domain.MalaysiaTime
 import com.example.domain.MoneyFormatter
 import com.example.domain.NotificationMatchResult
@@ -11,9 +14,12 @@ import com.example.domain.ParsedSentenceItem
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
+import com.example.ui.i18n.AppResourceAccessor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.ZoneId
+import java.util.Locale
 
 data class IngestNotificationOutcome(
     val transactionId: Long,
@@ -52,15 +58,17 @@ class TransactionRepository(private val dao: TransactionDao) {
         note: String = "",
         source: RecordSource = RecordSource.MANUAL,
         transactionRef: String? = null,
-        receiptImageUri: String? = null
+        receiptImageUri: String? = null,
+        currency: String = CurrencyCatalog.DEFAULT_CODE
     ): Long {
-        val now = MalaysiaTime.nowMillis()
+        val now = LedgerTime.nowMillis()
         val cleanMerchant = merchant.trim().ifBlank { category }
+        val normalizedCurrency = CurrencyCatalog.normalizeCode(currency)
         val entity = TransactionEntity(
             type = type,
             status = TransactionStatus.POSTED,
             amountCents = amountCents,
-            currency = "MYR",
+            currency = normalizedCurrency,
             merchant = cleanMerchant,
             category = category,
             paymentMethod = paymentMethod,
@@ -76,13 +84,13 @@ class TransactionRepository(private val dao: TransactionDao) {
     }
 
     suspend fun insertSentenceItems(items: List<ParsedSentenceItem>): List<Long> {
-        val now = MalaysiaTime.nowMillis()
+        val now = LedgerTime.nowMillis()
         val entities = items.map { item ->
             TransactionEntity(
                 type = item.type,
                 status = TransactionStatus.POSTED,
                 amountCents = item.amountCents,
-                currency = "MYR",
+                currency = CurrencyCatalog.normalizeCode(item.currency),
                 merchant = item.merchant.ifBlank { item.category },
                 category = item.category,
                 paymentMethod = item.paymentMethod,
@@ -101,7 +109,8 @@ class TransactionRepository(private val dao: TransactionDao) {
         merchant: String,
         timestampMillis: Long,
         transactionRef: String?,
-        type: TransactionType
+        type: TransactionType,
+        currency: String = CurrencyCatalog.DEFAULT_CODE
     ): DuplicateCandidate? {
         val existing = dao.getAllSnapshot()
         return DeduplicationEngine.findDuplicateForReceipt(
@@ -110,7 +119,8 @@ class TransactionRepository(private val dao: TransactionDao) {
             merchant = merchant,
             timestampMillis = timestampMillis,
             transactionRef = transactionRef,
-            type = type
+            type = type,
+            currency = currency
         )
     }
 
@@ -123,7 +133,7 @@ class TransactionRepository(private val dao: TransactionDao) {
         noteFromReceipt: String
     ): Boolean {
         val existing = dao.getById(existingId) ?: return false
-        val now = MalaysiaTime.nowMillis()
+        val now = LedgerTime.nowMillis()
         val updatedMerchant = if (
             existing.merchant.endsWith("消费") || existing.merchant.isBlank()
         ) {
@@ -171,6 +181,7 @@ class TransactionRepository(private val dao: TransactionDao) {
         mode: AutoRecordMode
     ): IngestNotificationOutcome? = writeMutex.withLock {
         val existing = dao.getAllSnapshot()
+        val parsedCurrency = CurrencyCatalog.normalizeCode(parsed.currency)
         val match = DeduplicationEngine.matchNotification(
             existing = existing,
             notificationKey = notificationKey,
@@ -179,9 +190,10 @@ class TransactionRepository(private val dao: TransactionDao) {
             amountCents = parsed.amountCents,
             merchant = parsed.merchant,
             paymentMethod = parsed.paymentMethod,
-            timestampMillis = parsed.timestampMillis
+            timestampMillis = parsed.timestampMillis,
+            currency = parsedCurrency
         )
-        val now = MalaysiaTime.nowMillis()
+        val now = LedgerTime.nowMillis()
 
         val shouldBePending = parsed.isAmountUnclear ||
             parsed.isStatusUnclear ||
@@ -189,7 +201,7 @@ class TransactionRepository(private val dao: TransactionDao) {
 
         val targetStatus = if (shouldBePending) TransactionStatus.PENDING else TransactionStatus.POSTED
         val reviewReason = parsed.unclearReason ?: if (mode == AutoRecordMode.CONFIRM_FIRST) {
-            "已开启“先确认”模式，待您核对后入账"
+            CanonicalReasons.CONFIRM_FIRST
         } else {
             null
         }
@@ -212,6 +224,7 @@ class TransactionRepository(private val dao: TransactionDao) {
                 } else {
                     duplicate.amountCents
                 }
+                val updatedCurrency = if (useIncomingAmount) parsedCurrency else duplicate.currency
                 val updatedShouldBePending = updatedIsAmountUnclear ||
                     updatedIsStatusUnclear ||
                     mode == AutoRecordMode.CONFIRM_FIRST
@@ -223,7 +236,7 @@ class TransactionRepository(private val dao: TransactionDao) {
                 val updatedReviewReason = when {
                     updatedStatus == TransactionStatus.POSTED -> null
                     !updatedIsAmountUnclear && !updatedIsStatusUnclear ->
-                        if (mode == AutoRecordMode.CONFIRM_FIRST) "已开启“先确认”模式，待您核对后入账" else null
+                        if (mode == AutoRecordMode.CONFIRM_FIRST) CanonicalReasons.CONFIRM_FIRST else null
                     else -> parsed.unclearReason ?: duplicate.needsReviewReason
                 }
                 val updatedMerchant = if (
@@ -236,6 +249,7 @@ class TransactionRepository(private val dao: TransactionDao) {
                 }
                 val updated = duplicate.copy(
                     amountCents = updatedAmountCents,
+                    currency = updatedCurrency,
                     isAmountUnclear = updatedIsAmountUnclear,
                     isStatusUnclear = updatedIsStatusUnclear,
                     merchant = updatedMerchant,
@@ -255,13 +269,12 @@ class TransactionRepository(private val dao: TransactionDao) {
             }
 
             is NotificationMatchResult.SuspectedDuplicate -> {
-                val suspectedReason = parsed.unclearReason
-                    ?: "疑似重复付款（缺少交易编号），请核对是否为两笔消费"
+                val suspectedReason = parsed.unclearReason ?: CanonicalReasons.SUSPECTED_DUPLICATE
                 val entity = TransactionEntity(
                     type = parsed.type,
                     status = TransactionStatus.PENDING,
                     amountCents = parsed.amountCents,
-                    currency = "MYR",
+                    currency = parsedCurrency,
                     merchant = parsed.merchant,
                     category = parsed.category,
                     paymentMethod = parsed.paymentMethod,
@@ -290,7 +303,7 @@ class TransactionRepository(private val dao: TransactionDao) {
                     type = parsed.type,
                     status = targetStatus,
                     amountCents = parsed.amountCents,
-                    currency = "MYR",
+                    currency = parsedCurrency,
                     merchant = parsed.merchant,
                     category = parsed.category,
                     paymentMethod = parsed.paymentMethod,
@@ -324,7 +337,7 @@ class TransactionRepository(private val dao: TransactionDao) {
         if (!existing.canQuickConfirm()) {
             return@withLock ConfirmByIdOutcome.RequiresReview(existing)
         }
-        val now = MalaysiaTime.nowMillis()
+        val now = LedgerTime.nowMillis()
         val updatedRows = dao.confirmIfEligible(id = id, updatedAtMillis = now)
         if (updatedRows == 0) {
             val latest = dao.getById(id) ?: return@withLock ConfirmByIdOutcome.NotFound
@@ -345,7 +358,7 @@ class TransactionRepository(private val dao: TransactionDao) {
     }
 
     suspend fun updateTransaction(entity: TransactionEntity) {
-        dao.update(entity.copy(updatedAtMillis = MalaysiaTime.nowMillis()))
+        dao.update(entity.copy(updatedAtMillis = LedgerTime.nowMillis()))
     }
 
     suspend fun confirmPendingTransaction(
@@ -367,7 +380,7 @@ class TransactionRepository(private val dao: TransactionDao) {
                 isAmountUnclear = false,
                 isStatusUnclear = false,
                 needsReviewReason = null,
-                updatedAtMillis = MalaysiaTime.nowMillis()
+                updatedAtMillis = LedgerTime.nowMillis()
             )
         )
     }
@@ -376,24 +389,38 @@ class TransactionRepository(private val dao: TransactionDao) {
         dao.deleteById(id)
     }
 
-    fun buildCsvContent(transactions: List<TransactionEntity>): String {
+    fun buildCsvContent(
+        transactions: List<TransactionEntity>,
+        zoneId: ZoneId = MalaysiaTime.ZONE_ID,
+        regionLocale: Locale = Locale.getDefault(),
+        use24Hour: Boolean = true,
+        appRes: AppResourceAccessor? = null
+    ): String {
         val sb = StringBuilder()
-        // UTF-8 BOM for clean Chinese display in Excel/WPS
+        // UTF-8 BOM for clean UTF-8 display in Excel/WPS
         sb.append('\uFEFF')
-        sb.append("时间(Asia/Kuala_Lumpur),类型,状态,金额(MYR),商家,分类,付款方式,来源,交易编号,已附收据,备注\n")
+        sb.append("Time(${zoneId.id}),Type,Status,Currency,Amount,Merchant,Category,PaymentMethod,Source,Reference,Receipt,Note\n")
         for (tx in transactions) {
-            val timeStr = MalaysiaTime.formatFullDateTime(tx.timestampMillis)
-            val amountStr = MoneyFormatter.centsToDecimalInput(tx.amountCents).ifBlank { "0.00" }
-            val hasReceipt = if (!tx.receiptImageUri.isNullOrBlank()) "是" else "否"
+            val timeStr = LedgerTime.formatFullDateTime(tx.timestampMillis, zoneId, regionLocale, use24Hour)
+            val cur = CurrencyCatalog.normalizeCode(tx.currency)
+            val zeroStr = if (CurrencyCatalog.fractionDigits(cur) == 0) "0" else "0." + "0".repeat(CurrencyCatalog.fractionDigits(cur))
+            val amountStr = MoneyFormatter.minorUnitsToDecimalInput(tx.amountCents, cur).ifBlank { zeroStr }
+            val hasReceipt = if (!tx.receiptImageUri.isNullOrBlank()) "Yes" else "No"
+            val typeStr = appRes?.typeLabel(tx.type) ?: tx.type.labelZh
+            val statusStr = appRes?.statusLabel(tx.status) ?: tx.status.labelZh
+            val catStr = appRes?.categoryLabel(tx.category) ?: tx.category
+            val pmStr = appRes?.paymentMethodLabel(tx.paymentMethod) ?: tx.paymentMethod
+            val srcStr = appRes?.sourceLabel(tx.source) ?: tx.source.labelZh
             val row = listOf(
                 timeStr,
-                tx.type.labelZh,
-                tx.status.labelZh,
+                typeStr,
+                statusStr,
+                cur,
                 amountStr,
                 tx.merchant,
-                tx.category,
-                tx.paymentMethod,
-                tx.source.labelZh,
+                catStr,
+                pmStr,
+                srcStr,
                 tx.transactionRef.orEmpty(),
                 hasReceipt,
                 tx.note

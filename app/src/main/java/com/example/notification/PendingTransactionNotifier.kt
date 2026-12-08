@@ -13,9 +13,10 @@ import com.example.MainActivity
 import com.example.R
 import com.example.data.TransactionEntity
 import com.example.domain.AppLanguage
+import com.example.domain.LedgerDisplayConfig
 import com.example.domain.MoneyFormatter
-import com.example.ui.i18n.AppStrings
-import com.example.ui.i18n.stringsForLanguage
+import com.example.ui.i18n.AppResourceAccessor
+import com.example.ui.i18n.LocalizedContextHelper
 import com.example.widget.WidgetIntents
 
 internal data class PendingNotificationContent(
@@ -34,55 +35,58 @@ object PendingTransactionNotifier {
 
     internal fun buildContent(
         entity: TransactionEntity,
-        strings: AppStrings
+        appRes: AppResourceAccessor
     ): PendingNotificationContent {
         val canQuickConfirm = entity.canQuickConfirm()
         return if (canQuickConfirm) {
-            val typeLabel = strings.typeLabel(entity.type)
-            val amountLabel = MoneyFormatter.formatRm(entity.amountCents)
+            val typeLabel = appRes.typeLabel(entity.type)
+            val amountLabel = MoneyFormatter.format(
+                amountMinor = entity.amountCents,
+                currencyCode = entity.currency,
+                regionLocale = appRes.config.regionLocale
+            )
             PendingNotificationContent(
-                title = "${entity.paymentMethod} · $typeLabel $amountLabel",
-                body = entity.merchant.ifBlank { strings.pendingNotification.readyToConfirmHint },
+                title = appRes.str(R.string.notif_quick_confirm_title, entity.paymentMethod, typeLabel, amountLabel),
+                body = entity.merchant.ifBlank { appRes.str(R.string.notif_ready_to_confirm_hint) },
                 canQuickConfirm = true
             )
         } else {
+            val reasonText = entity.needsReviewReason?.let { appRes.reviewReasonLabel(it) }
             PendingNotificationContent(
-                title = strings.pendingNotification.reviewTitle(entity.paymentMethod),
-                body = entity.needsReviewReason ?: entity.merchant.ifBlank { strings.pendingNotification.readyToConfirmHint },
+                title = appRes.str(R.string.notif_review_title, entity.paymentMethod),
+                body = reasonText ?: entity.merchant.ifBlank { appRes.str(R.string.notif_ready_to_confirm_hint) },
                 canQuickConfirm = false
             )
         }
     }
 
-    fun ensureChannel(context: Context, strings: AppStrings) {
+    fun ensureChannel(context: Context, appRes: AppResourceAccessor) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-            val existing = manager.getNotificationChannel(CHANNEL_ID)
-            if (existing == null) {
-                val channel = NotificationChannel(
-                    CHANNEL_ID,
-                    strings.pendingNotification.channelName,
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = strings.pendingNotification.channelDesc
-                    enableVibration(true)
-                }
-                manager.createNotificationChannel(channel)
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                appRes.str(R.string.notif_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = appRes.str(R.string.notif_channel_desc)
+                enableVibration(true)
             }
+            manager.createNotificationChannel(channel)
         }
     }
 
     fun notifyPendingTransaction(
         context: Context,
         entity: TransactionEntity,
-        language: AppLanguage
+        config: LedgerDisplayConfig
     ) {
         if (!NotificationPermissionHelper.canPostNotifications(context)) return
 
         val transactionId = entity.id
-        val strings = stringsForLanguage(language)
-        ensureChannel(context, strings)
-        val content = buildContent(entity, strings)
+        val localizedContext = LocalizedContextHelper.createLocalizedContext(context, config.resolvedLanguage)
+        val appRes = AppResourceAccessor(localizedContext, config)
+        ensureChannel(localizedContext, appRes)
+        val content = buildContent(entity, appRes)
 
         val detailPendingIntent = createDetailPendingIntent(context, transactionId)
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -99,10 +103,10 @@ object PendingTransactionNotifier {
         if (content.canQuickConfirm) {
             val confirmPendingIntent = createConfirmPendingIntent(context, transactionId)
             builder
-                .addAction(0, strings.pendingNotification.confirmAction, confirmPendingIntent)
-                .addAction(0, strings.pendingNotification.viewDetailsAction, detailPendingIntent)
+                .addAction(0, appRes.str(R.string.notif_confirm_action), confirmPendingIntent)
+                .addAction(0, appRes.str(R.string.notif_view_details_action), detailPendingIntent)
         } else {
-            builder.addAction(0, strings.pendingNotification.reviewAction, detailPendingIntent)
+            builder.addAction(0, appRes.str(R.string.notif_review_action), detailPendingIntent)
         }
 
         try {
@@ -110,6 +114,20 @@ object PendingTransactionNotifier {
         } catch (_: SecurityException) {
             // User revoked POST_NOTIFICATIONS; pending transaction remains safely stored in-app.
         }
+    }
+
+    fun notifyPendingTransaction(
+        context: Context,
+        entity: TransactionEntity,
+        language: AppLanguage
+    ) {
+        val resolved = AppLanguage.resolve(language)
+        val config = LedgerDisplayConfig(
+            selectedLanguage = language,
+            resolvedLanguage = resolved,
+            languageLocale = AppLanguage.toLocale(language)
+        )
+        notifyPendingTransaction(context, entity, config)
     }
 
     fun cancelForTransaction(context: Context, transactionId: Long) {
