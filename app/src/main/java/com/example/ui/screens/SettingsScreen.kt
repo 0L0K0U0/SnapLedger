@@ -142,9 +142,10 @@ fun SettingsScreen(
     onTogglePackage: (String) -> Unit,
     onResetDefaultPackages: () -> Unit,
     onAddCustomPackage: (String) -> Unit,
+    isActivePage: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    BackHandler(enabled = subPage != SettingsSubPage.MAIN) {
+    BackHandler(enabled = isActivePage && subPage != SettingsSubPage.MAIN) {
         onSubPageChange(SettingsSubPage.MAIN)
     }
 

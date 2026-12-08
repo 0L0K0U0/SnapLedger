@@ -136,23 +136,25 @@ private val DarkFinanceSemanticColors = FinanceSemanticColors(
 val LocalFinanceColors = staticCompositionLocalOf { LightFinanceSemanticColors }
 
 object AppCorners {
-    val Badge = 8.dp
-    val Control = 14.dp
-    val Card = 20.dp
-    val Hero = 26.dp
+    val Unified = 28.dp
+    val Badge = Unified
+    val Control = Unified
+    val Card = Unified
+    val Hero = Unified
 
-    val BadgeShape = RoundedCornerShape(Badge)
-    val ControlShape = RoundedCornerShape(Control)
-    val CardShape = RoundedCornerShape(Card)
-    val HeroShape = RoundedCornerShape(Hero)
+    val UnifiedShape = RoundedCornerShape(Unified)
+    val BadgeShape = UnifiedShape
+    val ControlShape = UnifiedShape
+    val CardShape = UnifiedShape
+    val HeroShape = UnifiedShape
 }
 
 val AppShapes = Shapes(
-    extraSmall = AppCorners.BadgeShape,
-    small = AppCorners.ControlShape,
-    medium = AppCorners.CardShape,
-    large = AppCorners.HeroShape,
-    extraLarge = AppCorners.HeroShape
+    extraSmall = AppCorners.UnifiedShape,
+    small = AppCorners.UnifiedShape,
+    medium = AppCorners.UnifiedShape,
+    large = AppCorners.UnifiedShape,
+    extraLarge = AppCorners.UnifiedShape
 )
 
 @Composable

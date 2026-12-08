@@ -9,15 +9,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -28,6 +34,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
@@ -75,11 +84,16 @@ import com.example.ui.screens.BillsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SettingsSubPage
+import com.example.ui.screens.StatsScreen
+import com.example.ui.QueryUiState
+import com.example.ui.theme.AppCorners
+import com.example.ui.theme.AppShapes
 import com.example.ui.theme.SuishoujiTheme
 import com.example.widget.WidgetIntents
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -700,5 +714,169 @@ class LocalizationCurrencyUiAcceptanceTest {
             .filter { it.status == TransactionStatus.POSTED && it.type == TransactionType.EXPENSE }
             .sumOf { it.amountCents }
         assertEquals(4290L, postedAfter)
+    }
+
+    @Test
+    fun `all rounded corner tokens and shapes are unified to 28dp`() {
+        val expectedShape = RoundedCornerShape(28.dp)
+        assertEquals(28.dp, AppCorners.Unified)
+        assertEquals(28.dp, AppCorners.Badge)
+        assertEquals(28.dp, AppCorners.Control)
+        assertEquals(28.dp, AppCorners.Card)
+        assertEquals(28.dp, AppCorners.Hero)
+        assertEquals(expectedShape, AppCorners.UnifiedShape)
+        assertEquals(expectedShape, AppCorners.BadgeShape)
+        assertEquals(expectedShape, AppCorners.ControlShape)
+        assertEquals(expectedShape, AppCorners.CardShape)
+        assertEquals(expectedShape, AppCorners.HeroShape)
+        assertEquals(expectedShape, AppShapes.extraSmall)
+        assertEquals(expectedShape, AppShapes.small)
+        assertEquals(expectedShape, AppShapes.medium)
+        assertEquals(expectedShape, AppShapes.large)
+        assertEquals(expectedShape, AppShapes.extraLarge)
+    }
+
+    @Test
+    fun `horizontal pager swiping left and right switches adjacent main pages and updates bottom nav`() {
+        val accessor = buildAccessor(AppLanguage.EN)
+        val summary = MonthlySummary(
+            yearMonth = YearMonth.of(2026, 12),
+            defaultCurrency = "MYR",
+            currencySummaries = listOf(CurrencySummary(currency = "MYR")),
+            incomeCents = 0L,
+            expenseCents = 0L,
+            balanceCents = 0L
+        )
+        var settingsSubPage by mutableStateOf(SettingsSubPage.MAIN)
+        var observedTab by mutableStateOf(AppTab.HOME)
+
+        composeRule.setContent {
+            val pagerState = rememberPagerState(initialPage = AppTab.HOME.ordinal) { AppTab.entries.size }
+            val coroutineScope = rememberCoroutineScope()
+            val activeTab = AppTab.entries[pagerState.currentPage]
+            observedTab = activeTab
+
+            SuishoujiTheme(darkTheme = false) {
+                CompositionLocalProvider(
+                    LocalDisplayConfig provides accessor.config,
+                    LocalAppRes provides accessor
+                ) {
+                    Scaffold(
+                        bottomBar = {
+                            AppBottomNavBar(
+                                currentTab = activeTab,
+                                onSelectTab = { tab ->
+                                    coroutineScope.launch { pagerState.animateScrollToPage(tab.ordinal) }
+                                }
+                            )
+                        }
+                    ) { innerPadding ->
+                        HorizontalPager(
+                            state = pagerState,
+                            userScrollEnabled = activeTab != AppTab.SETTINGS || settingsSubPage == SettingsSubPage.MAIN,
+                            key = { AppTab.entries[it].routeId },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                                .testTag("main_horizontal_pager")
+                        ) { page ->
+                            when (AppTab.entries[page]) {
+                                AppTab.HOME -> HomeScreen(
+                                    summary = summary,
+                                    transactions = emptyList(),
+                                    settings = AutoRecordSettings(language = AppLanguage.EN),
+                                    notificationPermissionGranted = true,
+                                    onPreviousMonth = {},
+                                    onNextMonth = {},
+                                    onTakePhotoClick = {},
+                                    onPickGalleryClick = {},
+                                    onManualEntryClick = {},
+                                    onSentenceEntryClick = {},
+                                    onOpenPendingQueue = {},
+                                    onTogglePauseAutoRecord = {},
+                                    onOpenSettings = {},
+                                    onOpenAllBills = {},
+                                    onTransactionClick = {}
+                                )
+                                AppTab.BILLS -> BillsScreen(
+                                    transactions = emptyList(),
+                                    onTransactionClick = {},
+                                    onExportCsv = {}
+                                )
+                                AppTab.STATS -> StatsScreen(
+                                    summary = summary,
+                                    queryState = QueryUiState.Idle,
+                                    onRunQuery = {},
+                                    onTransactionClick = {}
+                                )
+                                AppTab.SETTINGS -> SettingsScreen(
+                                    settings = AutoRecordSettings(language = AppLanguage.EN),
+                                    configuredProviders = emptySet(),
+                                    activeAiReady = false,
+                                    apiKeyTestState = ApiKeyTestUiState.Idle,
+                                    notificationPermissionGranted = true,
+                                    subPage = settingsSubPage,
+                                    onSubPageChange = { settingsSubPage = it },
+                                    onSelectLanguage = {},
+                                    onSelectRegion = {},
+                                    onSelectTimezone = {},
+                                    onSelectTimeFormat = {},
+                                    onSelectDefaultCurrency = {},
+                                    onLoadStoredApiKey = { "" },
+                                    onSaveProviderConfig = { _, _, _, _, _ -> },
+                                    onClearProviderKey = { _, _ -> },
+                                    onTestProviderConnection = { _, _, _, _, _ -> },
+                                    onListModels = { _, _, _ -> emptyList() },
+                                    onResetApiKeyTestState = {},
+                                    onShowMessage = {},
+                                    onSetHideWidgetAmount = {},
+                                    onSetAutoRecordEnabled = {},
+                                    onSetAutoRecordMode = {},
+                                    onTogglePackage = {},
+                                    onResetDefaultPackages = {},
+                                    onAddCustomPackage = {},
+                                    isActivePage = activeTab == AppTab.SETTINGS
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Starts on Home
+        assertEquals(AppTab.HOME, observedTab)
+        composeRule.onNodeWithTag("nav_home").assertIsSelected()
+
+        // Swipe left: Home -> Bills -> Stats -> Settings
+        composeRule.onNodeWithTag("main_horizontal_pager").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        assertEquals(AppTab.BILLS, observedTab)
+        composeRule.onNodeWithTag("nav_bills").assertIsSelected()
+
+        composeRule.onNodeWithTag("main_horizontal_pager").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        assertEquals(AppTab.STATS, observedTab)
+        composeRule.onNodeWithTag("nav_stats").assertIsSelected()
+
+        composeRule.onNodeWithTag("main_horizontal_pager").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        assertEquals(AppTab.SETTINGS, observedTab)
+        composeRule.onNodeWithTag("nav_settings").assertIsSelected()
+
+        // Inside Settings subpage, horizontal swipe stays locked on Settings
+        settingsSubPage = SettingsSubPage.LANGUAGE
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("main_horizontal_pager").performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+        assertEquals(AppTab.SETTINGS, observedTab)
+
+        // Back to Settings main page -> swipe right goes back to Stats
+        settingsSubPage = SettingsSubPage.MAIN
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("main_horizontal_pager").performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+        assertEquals(AppTab.STATS, observedTab)
+        composeRule.onNodeWithTag("nav_stats").assertIsSelected()
     }
 }

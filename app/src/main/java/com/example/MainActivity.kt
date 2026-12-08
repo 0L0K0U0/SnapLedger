@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
@@ -45,13 +47,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -199,7 +204,9 @@ fun SuishoujiApp(
     val queryState by viewModel.queryState.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
-    var currentTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
+    val pagerState = rememberPagerState(initialPage = AppTab.HOME.ordinal) { AppTab.entries.size }
+    val coroutineScope = rememberCoroutineScope()
+    val currentTab = AppTab.entries[pagerState.currentPage]
     var settingsSubPage by rememberSaveable { mutableStateOf(SettingsSubPage.MAIN) }
     var selectedDateFilter by remember { mutableStateOf<LocalDate?>(null) }
     var showManualSheet by rememberSaveable { mutableStateOf(false) }
@@ -208,6 +215,14 @@ fun SuishoujiApp(
     var focusedPendingTxId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showScanChooser by rememberSaveable { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
+
+    val navigateToTab: (AppTab) -> Unit = { newTab ->
+        if (newTab != AppTab.BILLS) selectedDateFilter = null
+        if (newTab == AppTab.SETTINGS) settingsSubPage = SettingsSubPage.MAIN
+        coroutineScope.launch {
+            pagerState.animateScrollToPage(newTab.ordinal)
+        }
+    }
 
     val localizedContext = remember(context, displayConfig.resolvedLanguage) {
         LocalizedContextHelper.createLocalizedContext(context, displayConfig.resolvedLanguage)
@@ -223,6 +238,21 @@ fun SuishoujiApp(
         WidgetUpdater.refreshAllAsync(context)
     }
 
+    LaunchedEffect(pagerState) {
+        var lastSettledPage = pagerState.settledPage
+        snapshotFlow { pagerState.settledPage }.collect { settledPage ->
+            val previousTab = AppTab.entries.getOrNull(lastSettledPage)
+            val settledTab = AppTab.entries.getOrNull(settledPage)
+            if (previousTab == AppTab.BILLS && settledTab != AppTab.BILLS) {
+                selectedDateFilter = null
+            }
+            if (previousTab == AppTab.SETTINGS && settledTab != AppTab.SETTINGS) {
+                settingsSubPage = SettingsSubPage.MAIN
+            }
+            lastSettledPage = settledPage
+        }
+    }
+
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
@@ -235,27 +265,27 @@ fun SuishoujiApp(
         when (cmd.action) {
             WidgetIntents.ACTION_OPEN_TODAY_BILLS -> {
                 selectedDateFilter = LedgerTime.today(displayConfig.zoneId)
-                currentTab = AppTab.BILLS
+                pagerState.scrollToPage(AppTab.BILLS.ordinal)
             }
             WidgetIntents.ACTION_OPEN_DATE_BILLS -> {
                 selectedDateFilter = cmd.date ?: LedgerTime.today(displayConfig.zoneId)
-                currentTab = AppTab.BILLS
+                pagerState.scrollToPage(AppTab.BILLS.ordinal)
             }
             WidgetIntents.ACTION_OPEN_SCAN_RECEIPT -> {
-                currentTab = AppTab.HOME
+                pagerState.scrollToPage(AppTab.HOME.ordinal)
                 showScanChooser = true
             }
             WidgetIntents.ACTION_OPEN_MANUAL_ENTRY -> {
-                currentTab = AppTab.HOME
+                pagerState.scrollToPage(AppTab.HOME.ordinal)
                 showManualSheet = true
             }
             WidgetIntents.ACTION_OPEN_SENTENCE_ENTRY -> {
-                currentTab = AppTab.HOME
+                pagerState.scrollToPage(AppTab.HOME.ordinal)
                 viewModel.resetSentenceState()
                 showSentenceSheet = true
             }
             WidgetIntents.ACTION_OPEN_PENDING_REVIEW -> {
-                currentTab = AppTab.HOME
+                pagerState.scrollToPage(AppTab.HOME.ordinal)
                 focusedPendingTxId = null
                 showPendingSheet = true
             }
@@ -266,7 +296,7 @@ fun SuishoujiApp(
                     when {
                         tx == null -> viewModel.showMessage(appRes.str(R.string.notif_not_found_toast))
                         tx.status == TransactionStatus.PENDING -> {
-                            currentTab = AppTab.HOME
+                            pagerState.scrollToPage(AppTab.HOME.ordinal)
                             focusedPendingTxId = tx.id
                             showPendingSheet = true
                         }
@@ -276,7 +306,7 @@ fun SuishoujiApp(
                         }
                     }
                 } else {
-                    currentTab = AppTab.HOME
+                    pagerState.scrollToPage(AppTab.HOME.ordinal)
                     focusedPendingTxId = null
                     showPendingSheet = true
                 }
@@ -286,7 +316,7 @@ fun SuishoujiApp(
     }
 
     BackHandler(enabled = currentTab != AppTab.HOME) {
-        currentTab = AppTab.HOME
+        navigateToTab(AppTab.HOME)
     }
 
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
@@ -370,11 +400,7 @@ fun SuishoujiApp(
                     if (!useNavigationRail) {
                         AppBottomNavBar(
                             currentTab = currentTab,
-                            onSelectTab = { newTab ->
-                                if (newTab != AppTab.BILLS) selectedDateFilter = null
-                                if (newTab == AppTab.SETTINGS) settingsSubPage = SettingsSubPage.MAIN
-                                currentTab = newTab
-                            }
+                            onSelectTab = navigateToTab
                         )
                     }
                 }
@@ -398,11 +424,7 @@ fun SuishoujiApp(
                                 }
                                 NavigationRailItem(
                                     selected = selected,
-                                    onClick = {
-                                        if (tab != AppTab.BILLS) selectedDateFilter = null
-                                        if (tab == AppTab.SETTINGS) settingsSubPage = SettingsSubPage.MAIN
-                                        currentTab = tab
-                                    },
+                                    onClick = { navigateToTab(tab) },
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
@@ -416,12 +438,17 @@ fun SuishoujiApp(
                         }
                     }
 
-                    Box(
+                    HorizontalPager(
+                        state = pagerState,
+                        beyondViewportPageCount = 1,
+                        userScrollEnabled = currentTab != AppTab.SETTINGS || settingsSubPage == SettingsSubPage.MAIN,
+                        key = { AppTab.entries[it].routeId },
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()
-                    ) {
-                        when (currentTab) {
+                            .testTag("main_horizontal_pager")
+                    ) { page ->
+                        when (AppTab.entries[page]) {
                             AppTab.HOME -> HomeScreen(
                                 summary = summary,
                                 transactions = transactions,
@@ -441,13 +468,12 @@ fun SuishoujiApp(
                                     showPendingSheet = true
                                 },
                                 onTogglePauseAutoRecord = viewModel::setAutoRecordEnabled,
-                                onOpenSettings = {
-                                    settingsSubPage = SettingsSubPage.MAIN
-                                    currentTab = AppTab.SETTINGS
-                                },
+                                onOpenSettings = { navigateToTab(AppTab.SETTINGS) },
                                 onOpenAllBills = {
                                     selectedDateFilter = null
-                                    currentTab = AppTab.BILLS
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(AppTab.BILLS.ordinal)
+                                    }
                                 },
                                 onTransactionClick = { editingTransaction = it }
                             )
@@ -478,8 +504,10 @@ fun SuishoujiApp(
                                 queryState = queryState,
                                 onRunQuery = viewModel::runNaturalQuery,
                                 onOpenApiKeySettings = {
-                                    currentTab = AppTab.SETTINGS
                                     settingsSubPage = SettingsSubPage.GEMINI_API_KEY
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(AppTab.SETTINGS.ordinal)
+                                    }
                                 },
                                 onTransactionClick = { editingTransaction = it }
                             )
@@ -519,7 +547,8 @@ fun SuishoujiApp(
                                 },
                                 onTogglePackage = viewModel::toggleMonitoredPackage,
                                 onResetDefaultPackages = viewModel::resetMonitoredPackages,
-                                onAddCustomPackage = viewModel::addCustomPackage
+                                onAddCustomPackage = viewModel::addCustomPackage,
+                                isActivePage = currentTab == AppTab.SETTINGS
                             )
                         }
                     }
@@ -561,8 +590,10 @@ fun SuishoujiApp(
                         showSentenceSheet = false
                     },
                     onOpenApiKeySettings = {
-                        currentTab = AppTab.SETTINGS
                         settingsSubPage = SettingsSubPage.GEMINI_API_KEY
+                        coroutineScope.launch {
+                            pagerState.animateScrollToPage(AppTab.SETTINGS.ordinal)
+                        }
                     },
                     onDismiss = { showSentenceSheet = false }
                 )
@@ -587,8 +618,10 @@ fun SuishoujiApp(
                         )
                     },
                     onOpenApiKeySettings = {
-                        currentTab = AppTab.SETTINGS
                         settingsSubPage = SettingsSubPage.GEMINI_API_KEY
+                        coroutineScope.launch {
+                            pagerState.animateScrollToPage(AppTab.SETTINGS.ordinal)
+                        }
                     },
                     onDismiss = viewModel::dismissReceiptScan
                 )
