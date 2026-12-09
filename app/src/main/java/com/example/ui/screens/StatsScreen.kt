@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -24,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
@@ -40,8 +44,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -363,7 +369,10 @@ fun StatsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
@@ -380,10 +389,25 @@ fun StatsScreen(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.BarChart,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                             Text(
                                 text = appRes.str(R.string.category_breakdown_empty),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -524,8 +548,13 @@ fun StatsScreen(
                                                     )
                                                 )
                                             }
+                                            val animatedRatio by animateFloatAsState(
+                                                targetValue = item.ratio.coerceIn(0f, 1f),
+                                                animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+                                                label = "cat_progress_${item.category}"
+                                            )
                                             LinearProgressIndicator(
-                                                progress = { item.ratio.coerceIn(0f, 1f) },
+                                                progress = { animatedRatio },
                                                 color = color,
                                                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
                                                 modifier = Modifier
@@ -633,9 +662,17 @@ private fun CategoryDonutChart(
 ) {
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val hasGap = items.size > 1
+    var played by remember(items) { mutableStateOf(false) }
+    LaunchedEffect(items) { played = true }
+    val sweepProgress by animateFloatAsState(
+        targetValue = if (played) 1f else 0f,
+        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        label = "donut_sweep"
+    )
+
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeWidth = 20.dp.toPx()
+            val strokeWidth = 18.dp.toPx()
             val diameter = size.minDimension - strokeWidth
             val topLeftOffset = Offset(strokeWidth / 2f, strokeWidth / 2f)
             val arcSize = Size(diameter, diameter)
@@ -651,8 +688,8 @@ private fun CategoryDonutChart(
             var startAngle = -90f
             val gapDeg = if (hasGap) 3f else 0f
             items.forEachIndexed { idx, item ->
-                val rawSweep = (item.ratio * 360f).coerceAtLeast(3f)
-                val visibleSweep = (rawSweep - gapDeg).coerceAtLeast(1.5f)
+                val rawSweep = item.ratio.coerceIn(0f, 1f) * 360f
+                val visibleSweep = (rawSweep - minOf(gapDeg, rawSweep / 2f)) * sweepProgress
                 drawArc(
                     color = chartPalette[idx % chartPalette.size],
                     startAngle = startAngle,
@@ -662,7 +699,7 @@ private fun CategoryDonutChart(
                     size = arcSize,
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
                 )
-                startAngle += rawSweep
+                startAngle += rawSweep * sweepProgress
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

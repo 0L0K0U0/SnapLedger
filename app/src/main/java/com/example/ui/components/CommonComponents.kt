@@ -219,6 +219,7 @@ fun TransactionRowCard(
         "$amountPrefix${MoneyFormatter.format(transaction.amountCents, transaction.currency, config.regionLocale)}"
     }
 
+    val isPending = transaction.status == TransactionStatus.PENDING
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -229,14 +230,21 @@ fun TransactionRowCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isPending) {
+                financeColors.pending.copy(alpha = 0.42f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
         shape = AppCorners.CardShape
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CategoryIconBadge(category = transaction.category, type = transaction.type)

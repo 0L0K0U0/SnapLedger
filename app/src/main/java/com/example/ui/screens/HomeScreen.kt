@@ -52,6 +52,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -207,21 +211,47 @@ fun HomeScreen(
 
             // Solid Emerald Monthly Balance Hero Card (Multi-Currency Aware)
             item {
+                val heroAccentTint = financeColors.heroHighlight
                 Card(
                     colors = CardDefaults.cardColors(containerColor = financeColors.heroCardBg),
                     shape = AppCorners.HeroShape,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    border = BorderStroke(1.dp, financeColors.heroSubCardBg),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    border = BorderStroke(1.dp, financeColors.heroHighlight.copy(alpha = 0.35f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home_hero_card")
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        financeColors.heroGradientStart,
+                                        financeColors.heroGradientEnd
+                                    )
+                                )
+                            )
+                            .drawBehind {
+                                drawCircle(
+                                    color = heroAccentTint.copy(alpha = 0.14f),
+                                    radius = size.minDimension * 0.44f,
+                                    center = Offset(size.width * 0.92f, size.height * 0.12f)
+                                )
+                                drawCircle(
+                                    color = heroAccentTint.copy(alpha = 0.18f),
+                                    radius = size.minDimension * 0.60f,
+                                    center = Offset(size.width * 0.92f, size.height * 0.12f),
+                                    style = Stroke(width = 1.5.dp.toPx())
+                                )
+                            }
                     ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -316,17 +346,29 @@ fun HomeScreen(
                                     Surface(
                                         color = financeColors.heroSubCardBg,
                                         shape = AppCorners.ControlShape,
+                                        border = BorderStroke(1.dp, financeColors.heroHighlight.copy(alpha = 0.22f)),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(12.dp),
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Text(
-                                                text = appRes.str(R.string.monthly_expense),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = financeColors.heroContentSecondary
-                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(6.dp)
+                                                        .clip(CircleShape)
+                                                        .background(financeColors.heroExpense)
+                                                )
+                                                Text(
+                                                    text = appRes.str(R.string.monthly_expense),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = financeColors.heroContentSecondary
+                                                )
+                                            }
                                             Text(
                                                 text = monthlyAmount(summary.expenseCents, primaryCur),
                                                 fontFamily = MonoAmountFontFamily,
@@ -343,17 +385,29 @@ fun HomeScreen(
                                     Surface(
                                         color = financeColors.heroSubCardBg,
                                         shape = AppCorners.ControlShape,
+                                        border = BorderStroke(1.dp, financeColors.heroHighlight.copy(alpha = 0.22f)),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(12.dp),
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Text(
-                                                text = appRes.str(R.string.monthly_income),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = financeColors.heroContentSecondary
-                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(6.dp)
+                                                        .clip(CircleShape)
+                                                        .background(financeColors.heroIncome)
+                                                )
+                                                Text(
+                                                    text = appRes.str(R.string.monthly_income),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = financeColors.heroContentSecondary
+                                                )
+                                            }
                                             Text(
                                                 text = monthlyAmount(summary.incomeCents, primaryCur),
                                                 fontFamily = MonoAmountFontFamily,
@@ -464,6 +518,7 @@ fun HomeScreen(
                                     }
                                 }
                             }
+                        }
                     }
                 }
             }
@@ -534,6 +589,10 @@ fun HomeScreen(
                     ) {
                         OutlinedButton(
                             onClick = onManualEntryClick,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             shape = AppCorners.ControlShape,
                             contentPadding = PaddingValues(vertical = 12.dp, horizontal = 10.dp),
                             modifier = Modifier

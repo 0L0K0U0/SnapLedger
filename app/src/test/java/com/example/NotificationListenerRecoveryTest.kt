@@ -57,6 +57,14 @@ class NotificationListenerRecoveryTest {
             service.onListenerConnected()
             service.onListenerConnected()
             service.onNotificationPosted(missed)
+            val malformed = payment(5, now, "Unreadable")
+            malformed.notification.extras.putCharSequence(
+                Notification.EXTRA_TEXT,
+                object : CharSequence by "Unreadable" {
+                    override fun toString(): String = throw android.os.BadParcelableException("Unreadable text")
+                }
+            )
+            service.onNotificationPosted(malformed)
             service.onNotificationPosted(payment(4, now, "You paid RM3.00 to Book Shop. Ref: TNG999"))
 
             val saved = runBlocking {

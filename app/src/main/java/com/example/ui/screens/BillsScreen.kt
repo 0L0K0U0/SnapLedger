@@ -330,11 +330,36 @@ fun BillsScreen(
                     contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(filtered, key = { it.id }) { tx ->
-                        TransactionRowCard(
-                            transaction = tx,
-                            onClick = { onTransactionClick(tx) }
-                        )
+                    val groupedByDate = filtered.groupBy { tx ->
+                        LedgerTime.toLocalDate(tx.timestampMillis, config.zoneId)
+                    }
+                    groupedByDate.forEach { (date, dayTransactions) ->
+                        item(key = "date_header_$date") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = LedgerTime.formatLocalDate(date, config.regionLocale),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "${dayTransactions.size}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        items(dayTransactions, key = { it.id }) { tx ->
+                            TransactionRowCard(
+                                transaction = tx,
+                                onClick = { onTransactionClick(tx) }
+                            )
+                        }
                     }
                 }
             }

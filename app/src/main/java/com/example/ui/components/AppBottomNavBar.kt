@@ -1,7 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,11 +18,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,9 +62,9 @@ fun AppBottomNavBar(
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            shape = AppCorners.HeroShape,
+            shape = RoundedCornerShape(28.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = 6.dp,
+            shadowElevation = 8.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 560.dp)
@@ -74,6 +77,7 @@ fun AppBottomNavBar(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val pillShape = RoundedCornerShape(22.dp)
                 AppTab.entries.forEach { tab ->
                     val selected = currentTab == tab
                     val label = when (tab) {
@@ -82,29 +86,42 @@ fun AppBottomNavBar(
                         AppTab.STATS -> appRes.str(R.string.tab_stats)
                         AppTab.SETTINGS -> appRes.str(R.string.tab_settings)
                     }
-                    val itemBg = if (selected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        Color.Transparent
-                    }
-                    val itemFg = if (selected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    val itemBg by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            Color.Transparent
+                        },
+                        animationSpec = tween(durationMillis = 200),
+                        label = "nav_bg_${tab.routeId}"
+                    )
+                    val itemFg by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = tween(durationMillis = 200),
+                        label = "nav_fg_${tab.routeId}"
+                    )
+                    val borderColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                        } else {
+                            Color.Transparent
+                        },
+                        animationSpec = tween(durationMillis = 200),
+                        label = "nav_border_${tab.routeId}"
+                    )
 
                     Surface(
                         color = itemBg,
-                        shape = AppCorners.ControlShape,
-                        border = if (selected) {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-                        } else {
-                            null
-                        },
+                        shape = pillShape,
+                        border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier
                             .weight(1f)
                             .defaultMinSize(minHeight = 52.dp)
-                            .clip(AppCorners.ControlShape)
+                            .clip(pillShape)
                             .semantics { this.selected = selected }
                             .clickable(role = Role.Tab) { onSelectTab(tab) }
                             .testTag("nav_${tab.routeId}")
