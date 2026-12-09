@@ -268,17 +268,19 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
                         res.str(R.string.check_notif_result_missing_perm)
                     NotificationScanOutcome.AutoRecordPaused ->
                         res.str(R.string.check_notif_result_paused)
-                    NotificationScanOutcome.RebindRequested ->
+                    NotificationScanOutcome.ReadUnavailable ->
                         res.str(R.string.check_notif_result_rebind)
                     is NotificationScanOutcome.Scanned -> {
-                        if (outcome.recordedCount > 0) {
-                            res.str(
-                                R.string.check_notif_result_found,
-                                outcome.recordedCount,
-                                outcome.inspectedCount
-                            )
+                        if (outcome.inspectedCount == 0) {
+                            res.str(R.string.check_notif_no_source)
                         } else {
-                            res.str(R.string.check_notif_result_none, outcome.inspectedCount)
+                            res.str(
+                                R.string.check_notif_breakdown,
+                                outcome.recordedCount,
+                                outcome.existingCount,
+                                outcome.inspectedCount - outcome.recordedCount - outcome.existingCount - outcome.failedCount,
+                                outcome.failedCount
+                            )
                         }
                     }
                 }

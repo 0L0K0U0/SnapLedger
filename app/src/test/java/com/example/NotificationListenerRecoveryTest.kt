@@ -12,6 +12,8 @@ import com.example.domain.TransactionStatus
 import com.example.notification.NotificationScanOutcome
 import com.example.notification.PaymentNotificationListenerService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -124,8 +126,8 @@ class NotificationListenerRecoveryTest {
         val now = LedgerTime.nowMillis()
         val pkg = "my.com.tngdigital.ewallet"
         val notification = Notification.Builder(service, "payment")
-            .setContentTitle("Payment Successful")
-            .setContentText("You paid RM18.80 to Kopi Barn. Ref: MANCHECK1")
+            .setContentTitle("Wallet")
+            .setStyle(Notification.InboxStyle().addLine("You paid RM18.80 to Kopi Barn. Ref: MANCHECK1"))
             .build()
         val sbn = StatusBarNotification(
             pkg, pkg, 77, null, 10_000, 0, 0,
@@ -147,6 +149,35 @@ class NotificationListenerRecoveryTest {
             secondScan as NotificationScanOutcome.Scanned
             assertEquals(1, secondScan.inspectedCount)
             assertEquals(0, secondScan.recordedCount)
+            assertEquals(1, secondScan.existingCount)
+            val bill = runBlocking {
+                AppDatabase.getInstance(service).transactionDao().observeAll().first().single()
+            }
+            assertEquals(1880L, bill.amountCents)
+        } finally {
+            Settings.Secure.putString(resolver, key, original)
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `manual scan waits for listener reconnect before reporting results`() {
+        val controller = Robolectric.buildService(PaymentNotificationListenerService::class.java).create()
+        val service = controller.get()
+        val resolver = service.contentResolver
+        val key = "enabled_notification_listeners"
+        val original = Settings.Secure.getString(resolver, key)
+        try {
+            Settings.Secure.putString(resolver, key, ComponentName(service, service.javaClass).flattenToString())
+            val before = ShadowNotificationListenerService.getRebindRequestCount()
+            runBlocking {
+                val scan = async { PaymentNotificationListenerService.scanActiveNotificationsNow(service) }
+                withTimeout(3_000) {
+                    while (ShadowNotificationListenerService.getRebindRequestCount() == before) delay(10)
+                }
+                service.onListenerConnected()
+                assertTrue(scan.await() is NotificationScanOutcome.Scanned)
+            }
         } finally {
             Settings.Secure.putString(resolver, key, original)
             controller.destroy()

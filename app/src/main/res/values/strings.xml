@@ -548,9 +548,9 @@
     <string name="check_notif_now_btn">立即监测一次</string>
     <string name="check_notif_now_short">立即监测</string>
     <string name="check_notif_checking">正在监测…</string>
-    <string name="check_notif_result_found">已扫描 %2$d 条活跃通知，新记入 %1$d 笔账单</string>
-    <string name="check_notif_result_none">已扫描 %1$d 条活跃通知，暂未发现漏记账单</string>
-    <string name="check_notif_result_rebind">已触发系统重新连接通知监听并扫描当前通知</string>
+    <string name="check_notif_no_source">近 24 小时的通知栏里没有已勾选来源的通知，请检查付款应用是否已勾选。</string>
+    <string name="check_notif_breakdown">新增 %1$d · 已有账单 %2$d · 未识别为交易 %3$d · 处理失败 %4$d</string>
+    <string name="check_notif_result_rebind">暂时无法读取通知栏。请确认通知使用权已开启，再点一次补查。</string>
     <string name="check_notif_result_paused">自动记账已暂停，请先开启「启用通知自动记账」</string>
     <string name="check_notif_result_missing_perm">尚未开启通知读取权限，请先在设置中授权</string>
 </resources>

@@ -548,9 +548,9 @@
     <string name="check_notif_now_btn">ตรวจสอบแจ้งเตือนทันที</string>
     <string name="check_notif_now_short">ตรวจทันที</string>
     <string name="check_notif_checking">กำลังตรวจ…</string>
-    <string name="check_notif_result_found">สแกนการแจ้งเตือนที่ค้างอยู่ %2$d รายการ และบันทึกใหม่ %1$d รายการ</string>
-    <string name="check_notif_result_none">ตรวจสอบการแจ้งเตือนที่ค้างอยู่ %1$d รายการ ไม่พบรายการที่ตกหล่น</string>
-    <string name="check_notif_result_rebind">ส่งคำขอเชื่อมต่อตัวฟังแจ้งเตือนใหม่เพื่อตรวจสอบแล้ว</string>
+    <string name="check_notif_no_source">ไม่พบการแจ้งเตือนที่ยังค้างอยู่จากแอปที่เลือกในช่วง 24 ชั่วโมงที่ผ่านมา โปรดตรวจสอบว่าเลือกแอปชำระเงินแล้ว</string>
+    <string name="check_notif_breakdown">ใหม่ %1$d · มีอยู่แล้ว %2$d · ข้าม %3$d · ผิดพลาด %4$d</string>
+    <string name="check_notif_result_rebind">อ่านการแจ้งเตือนไม่ได้ โปรดตรวจสอบสิทธิ์เข้าถึงการแจ้งเตือนแล้วลองอีกครั้ง</string>
     <string name="check_notif_result_paused">การบันทึกอัตโนมัติถูกพักอยู่ โปรดเปิดใช้งานก่อน</string>
     <string name="check_notif_result_missing_perm">ยังไม่ได้เปิดสิทธิ์อ่านการแจ้งเตือน โปรดอนุญาตในการตั้งค่าก่อน</string>
 </resources>

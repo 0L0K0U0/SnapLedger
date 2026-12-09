@@ -548,9 +548,9 @@
     <string name="check_notif_now_btn">Periksa Notifikasi Sekarang</string>
     <string name="check_notif_now_short">Cek Sekarang</string>
     <string name="check_notif_checking">Memeriksa…</string>
-    <string name="check_notif_result_found">Memindai %2$d notifikasi aktif dan mencatat %1$d tagihan baru</string>
-    <string name="check_notif_result_none">Memeriksa %1$d notifikasi aktif; tidak ada tagihan yang terlewat</string>
-    <string name="check_notif_result_rebind">Meminta sambungan ulang pendengar notifikasi untuk memindai</string>
+    <string name="check_notif_no_source">Tidak ada notifikasi aktif dari aplikasi terpilih dalam 24 jam terakhir. Periksa pilihan aplikasi pembayaran.</string>
+    <string name="check_notif_breakdown">Baru %1$d · Sudah ada %2$d · Dilewati %3$d · Gagal %4$d</string>
+    <string name="check_notif_result_rebind">Notifikasi tidak dapat dibaca. Periksa akses notifikasi dan coba lagi.</string>
     <string name="check_notif_result_paused">Catat otomatis dijeda. Aktifkan catat otomatis terlebih dahulu.</string>
     <string name="check_notif_result_missing_perm">Akses notifikasi belum diaktifkan. Berikan izin terlebih dahulu.</string>
 </resources>

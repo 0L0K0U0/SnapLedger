@@ -534,9 +534,9 @@
     <string name="check_notif_now_btn">立即監測一次</string>
     <string name="check_notif_now_short">立即監測</string>
     <string name="check_notif_checking">正在監測…</string>
-    <string name="check_notif_result_found">已掃描 %2$d 則活躍通知，新記入 %1$d 筆帳單</string>
-    <string name="check_notif_result_none">已掃描 %1$d 則活躍通知，暫未發現漏記帳單</string>
-    <string name="check_notif_result_rebind">已觸發系統重新連線通知監聽並掃描目前通知</string>
+    <string name="check_notif_no_source">近 24 小時的通知欄中沒有已勾選來源的通知，請檢查付款應用程式是否已勾選。</string>
+    <string name="check_notif_breakdown">新增 %1$d · 已有帳單 %2$d · 未辨識為交易 %3$d · 處理失敗 %4$d</string>
+    <string name="check_notif_result_rebind">暫時無法讀取通知欄。請確認通知存取權已開啟，再試一次。</string>
     <string name="check_notif_result_paused">自動記帳已暫停，請先開啟「啟用通知自動記帳」</string>
     <string name="check_notif_result_missing_perm">尚未開啟通知讀取權限，請先在設定中授權</string>
 </resources>

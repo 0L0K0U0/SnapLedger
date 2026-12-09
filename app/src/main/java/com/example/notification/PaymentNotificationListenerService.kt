@@ -29,6 +29,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 
 private const val TAG = "PaymentNotifListener"
@@ -83,10 +87,12 @@ object NotificationPermissionHelper {
 sealed interface NotificationScanOutcome {
     data object PermissionMissing : NotificationScanOutcome
     data object AutoRecordPaused : NotificationScanOutcome
-    data object RebindRequested : NotificationScanOutcome
+    data object ReadUnavailable : NotificationScanOutcome
     data class Scanned(
         val inspectedCount: Int,
-        val recordedCount: Int
+        val recordedCount: Int,
+        val existingCount: Int,
+        val failedCount: Int
     ) : NotificationScanOutcome
 }
 
@@ -101,8 +107,7 @@ class PaymentNotificationListenerService : NotificationListenerService() {
     }
 
     companion object {
-        @Volatile
-        private var activeService: PaymentNotificationListenerService? = null
+        private val activeService = MutableStateFlow<PaymentNotificationListenerService?>(null)
 
         suspend fun scanActiveNotificationsNow(context: Context): NotificationScanOutcome {
             val appContext = context.applicationContext
@@ -113,12 +118,14 @@ class PaymentNotificationListenerService : NotificationListenerService() {
             if (!settings.enabled) {
                 return NotificationScanOutcome.AutoRecordPaused
             }
-            val service = activeService
-            if (service == null) {
-                runCatching {
+            val service = activeService.value ?: run {
+                try {
                     requestRebind(ComponentName(appContext, PaymentNotificationListenerService::class.java))
+                } catch (e: RuntimeException) {
+                    return NotificationScanOutcome.ReadUnavailable
                 }
-                return NotificationScanOutcome.RebindRequested
+                withTimeoutOrNull(5_000L) { activeService.filterNotNull().first() }
+                    ?: return NotificationScanOutcome.ReadUnavailable
             }
             return service.scanCurrentActiveNotifications()
         }
@@ -141,10 +148,10 @@ class PaymentNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
-        activeService = this
+        activeService.value = this
         val now = LedgerTime.nowMillis()
         // Android only exposes notifications still active when the listener reconnects.
-        activeNotifications.orEmpty()
+        readActiveNotifications().orEmpty()
             .filter { it.postTime in (now - RECOVERY_WINDOW_MILLIS)..now }
             .sortedBy { it.postTime }
             .forEach(::onNotificationPosted)
@@ -152,9 +159,7 @@ class PaymentNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        if (activeService === this) {
-            activeService = null
-        }
+        activeService.compareAndSet(this, null)
         if (NotificationPermissionHelper.isNotificationListenerEnabled(this)) {
             requestRebind(ComponentName(this, PaymentNotificationListenerService::class.java))
         }
@@ -168,8 +173,7 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         val settings = settingsRepository.getCurrentSettings()
         if (!settings.enabled) return NotificationScanOutcome.AutoRecordPaused
         val now = LedgerTime.nowMillis()
-        val snapshot = runCatching { activeNotifications.orEmpty().toList() }
-            .getOrElse { emptyList() }
+        val snapshot = readActiveNotifications() ?: return NotificationScanOutcome.ReadUnavailable
         val relevant = snapshot
             .filter { sbn ->
                 val pkg = sbn.packageName
@@ -180,41 +184,61 @@ class PaymentNotificationListenerService : NotificationListenerService() {
             }
             .sortedBy { it.postTime }
         var recordedCount = 0
+        var existingCount = 0
+        var failedCount = 0
         for (sbn in relevant) {
             try {
-                if (processNotification(sbn)) {
-                    recordedCount++
+                when (processNotification(sbn)) {
+                    Delivery.NEW -> recordedCount++
+                    Delivery.EXISTING -> existingCount++
+                    Delivery.IGNORED -> Unit
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                failedCount++
                 Log.e(TAG, "Failed to scan active notification from ${sbn.packageName}", e)
             }
         }
         return NotificationScanOutcome.Scanned(
             inspectedCount = relevant.size,
-            recordedCount = recordedCount
+            recordedCount = recordedCount,
+            existingCount = existingCount,
+            failedCount = failedCount
         )
     }
 
-    private suspend fun processNotification(sbn: StatusBarNotification): Boolean {
-        val pkg = sbn.packageName ?: return false
-        if (pkg == applicationContext.packageName) return false
+    private fun readActiveNotifications() = try {
+        activeNotifications
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Cannot read active notifications", e)
+        null
+    }
 
-        val notification = sbn.notification ?: return false
+    private enum class Delivery { NEW, EXISTING, IGNORED }
+
+    private suspend fun processNotification(sbn: StatusBarNotification): Delivery {
+        val pkg = sbn.packageName ?: return Delivery.IGNORED
+        if (pkg == applicationContext.packageName) return Delivery.IGNORED
+
+        val notification = sbn.notification ?: return Delivery.IGNORED
         // Ignore ongoing progress notifications and group summary wrappers to prevent duplicates
-        if ((notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) return false
-        if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return false
+        if ((notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) return Delivery.IGNORED
+        if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return Delivery.IGNORED
 
-        val extras = notification.extras ?: return false
+        val extras = notification.extras ?: return Delivery.IGNORED
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+            ?.takeIf { it.isNotBlank() }
+            ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+                ?.singleOrNull()?.toString()?.takeIf { it.isNotBlank() }
+                ?.let { line -> listOfNotNull(text, line).distinct().joinToString(" ").trim() }
         val postTime = sbn.postTime.takeIf { it > 0L } ?: LedgerTime.nowMillis()
         val notificationKey = "$pkg|${sbn.key}|${sbn.id}"
 
         val settings = settingsRepository.getCurrentSettings()
-        if (!settings.enabled || pkg !in settings.selectedPackages) return false
+        if (!settings.enabled || pkg !in settings.selectedPackages) return Delivery.IGNORED
 
         // Strictly local on-device parsing; raw notification text never leaves the device.
         val outcome = LocalNotificationParser.parse(
@@ -228,14 +252,14 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         when (outcome) {
             is NotificationParseOutcome.Ignored -> {
                 Log.d(TAG, "Ignored notification from $pkg: ${outcome.reason}")
-                return false
+                return Delivery.IGNORED
             }
             is NotificationParseOutcome.ParsedTransaction -> {
                 val recorded = transactionRepository.ingestNotificationWithOutcome(
                     parsed = outcome,
                     notificationKey = notificationKey,
                     mode = settings.mode
-                ) ?: return false
+                ) ?: return Delivery.IGNORED
                 if (recorded.status == TransactionStatus.PENDING) {
                     PendingTransactionNotifier.notifyPendingTransaction(
                         context = applicationContext,
@@ -247,7 +271,7 @@ class PaymentNotificationListenerService : NotificationListenerService() {
                 }
                 WidgetUpdater.refreshAllAsync(applicationContext)
                 Log.d(TAG, "Ingested local notification transaction id=${recorded.transactionId} status=${recorded.status} from $pkg")
-                return recorded.isNewlyRecorded
+                return if (recorded.isNewlyRecorded) Delivery.NEW else Delivery.EXISTING
             }
         }
     }
@@ -262,9 +286,7 @@ class PaymentNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
-        if (activeService === this) {
-            activeService = null
-        }
+        activeService.compareAndSet(this, null)
         notifications.cancel()
         serviceScope.cancel()
         super.onDestroy()

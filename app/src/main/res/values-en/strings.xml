@@ -534,9 +534,9 @@
     <string name="check_notif_now_btn">Check Notifications Now</string>
     <string name="check_notif_now_short">Check Now</string>
     <string name="check_notif_checking">Checking…</string>
-    <string name="check_notif_result_found">Scanned %2$d active notifications and recorded %1$d new bill(s)</string>
-    <string name="check_notif_result_none">Checked %1$d active notifications; no missed payment bills found</string>
-    <string name="check_notif_result_rebind">Requested notification listener reconnect to scan active notifications</string>
+    <string name="check_notif_no_source">No active notifications from selected apps in the last 24 hours. Check that your payment app is selected.</string>
+    <string name="check_notif_breakdown">New %1$d · Existing %2$d · Skipped %3$d · Errors %4$d</string>
+    <string name="check_notif_result_rebind">Could not read notifications. Check notification access and try again.</string>
     <string name="check_notif_result_paused">Auto-record is paused. Enable notification auto-record first.</string>
     <string name="check_notif_result_missing_perm">Notification access is off. Grant permission in Settings first.</string>
 </resources>
