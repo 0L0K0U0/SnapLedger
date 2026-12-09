@@ -366,7 +366,7 @@
     <string name="weekday_sat">六</string>
     <string name="weekday_sun">日</string>
 
-    <string name="api_key_setting_title">AI 模型與 API Key（自備額度）</string>
+    <string name="api_key_setting_title">AI 模型與 API Key</string>
     <string name="api_key_setting_desc">支援 Gemini、GPT、Claude、DeepSeek 與本機 Ollama，金鑰僅加密存於本機</string>
     <string name="api_key_configured_badge">已設定</string>
     <string name="api_key_unconfigured_badge">未設定 · 僅本機</string>
@@ -514,10 +514,29 @@
     <string name="unclear_field_ref">交易編號</string>
     <string name="nl_query_range_label">%1$s 至 %2$s</string>
     <string name="wallet_transfer_count_title">內部轉帳</string>
-    <string name="wallet_transfer_count_desc">開啟後，已確認的 TNG → ShopeePay 轉帳同時計入本月收入和支出，總結餘不變。</string>
+    <string name="wallet_transfer_count_desc">開啟後，所有已確認的內部轉帳均會顯示並同時計入本月收入和支出，總結餘不變。</string>
     <string name="wallet_transfer_review">發現一筆可能對應的錢包轉帳，請核對後合併，或單獨入帳。</string>
     <string name="wallet_transfer_merge">與 %1$s · %2$s · %3$s 合併為轉帳</string>
     <string name="wallet_transfer_no_longer_matches">兩筆帳單已變更，無法合併。</string>
     <string name="wallet_transfer_leg">%1$s · %2$s %3$s</string>
     <string name="wallet_transfer_post_separately">單獨入帳</string>
+
+    <!-- Theme Subpage -->
+    <string name="theme_setting_title">主題</string>
+    <string name="theme_setting_desc">查看目前應用配色與外觀風格</string>
+    <string name="theme_subpage_subtitle">目前僅提供預設翡翠主題，更多主題將於後續更新提供</string>
+    <string name="theme_default_name">預設翡翠</string>
+    <string name="theme_default_desc">經典翡翠綠與暖白純色層級，自動隨系統切換淺色與深色模式</string>
+    <string name="theme_active_badge">目前使用</string>
+    <string name="theme_more_coming_soon">暫未新增其他主題，後續將支援更多配色方案。</string>
+
+    <!-- Manual Notification Scan -->
+    <string name="check_notif_now_btn">立即監測一次</string>
+    <string name="check_notif_now_short">立即監測</string>
+    <string name="check_notif_checking">正在監測…</string>
+    <string name="check_notif_result_found">已掃描 %2$d 則活躍通知，新記入 %1$d 筆帳單</string>
+    <string name="check_notif_result_none">已掃描 %1$d 則活躍通知，暫未發現漏記帳單</string>
+    <string name="check_notif_result_rebind">已觸發系統重新連線通知監聽並掃描目前通知</string>
+    <string name="check_notif_result_paused">自動記帳已暫停，請先開啟「啟用通知自動記帳」</string>
+    <string name="check_notif_result_missing_perm">尚未開啟通知讀取權限，請先在設定中授權</string>
 </resources>

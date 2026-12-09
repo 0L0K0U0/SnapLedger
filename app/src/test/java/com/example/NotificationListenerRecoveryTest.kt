@@ -9,11 +9,15 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.AppDatabase
 import com.example.domain.LedgerTime
 import com.example.domain.TransactionStatus
+import com.example.notification.NotificationScanOutcome
 import com.example.notification.PaymentNotificationListenerService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -25,6 +29,13 @@ import org.robolectric.shadows.ShadowNotificationListenerService
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class NotificationListenerRecoveryTest {
+    @Before
+    fun resetDatabase() {
+        runBlocking(Dispatchers.IO) {
+            AppDatabase.getInstance(ApplicationProvider.getApplicationContext()).clearAllTables()
+        }
+    }
+
     @Test
     fun `reconnect recovers recent active payments once and continues receiving live payments`() {
         val controller = Robolectric.buildService(PaymentNotificationListenerService::class.java).create()
@@ -96,6 +107,46 @@ class NotificationListenerRecoveryTest {
             Settings.Secure.putString(resolver, key, ComponentName(service, service.javaClass).flattenToString())
             service.onListenerDisconnected()
             assertEquals(before + 1, ShadowNotificationListenerService.getRebindRequestCount())
+        } finally {
+            Settings.Secure.putString(resolver, key, original)
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `manual check scans active notifications and reports only newly recorded bills`() {
+        val controller = Robolectric.buildService(PaymentNotificationListenerService::class.java).create()
+        val service = controller.get()
+        val listener = Shadow.extract<ShadowNotificationListenerService>(service)
+        val resolver = service.contentResolver
+        val key = "enabled_notification_listeners"
+        val original = Settings.Secure.getString(resolver, key)
+        val now = LedgerTime.nowMillis()
+        val pkg = "my.com.tngdigital.ewallet"
+        val notification = Notification.Builder(service, "payment")
+            .setContentTitle("Payment Successful")
+            .setContentText("You paid RM18.80 to Kopi Barn. Ref: MANCHECK1")
+            .build()
+        val sbn = StatusBarNotification(
+            pkg, pkg, 77, null, 10_000, 0, 0,
+            notification, Process.myUserHandle(), now
+        )
+        try {
+            Settings.Secure.putString(resolver, key, ComponentName(service, service.javaClass).flattenToString())
+            service.onListenerConnected()
+            listener.addActiveNotification(sbn)
+
+            val firstScan = runBlocking { PaymentNotificationListenerService.scanActiveNotificationsNow(service) }
+            assertTrue(firstScan is NotificationScanOutcome.Scanned)
+            firstScan as NotificationScanOutcome.Scanned
+            assertEquals(1, firstScan.inspectedCount)
+            assertEquals(1, firstScan.recordedCount)
+
+            val secondScan = runBlocking { PaymentNotificationListenerService.scanActiveNotificationsNow(service) }
+            assertTrue(secondScan is NotificationScanOutcome.Scanned)
+            secondScan as NotificationScanOutcome.Scanned
+            assertEquals(1, secondScan.inspectedCount)
+            assertEquals(0, secondScan.recordedCount)
         } finally {
             Settings.Secure.putString(resolver, key, original)
             controller.destroy()

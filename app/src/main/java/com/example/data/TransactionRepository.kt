@@ -25,7 +25,8 @@ import java.util.Locale
 data class IngestNotificationOutcome(
     val transactionId: Long,
     val status: TransactionStatus,
-    val entity: TransactionEntity
+    val entity: TransactionEntity,
+    val isNewlyRecorded: Boolean = false
 )
 
 sealed interface ConfirmByIdOutcome {
@@ -344,12 +345,13 @@ class TransactionRepository(private val dao: TransactionDao) {
                     )
                     else -> entity
                 }
-                return@withLock toSave.copy(id = dao.insert(toSave)).ingestOutcome()
+                return@withLock toSave.copy(id = dao.insert(toSave)).ingestOutcome(isNewlyRecorded = true)
             }
         }
     }
 
-    private fun TransactionEntity.ingestOutcome() = IngestNotificationOutcome(id, status, this)
+    private fun TransactionEntity.ingestOutcome(isNewlyRecorded: Boolean = false) =
+        IngestNotificationOutcome(id, status, this, isNewlyRecorded = isNewlyRecorded)
 
     private fun TransactionEntity.withWalletPeer(peer: TransactionEntity, targetStatus: TransactionStatus) = copy(
         type = TransactionType.TRANSFER,

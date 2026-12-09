@@ -395,9 +395,10 @@ class LocalizationCurrencyUiAcceptanceTest {
             assertTrue(pluralThree.contains("3"))
         }
 
+        composeRule.onNodeWithTag("home_check_notifications_button").assertIsDisplayed()
         val visibility = composeRule.onNodeWithTag("monthly_amounts_visibility_toggle")
         visibility.performClick()
-        composeRule.onNodeWithTag("monthly_balance_text").assertTextEquals("••••")
+        composeRule.onNodeWithTag("monthly_balance_text").assertTextEquals("****")
         visibility.performClick()
         val locale = buildAccessor(activeLang).config.regionLocale
         composeRule.onNodeWithTag("monthly_balance_text")
@@ -455,12 +456,23 @@ class LocalizationCurrencyUiAcceptanceTest {
             }
         }
 
-        val internalTransfers = composeRule.onNodeWithTag("count_wallet_transfers_switch")
-        composeRule.onNodeWithText("內部轉帳").assertIsDisplayed()
-        internalTransfers.assertIsDisplayed().assertIsOff().performClick()
-        internalTransfers.assertIsOn()
-        internalTransfers.performClick()
-        internalTransfers.assertIsOff()
+        composeRule.onNodeWithTag("settings_list")
+            .performScrollToNode(hasTestTag("open_api_key_subpage_card"))
+        composeRule.onNodeWithText("AI 模型與 API Key").assertIsDisplayed()
+
+        // Verify Theme second-level page displays only the Default Emerald theme for now.
+        composeRule.onNodeWithTag("settings_list")
+            .performScrollToNode(hasTestTag("open_theme_subpage_card"))
+        composeRule.onNodeWithTag("open_theme_subpage_card")
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(SettingsSubPage.THEME, subPage)
+        composeRule.onNodeWithTag("theme_subpage").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_option_default").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_subpage_back").performClick()
+        composeRule.waitForIdle()
+        assertEquals(SettingsSubPage.MAIN, subPage)
 
         // Verify timezone, time format, and searchable currency pickers.
         composeRule.onNodeWithTag("settings_list")
@@ -488,6 +500,24 @@ class LocalizationCurrencyUiAcceptanceTest {
         composeRule.onNodeWithTag("currency_search_input").performTextInput("JPY")
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("currency_option_JPY").assertIsDisplayed()
+        composeRule.onNodeWithTag("currency_subpage_back").performClick()
+        composeRule.waitForIdle()
+        assertEquals(SettingsSubPage.MAIN, subPage)
+
+        // Verify Check Notifications Now button and relocated Internal Transfers toggle inside Auto-Log Engine.
+        composeRule.onNodeWithTag("settings_list")
+            .performScrollToNode(hasTestTag("settings_check_notifications_button"))
+        composeRule.onNodeWithTag("settings_check_notifications_button")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_list")
+            .performScrollToNode(hasTestTag("count_wallet_transfers_switch"))
+        val internalTransfers = composeRule.onNodeWithTag("count_wallet_transfers_switch")
+        internalTransfers.performScrollTo().assertIsDisplayed().assertIsOff().performClick()
+        composeRule.onNodeWithText("內部轉帳").assertIsDisplayed()
+        internalTransfers.assertIsOn()
+        internalTransfers.performClick()
+        internalTransfers.assertIsOff()
     }
 
     @Test

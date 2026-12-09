@@ -36,6 +36,8 @@ import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
 import com.example.domain.WalletTransfers
 import com.example.notification.NotificationPermissionHelper
+import com.example.notification.NotificationScanOutcome
+import com.example.notification.PaymentNotificationListenerService
 import com.example.notification.PendingTransactionNotifier
 import com.example.ui.i18n.AppResourceAccessor
 import com.example.ui.i18n.DisplayConfigResolver
@@ -233,6 +235,9 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
+    private val _isCheckingNotifications = MutableStateFlow(false)
+    val isCheckingNotifications: StateFlow<Boolean> = _isCheckingNotifications.asStateFlow()
+
     private fun appRes(): AppResourceAccessor {
         val config = displayConfig.value
         val localized = LocalizedContextHelper.createLocalizedContext(getApplication(), config.resolvedLanguage)
@@ -245,6 +250,42 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
             NotificationPermissionHelper.isNotificationListenerEnabled(app)
         _postNotificationPermissionGranted.value =
             NotificationPermissionHelper.canPostNotifications(app)
+    }
+
+    fun checkNotificationsNow() {
+        if (_isCheckingNotifications.value) return
+        viewModelScope.launch {
+            _isCheckingNotifications.value = true
+            try {
+                val app = getApplication<Application>()
+                refreshNotificationPermission()
+                val outcome = withContext(Dispatchers.IO) {
+                    PaymentNotificationListenerService.scanActiveNotificationsNow(app)
+                }
+                val res = appRes()
+                _snackbarMessage.value = when (outcome) {
+                    NotificationScanOutcome.PermissionMissing ->
+                        res.str(R.string.check_notif_result_missing_perm)
+                    NotificationScanOutcome.AutoRecordPaused ->
+                        res.str(R.string.check_notif_result_paused)
+                    NotificationScanOutcome.RebindRequested ->
+                        res.str(R.string.check_notif_result_rebind)
+                    is NotificationScanOutcome.Scanned -> {
+                        if (outcome.recordedCount > 0) {
+                            res.str(
+                                R.string.check_notif_result_found,
+                                outcome.recordedCount,
+                                outcome.inspectedCount
+                            )
+                        } else {
+                            res.str(R.string.check_notif_result_none, outcome.inspectedCount)
+                        }
+                    }
+                }
+            } finally {
+                _isCheckingNotifications.value = false
+            }
+        }
     }
 
     suspend fun getTransactionById(id: Long): TransactionEntity? = withContext(Dispatchers.IO) {

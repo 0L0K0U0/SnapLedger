@@ -203,6 +203,7 @@ fun SuishoujiApp(
     val sentenceState by viewModel.sentenceState.collectAsStateWithLifecycle()
     val queryState by viewModel.queryState.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val isCheckingNotifications by viewModel.isCheckingNotifications.collectAsStateWithLifecycle()
 
     val pagerState = rememberPagerState(initialPage = AppTab.HOME.ordinal) { AppTab.entries.size }
     val coroutineScope = rememberCoroutineScope()
@@ -476,7 +477,9 @@ fun SuishoujiApp(
                                         pagerState.animateScrollToPage(AppTab.BILLS.ordinal)
                                     }
                                 },
-                                onTransactionClick = { editingTransaction = it }
+                                onTransactionClick = { editingTransaction = it },
+                                isCheckingNotifications = isCheckingNotifications,
+                                onCheckNotificationsNow = viewModel::checkNotificationsNow
                             )
 
                             AppTab.BILLS -> BillsScreen(
@@ -550,6 +553,8 @@ fun SuishoujiApp(
                                 onTogglePackage = viewModel::toggleMonitoredPackage,
                                 onResetDefaultPackages = viewModel::resetMonitoredPackages,
                                 onAddCustomPackage = viewModel::addCustomPackage,
+                                isCheckingNotifications = isCheckingNotifications,
+                                onCheckNotificationsNow = viewModel::checkNotificationsNow,
                                 isActivePage = currentTab == AppTab.SETTINGS
                             )
                         }

@@ -45,16 +45,21 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -116,6 +121,7 @@ enum class SettingsSubPage {
     REGION,
     TIMEZONE,
     DEFAULT_CURRENCY,
+    THEME,
     MONITORED_APPS,
     GEMINI_API_KEY
 }
@@ -150,6 +156,8 @@ fun SettingsScreen(
     onTogglePackage: (String) -> Unit,
     onResetDefaultPackages: () -> Unit,
     onAddCustomPackage: (String) -> Unit,
+    isCheckingNotifications: Boolean = false,
+    onCheckNotificationsNow: () -> Unit = {},
     isActivePage: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -179,10 +187,13 @@ fun SettingsScreen(
                 onOpenRegion = { onSubPageChange(SettingsSubPage.REGION) },
                 onOpenTimezone = { onSubPageChange(SettingsSubPage.TIMEZONE) },
                 onOpenCurrency = { onSubPageChange(SettingsSubPage.DEFAULT_CURRENCY) },
+                onOpenTheme = { onSubPageChange(SettingsSubPage.THEME) },
                 onSetHideWidgetAmount = onSetHideWidgetAmount,
                 onSetAutoRecordEnabled = onSetAutoRecordEnabled,
                 onSetAutoRecordMode = onSetAutoRecordMode,
-                onSetCountWalletTransfers = onSetCountWalletTransfers
+                onSetCountWalletTransfers = onSetCountWalletTransfers,
+                isCheckingNotifications = isCheckingNotifications,
+                onCheckNotificationsNow = onCheckNotificationsNow
             )
 
             SettingsSubPage.LANGUAGE -> LanguageSubPage(
@@ -209,6 +220,10 @@ fun SettingsScreen(
                 currentCurrencyCode = settings.defaultCurrency,
                 onBack = { onSubPageChange(SettingsSubPage.MAIN) },
                 onSelectCurrency = onSelectDefaultCurrency
+            )
+
+            SettingsSubPage.THEME -> ThemeSubPage(
+                onBack = { onSubPageChange(SettingsSubPage.MAIN) }
             )
 
             SettingsSubPage.MONITORED_APPS -> MonitoredAppsSubPage(
@@ -373,10 +388,13 @@ private fun SettingsMainContent(
     onOpenRegion: () -> Unit,
     onOpenTimezone: () -> Unit,
     onOpenCurrency: () -> Unit,
+    onOpenTheme: () -> Unit,
     onSetHideWidgetAmount: (Boolean) -> Unit,
     onSetAutoRecordEnabled: (Boolean) -> Unit,
     onSetAutoRecordMode: (AutoRecordMode) -> Unit,
-    onSetCountWalletTransfers: (Boolean) -> Unit
+    onSetCountWalletTransfers: (Boolean) -> Unit,
+    isCheckingNotifications: Boolean,
+    onCheckNotificationsNow: () -> Unit
 ) {
     val context = LocalContext.current
     val appRes = LocalAppRes.current
@@ -433,39 +451,6 @@ private fun SettingsMainContent(
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
-            }
-
-            item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                    shape = AppCorners.CardShape,
-                    border = cardBorder,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = settings.countWalletTransfersInTotals,
-                                role = Role.Switch,
-                                onValueChange = onSetCountWalletTransfers
-                            )
-                            .testTag("count_wallet_transfers_switch")
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(appRes.str(R.string.wallet_transfer_count_title), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                appRes.str(R.string.wallet_transfer_count_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(checked = settings.countWalletTransfersInTotals, onCheckedChange = null)
-                    }
-                }
             }
 
             // Solid Emerald Status Hero Card
@@ -778,7 +763,7 @@ private fun SettingsMainContent(
                 }
             }
 
-            // Section 3: Widgets (Opaque card, liquid glass removed)
+            // Section 3: Theme & Widgets
             item {
                 SettingsSectionHeader(title = appRes.str(R.string.settings_section_appearance))
             }
@@ -790,48 +775,74 @@ private fun SettingsMainContent(
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = AppCorners.ControlShape,
-                            modifier = Modifier.size(44.dp)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        SettingsNavRow(
+                            icon = Icons.Filled.Palette,
+                            iconBg = MaterialTheme.colorScheme.primaryContainer,
+                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            title = appRes.str(R.string.theme_setting_title),
+                            subtitle = appRes.str(R.string.theme_setting_desc),
+                            badgeText = appRes.str(R.string.theme_default_name),
+                            badgeBg = MaterialTheme.colorScheme.primaryContainer,
+                            badgeFg = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenTheme,
+                            testTag = "open_theme_subpage_card"
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 15.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Filled.VisibilityOff,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(22.dp)
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = AppCorners.ControlShape,
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.16f)
+                                ),
+                                modifier = Modifier.size(46.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Filled.VisibilityOff,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = appRes.str(R.string.hide_widget_amount_title),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = appRes.str(
+                                        R.string.hide_widget_amount_desc,
+                                        CurrencyCatalog.displayPrefix(config.defaultCurrency, config.regionLocale)
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 12.dp)
-                        ) {
-                            Text(appRes.str(R.string.hide_widget_amount_title), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                text = appRes.str(
-                                    R.string.hide_widget_amount_desc,
-                                    CurrencyCatalog.displayPrefix(config.defaultCurrency, config.regionLocale)
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            Switch(
+                                checked = settings.hideWidgetAmount,
+                                onCheckedChange = onSetHideWidgetAmount,
+                                modifier = Modifier.testTag("hide_widget_amount_switch")
                             )
                         }
-                        Switch(
-                            checked = settings.hideWidgetAmount,
-                            onCheckedChange = onSetHideWidgetAmount,
-                            modifier = Modifier.testTag("hide_widget_amount_switch")
-                        )
                     }
                 }
             }
@@ -942,6 +953,39 @@ private fun SettingsMainContent(
                             )
                         }
 
+                        FilledTonalButton(
+                            onClick = onCheckNotificationsNow,
+                            enabled = !isCheckingNotifications,
+                            shape = AppCorners.ControlShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("settings_check_notifications_button")
+                        ) {
+                            if (isCheckingNotifications) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = appRes.str(R.string.check_notif_now_btn),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                appRes.str(
+                                    if (isCheckingNotifications) {
+                                        R.string.check_notif_checking
+                                    } else {
+                                        R.string.check_notif_now_btn
+                                    }
+                                )
+                            )
+                        }
+
                         HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
                         Row(
@@ -1024,6 +1068,96 @@ private fun SettingsMainContent(
                                         )
                                     }
                                 }
+                            }
+                        }
+
+                        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
+
+                        Surface(
+                            color = if (settings.countWalletTransfersInTotals) {
+                                financeColors.transferContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                            border = BorderStroke(
+                                width = if (settings.countWalletTransfersInTotals) 1.25.dp else 1.dp,
+                                color = if (settings.countWalletTransfersInTotals) {
+                                    financeColors.transfer
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                }
+                            ),
+                            shape = AppCorners.ControlShape,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(AppCorners.ControlShape)
+                                    .toggleable(
+                                        value = settings.countWalletTransfersInTotals,
+                                        role = Role.Switch,
+                                        onValueChange = onSetCountWalletTransfers
+                                    )
+                                    .testTag("count_wallet_transfers_switch")
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Surface(
+                                    color = if (settings.countWalletTransfersInTotals) {
+                                        MaterialTheme.colorScheme.surface
+                                    } else {
+                                        financeColors.transferContainer
+                                    },
+                                    shape = AppCorners.ControlShape,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        financeColors.transfer.copy(alpha = 0.24f)
+                                    ),
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Filled.SwapHoriz,
+                                            contentDescription = null,
+                                            tint = if (settings.countWalletTransfersInTotals) {
+                                                financeColors.transfer
+                                            } else {
+                                                financeColors.onTransferContainer
+                                            },
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = appRes.str(R.string.wallet_transfer_count_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (settings.countWalletTransfersInTotals) {
+                                            financeColors.onTransferContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        }
+                                    )
+                                    Text(
+                                        text = appRes.str(R.string.wallet_transfer_count_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (settings.countWalletTransfersInTotals) {
+                                            financeColors.onTransferContainer.copy(alpha = 0.85f)
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                                Switch(
+                                    checked = settings.countWalletTransfersInTotals,
+                                    onCheckedChange = null
+                                )
                             }
                         }
 
@@ -1151,6 +1285,174 @@ private fun SettingsMainContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeSubPage(
+    onBack: () -> Unit
+) {
+    val appRes = LocalAppRes.current
+    val financeColors = LocalFinanceColors.current
+    val swatches = listOf(
+        financeColors.heroCardBg,
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.secondary,
+        financeColors.income,
+        financeColors.expense,
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    )
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 640.dp)
+                .testTag("theme_subpage"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SubPageBackButton(
+                        onClick = onBack,
+                        contentDescription = appRes.str(R.string.back),
+                        testTag = "theme_subpage_back"
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = appRes.str(R.string.theme_setting_title),
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        Text(
+                            text = appRes.str(R.string.theme_subpage_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    shape = AppCorners.CardShape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    ),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("theme_option_default")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                shape = AppCorners.ControlShape,
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                ),
+                                modifier = Modifier.size(46.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Palette,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = appRes.str(R.string.theme_default_name),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                        shape = AppCorners.BadgeShape
+                                    ) {
+                                        Text(
+                                            text = appRes.str(R.string.theme_active_badge),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = appRes.str(R.string.theme_default_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = appRes.str(R.string.theme_active_badge),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            swatches.forEach { swatchColor ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(swatchColor)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    shape = AppCorners.CardShape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = appRes.str(R.string.theme_more_coming_soon),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
         }

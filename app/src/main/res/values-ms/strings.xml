@@ -379,7 +379,7 @@
     <string name="weekday_sun">A</string>
 
     <!-- BYOK Multi-Provider AI & Tutorial -->
-    <string name="api_key_setting_title">Model AI &amp; Kunci API (Kuota Sendiri)</string>
+    <string name="api_key_setting_title">Model AI &amp; Kunci API</string>
     <string name="api_key_setting_desc">Sokong Gemini, GPT, Claude, DeepSeek &amp; Ollama tempatan · Disimpan sulit di peranti</string>
     <string name="api_key_configured_badge">Dikonfigurasi</string>
     <string name="api_key_unconfigured_badge">Belum diset · Tempatan</string>
@@ -528,10 +528,29 @@
     <string name="unclear_field_ref">Rujukan</string>
     <string name="nl_query_range_label">%1$s hingga %2$s</string>
     <string name="wallet_transfer_count_title">Pindahan dalaman</string>
-    <string name="wallet_transfer_count_desc">Pindahan TNG → ShopeePay yang disahkan dikira dalam kedua-dua jumlah bulanan. Baki kekal sama.</string>
+    <string name="wallet_transfer_count_desc">Apabila diaktifkan, semua pindahan dalaman yang disahkan akan dipaparkan dan dikira dalam jumlah pendapatan serta perbelanjaan bulanan. Baki kekal sama.</string>
     <string name="wallet_transfer_review">Pindahan ini mungkin sepadan dengan bil lain. Semak kedua-duanya sebelum menggabungkan atau rekodkan secara berasingan.</string>
     <string name="wallet_transfer_merge">Gabungkan dengan %1$s · %2$s · %3$s</string>
     <string name="wallet_transfer_no_longer_matches">Bil telah berubah dan tidak boleh digabungkan.</string>
     <string name="wallet_transfer_leg">%1$s · %2$s %3$s</string>
     <string name="wallet_transfer_post_separately">Rekod berasingan</string>
+
+    <!-- Theme Subpage -->
+    <string name="theme_setting_title">Tema</string>
+    <string name="theme_setting_desc">Lihat skema warna dan gaya visual semasa</string>
+    <string name="theme_subpage_subtitle">Tema Zamrud Lalai sedang digunakan; lebih banyak tema akan ditambah kemudian</string>
+    <string name="theme_default_name">Zamrud Lalai</string>
+    <string name="theme_default_desc">Warna utama zamrud dengan permukaan pejal, mengikut mod cerah &amp; gelap sistem</string>
+    <string name="theme_active_badge">Digunakan</string>
+    <string name="theme_more_coming_soon">Tiada tema lain ditambah lagi. Tema warna tambahan akan tersedia dalam kemas kini akan datang.</string>
+
+    <!-- Manual Notification Scan -->
+    <string name="check_notif_now_btn">Semak Notifikasi Sekarang</string>
+    <string name="check_notif_now_short">Semak Kini</string>
+    <string name="check_notif_checking">Menyemak…</string>
+    <string name="check_notif_result_found">Mengimbas %2$d notifikasi aktif dan merekodkan %1$d bil baharu</string>
+    <string name="check_notif_result_none">Menyemak %1$d notifikasi aktif; tiada bil bayaran yang terlepas</string>
+    <string name="check_notif_result_rebind">Meminta penyambungan semula pendengar notifikasi untuk imbasan</string>
+    <string name="check_notif_result_paused">Rekod automatik dijeda. Aktifkan rekod automatik dahulu.</string>
+    <string name="check_notif_result_missing_perm">Akses notifikasi belum dibenarkan. Sila beri kebenaran dahulu.</string>
 </resources>
