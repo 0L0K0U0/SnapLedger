@@ -125,6 +125,7 @@
     <string name="reason_suspected_duplicate">Kemungkinan pembayaran ganda (tanpa ID referensi) — pastikan transaksi berbeda</string>
     <string name="reason_unclear_amount">Nominal pasti tidak dapat dikenali</string>
     <string name="reason_unclear_status">Status transaksi masih diproses — pastikan berhasil</string>
+    <string name="reason_retained_notification">Notifikasi tersimpan dari aplikasi yang dipantau — periksa apakah ini tagihan</string>
     <string name="reason_unclear_both">Nominal dan status transaksi sama-sama belum jelas</string>
     <string name="reason_dup_exact_ref">Nomor referensi cocok (%1$s)</string>
     <string name="reason_dup_merchant_time">Nominal, waktu, dan merchant sangat mirip</string>
@@ -255,7 +256,7 @@
     <string name="custom_package_placeholder">Tambah nama paket khusus (mis. com.example.bank)</string>
     <string name="add_package_desc">Tambah paket</string>
     <string name="privacy_title">Privasi &amp; Penyimpanan Lokal</string>
-    <string name="privacy_bullets">• Semua teks notifikasi diproses lokal di perangkat; notifikasi mentah tidak pernah diunggah.\n• Catatan dan foto struk tersimpan di penyimpanan perangkat setelah menutup atau memulai ulang aplikasi.\n• OTP/TAC, promo, dan pembayaran gagal otomatis diabaikan; isi ulang dompet diklasifikasikan sebagai Transfer.</string>
+    <string name="privacy_bullets">• Semua teks notifikasi diproses lokal di perangkat; notifikasi mentah tidak pernah diunggah.\n• Catatan dan foto struk tersimpan di penyimpanan perangkat setelah menutup atau memulai ulang aplikasi.\n• Notifikasi yang belum dikenali dari aplikasi terpantau disimpan ke daftar Menunggu Konfirmasi (tidak masuk total) agar tagihan tidak terlewat; isi ulang dompet diklasifikasikan sebagai Transfer.</string>
     <string name="widget_guide_title">Panduan Widget &amp; Perangkat Fisik</string>
     <string name="widget_guide_bullets">• Tekan lama layar utama → Widget → cari \"SnapLedger\" untuk menambahkan Pengeluaran Hari Ini (2×2), Catat Cepat (4×1), Pengeluaran 7 Hari (4×2), atau Menunggu Konfirmasi (4×2).\n• Saat Akses Notifikasi aktif, notifikasi pembayaran nyata langsung tercatat dan memperbarui widget.</string>
 
@@ -553,4 +554,31 @@
     <string name="check_notif_result_rebind">Notifikasi tidak dapat dibaca. Periksa akses notifikasi dan coba lagi.</string>
     <string name="check_notif_result_paused">Catat otomatis dijeda. Aktifkan catat otomatis terlebih dahulu.</string>
     <string name="check_notif_result_missing_perm">Akses notifikasi belum diaktifkan. Berikan izin terlebih dahulu.</string>
+
+    <!-- Notification Blocklist -->
+    <string name="pending_block_similar_btn">Blokir pesan</string>
+    <string name="msg_notification_blocked">Masuk daftar blokir; pesan yang sama tidak akan dicatat lagi</string>
+    <string name="msg_block_rule_added">Aturan blokir notifikasi ditambahkan</string>
+    <string name="msg_block_rule_updated">Aturan blokir notifikasi diperbarui</string>
+    <string name="msg_block_rule_deleted">Aturan blokir notifikasi dihapus</string>
+    <string name="blocklist_setting_title">Daftar Blokir Notifikasi</string>
+    <string name="blocklist_setting_desc">Kelola pesan non-pembayaran agar tidak dicatat ke daftar Menunggu Konfirmasi</string>
+    <plurals name="blocklist_count_summary">
+        <item quantity="one">%1$d aturan</item>
+        <item quantity="other">%1$d aturan</item>
+    </plurals>
+    <string name="blocklist_subpage_title">Daftar Blokir Notifikasi</string>
+    <string name="blocklist_subpage_subtitle">Notifikasi dengan isi yang sama persis akan dilewati otomatis tanpa masuk Menunggu Konfirmasi</string>
+    <string name="blocklist_add_btn">Tambah</string>
+    <string name="blocklist_add_dialog_title">Tambah Notifikasi Diblokir</string>
+    <string name="blocklist_edit_dialog_title">Edit Notifikasi Diblokir</string>
+    <string name="blocklist_message_label">Isi pesan notifikasi</string>
+    <string name="blocklist_message_placeholder">Mis. TAC Your OTP is 884210. Do not share.</string>
+    <string name="blocklist_message_required">Masukkan teks notifikasi yang ingin diblokir</string>
+    <string name="blocklist_scope_label">Berlaku untuk</string>
+    <string name="blocklist_all_apps">Semua aplikasi terpantau</string>
+    <string name="blocklist_empty_title">Belum ada aturan blokir</string>
+    <string name="blocklist_empty_desc">Ketuk \"Blokir pesan\" di daftar Menunggu Konfirmasi atau tekan \"Tambah\" di atas.</string>
+    <string name="blocklist_hash_only_label">(Cocok berdasarkan sidik pesan notifikasi)</string>
+    <string name="blocklist_edit_btn">Edit</string>
 </resources>

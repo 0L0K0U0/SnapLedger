@@ -7,6 +7,8 @@ import com.example.domain.LocalNotificationParser
 import com.example.domain.LocalQueryParser
 import com.example.domain.LocalSentenceParser
 import com.example.domain.MalaysiaTime
+import com.example.domain.NotificationBlockMatcher
+import com.example.domain.NotificationBlockRule
 import com.example.domain.NotificationParseOutcome
 import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
@@ -219,5 +221,132 @@ class LedgerUnitTest {
         assertEquals(TransactionType.EXPENSE, tx.type)
         assertEquals("SGD", tx.currency)
         assertEquals(2250L, tx.amountCents)
+    }
+
+    @Test
+    fun `notification block matcher requires exact text or hash and respects app scope`() {
+        val scopedRule = NotificationBlockRule(
+            id = "rule-1",
+            messagePattern = "TAC   Your OTP is 884210. Do not share.",
+            packageName = "my.com.tngdigital.ewallet",
+            appLabel = "Touch 'n Go eWallet",
+            exactHash = "hash-123"
+        )
+        assertTrue(
+            NotificationBlockMatcher.matches(
+                rule = scopedRule,
+                packageName = "my.com.tngdigital.ewallet",
+                fullText = "TAC Your OTP is 884210.\nDo not share.",
+                textHash = "other-hash"
+            )
+        )
+        assertTrue(
+            NotificationBlockMatcher.matches(
+                rule = scopedRule,
+                packageName = "my.com.tngdigital.ewallet",
+                fullText = "Completely different long body",
+                textHash = "hash-123"
+            )
+        )
+        assertEquals(
+            false,
+            NotificationBlockMatcher.matches(
+                rule = scopedRule,
+                packageName = "com.maybank2u.life",
+                fullText = "TAC Your OTP is 884210. Do not share.",
+                textHash = "hash-123"
+            )
+        )
+        assertEquals(
+            false,
+            NotificationBlockMatcher.matches(
+                rule = scopedRule,
+                packageName = "my.com.tngdigital.ewallet",
+                fullText = "TAC Your OTP is 999999. Do not share.",
+                textHash = "other-hash"
+            )
+        )
+
+        val globalRule = NotificationBlockRule(
+            id = "rule-2",
+            messagePattern = "Flash Sale RM10 voucher",
+            packageName = null
+        )
+        assertTrue(
+            NotificationBlockMatcher.isBlocked(
+                rules = listOf(globalRule),
+                packageName = "com.shopee.my",
+                fullText = "Flash Sale RM10 voucher"
+            )
+        )
+    }
+
+    @Test
+    fun `parse tng duitnow chinese transfer notifications with and without amount`() {
+        val titleOnly = LocalNotificationParser.parse(
+            packageName = "my.com.tngdigital.ewallet",
+            title = "DuitNow转账成功",
+            text = null
+        )
+        assertTrue(titleOnly is NotificationParseOutcome.ParsedTransaction)
+        val noAmt = titleOnly as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.EXPENSE, noAmt.type)
+        assertTrue(noAmt.isAmountUnclear)
+        assertEquals("DuitNow 转账", noAmt.merchant)
+        assertEquals("Touch 'n Go eWallet", noAmt.paymentMethod)
+
+        val withAmount = LocalNotificationParser.parse(
+            packageName = "my.com.tngdigital.ewallet",
+            title = "DuitNow转账成功",
+            text = "您已向 Ali 转账 RM50.00"
+        )
+        assertTrue(withAmount is NotificationParseOutcome.ParsedTransaction)
+        val settled = withAmount as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.EXPENSE, settled.type)
+        assertEquals(5000L, settled.amountCents)
+        assertEquals(false, settled.isAmountUnclear)
+        assertEquals(false, settled.isStatusUnclear)
+        assertEquals("Ali", settled.merchant)
+    }
+
+    @Test
+    fun `parse shopeepay income notice 已收到ShopeePay with and without amount`() {
+        val noticeOnly = LocalNotificationParser.parse(
+            packageName = "com.shopeepay.my",
+            title = "已收到ShopeePay",
+            text = null
+        )
+        assertTrue(noticeOnly is NotificationParseOutcome.ParsedTransaction)
+        val pendingIncome = noticeOnly as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.INCOME, pendingIncome.type)
+        assertTrue(pendingIncome.isAmountUnclear)
+        assertEquals("ShopeePay", pendingIncome.paymentMethod)
+        assertEquals("收款", pendingIncome.category)
+
+        val settledNotice = LocalNotificationParser.parse(
+            packageName = "com.shopee.my",
+            title = "已收到ShopeePay",
+            text = "已收到 RM18.50"
+        )
+        assertTrue(settledNotice is NotificationParseOutcome.ParsedTransaction)
+        val income = settledNotice as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.INCOME, income.type)
+        assertEquals(1850L, income.amountCents)
+        assertEquals(false, income.isAmountUnclear)
+        assertEquals("ShopeePay", income.paymentMethod)
+    }
+
+    @Test
+    fun `settled payment mentioning taco or reward points is not misclassified as otp or promo`() {
+        val taco = LocalNotificationParser.parse(
+            packageName = "my.com.tngdigital.ewallet",
+            title = "Payment Successful",
+            text = "You paid RM21.00 to Taco Bell. Earn reward points!"
+        )
+        assertTrue(taco is NotificationParseOutcome.ParsedTransaction)
+        val tx = taco as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.EXPENSE, tx.type)
+        assertEquals(2100L, tx.amountCents)
+        assertEquals("Taco Bell", tx.merchant)
     }
 }

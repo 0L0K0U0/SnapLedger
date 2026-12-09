@@ -125,6 +125,7 @@
     <string name="reason_suspected_duplicate">疑似重复付款（缺少交易编号），请核对是否为两笔消费</string>
     <string name="reason_unclear_amount">未能识别准确金额</string>
     <string name="reason_unclear_status">交易状态为处理中，请核实是否成功</string>
+    <string name="reason_retained_notification">已监听应用的保留通知，请核对是否为真实账单</string>
     <string name="reason_unclear_both">金额和交易状态均不明确</string>
     <string name="reason_dup_exact_ref">交易编号一致 (%1$s)</string>
     <string name="reason_dup_merchant_time">金额、时间与商家高度匹配</string>
@@ -255,7 +256,7 @@
     <string name="custom_package_placeholder">添加自定义应用包名（如 com.example.bank）</string>
     <string name="add_package_desc">添加包名</string>
     <string name="privacy_title">隐私与本地存储承诺</string>
-    <string name="privacy_bullets">• 所有通知文本仅在手机本地通过规则解析，绝不上传任何通知原文。\n• 账单与收据图片保存在手机本地存储，关闭或重启 App 后仍然存在。\n• 验证码（OTP/TAC）、广告推送和失败付款通知会被自动忽略；钱包充值自动归类为账户转账。</string>
+    <string name="privacy_bullets">• 所有通知文本仅在手机本地通过规则解析，绝不上传任何通知原文。\n• 账单与收据图片保存在手机本地存储，关闭或重启 App 后仍然存在。\n• 已监听应用的非标准格式、待确认或疑似通知会先保留在「待确认账单」中（不计入统计），避免漏掉账单；钱包充值自动归类为账户转账。</string>
     <string name="widget_guide_title">桌面小组件与真机测试提示</string>
     <string name="widget_guide_bullets">• 长按手机桌面空白处 → 小组件 → 搜索「随手记」，即可添加「今日支出 2×2」「快速记账 4×1」「近七天支出 4×2」「待确认账单 4×2」。\n• 开启通知使用权后，实机消费通知会自动记账并同步刷新桌面小组件。</string>
 
@@ -553,4 +554,31 @@
     <string name="check_notif_result_rebind">暂时无法读取通知栏。请确认通知使用权已开启，再点一次补查。</string>
     <string name="check_notif_result_paused">自动记账已暂停，请先开启「启用通知自动记账」</string>
     <string name="check_notif_result_missing_perm">尚未开启通知读取权限，请先在设置中授权</string>
+
+    <!-- Notification Blocklist -->
+    <string name="pending_block_similar_btn">不再记录</string>
+    <string name="msg_notification_blocked">已加入通知屏蔽名单，后续相同消息将不再记录</string>
+    <string name="msg_block_rule_added">已添加通知屏蔽规则</string>
+    <string name="msg_block_rule_updated">已更新通知屏蔽规则</string>
+    <string name="msg_block_rule_deleted">已删除通知屏蔽规则</string>
+    <string name="blocklist_setting_title">通知屏蔽名单</string>
+    <string name="blocklist_setting_desc">管理非付款通知消息，后续收到相同内容时不再写入待确认列表</string>
+    <plurals name="blocklist_count_summary">
+        <item quantity="one">%1$d 条规则</item>
+        <item quantity="other">%1$d 条规则</item>
+    </plurals>
+    <string name="blocklist_subpage_title">通知屏蔽名单</string>
+    <string name="blocklist_subpage_subtitle">收到完全一致的消息内容时将直接跳过，不再进入「待确认交易」</string>
+    <string name="blocklist_add_btn">添加</string>
+    <string name="blocklist_add_dialog_title">添加屏蔽通知</string>
+    <string name="blocklist_edit_dialog_title">修改屏蔽通知</string>
+    <string name="blocklist_message_label">通知完整消息内容</string>
+    <string name="blocklist_message_placeholder">例如：TAC Your OTP is 884210. Do not share.</string>
+    <string name="blocklist_message_required">请输入要屏蔽的通知消息内容</string>
+    <string name="blocklist_scope_label">适用应用</string>
+    <string name="blocklist_all_apps">所有已监听应用</string>
+    <string name="blocklist_empty_title">暂无屏蔽规则</string>
+    <string name="blocklist_empty_desc">在「待确认交易」点击「不再记录」，或点右上角「添加」，即可屏蔽非付款通知。</string>
+    <string name="blocklist_hash_only_label">（已按通知原文特征屏蔽）</string>
+    <string name="blocklist_edit_btn">修改</string>
 </resources>

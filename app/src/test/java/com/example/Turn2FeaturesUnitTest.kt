@@ -219,13 +219,14 @@ class Turn2FeaturesUnitTest {
         assertEquals("Makanan", id.categoryLabel("餐饮"))
         assertEquals("อาหารและเครื่องดื่ม", th.categoryLabel("餐饮"))
 
-        assertEquals(8, SettingsSubPage.entries.size)
+        assertEquals(9, SettingsSubPage.entries.size)
         assertTrue(SettingsSubPage.LANGUAGE in SettingsSubPage.entries)
         assertTrue(SettingsSubPage.REGION in SettingsSubPage.entries)
         assertTrue(SettingsSubPage.TIMEZONE in SettingsSubPage.entries)
         assertTrue(SettingsSubPage.DEFAULT_CURRENCY in SettingsSubPage.entries)
         assertTrue(SettingsSubPage.THEME in SettingsSubPage.entries)
         assertTrue(SettingsSubPage.MONITORED_APPS in SettingsSubPage.entries)
+        assertTrue(SettingsSubPage.NOTIFICATION_BLOCKLIST in SettingsSubPage.entries)
         assertTrue(SettingsSubPage.GEMINI_API_KEY in SettingsSubPage.entries)
 
         targetLanguages.forEach { lang ->

@@ -464,6 +464,7 @@ object CanonicalReasons {
     const val UNCLEAR_AMOUNT = "reason:unclear_amount"
     const val UNCLEAR_STATUS = "reason:unclear_status"
     const val UNCLEAR_BOTH = "reason:unclear_both"
+    const val RETAINED_NOTIFICATION = "reason:retained_notification"
     const val DUP_EXACT_REF = "dup:exact_ref"
     const val DUP_MERCHANT_TIME = "dup:merchant_time"
     const val DUP_GENERIC_TIME = "dup:generic_time"
@@ -484,7 +485,8 @@ object MalaysianPaymentApps {
         MonitoredAppInfo("com.cimbmalaysia.octo", "CIMB OCTO", "CIMB OCTO", false),
         MonitoredAppInfo("com.cimbclicks.android", "CIMB Clicks", "CIMB", false),
         MonitoredAppInfo("my.com.myboost", "Boost", "Boost", false),
-        MonitoredAppInfo("com.shopee.my", "Shopee / ShopeePay", "ShopeePay", false),
+        MonitoredAppInfo("com.shopee.my", "Shopee / ShopeePay", "ShopeePay", true),
+        MonitoredAppInfo("com.shopeepay.my", "ShopeePay", "ShopeePay", true),
         MonitoredAppInfo("com.publicbank.pbengage", "PB engage MY", "Public Bank", false),
         MonitoredAppInfo("com.rhb.rhbmobilebanking", "RHB Mobile Banking", "RHB", false),
         MonitoredAppInfo("my.com.hongleongbank.hlbconnect", "HLB Connect", "Hong Leong", false),
@@ -500,6 +502,47 @@ object MalaysianPaymentApps {
             ?: fallbackLabel?.takeIf { it.isNotBlank() }
             ?: packageName
     }
+}
+
+data class NotificationBlockRule(
+    val id: String,
+    val messagePattern: String,
+    val packageName: String? = null,
+    val appLabel: String = "",
+    val exactHash: String? = null,
+    val createdAtMillis: Long = LedgerTime.nowMillis()
+)
+
+object NotificationBlockMatcher {
+    private val whitespaceRegex = Regex("\\s+")
+
+    fun normalizeMessage(raw: String): String =
+        raw.replace(whitespaceRegex, " ").trim()
+
+    fun matches(
+        rule: NotificationBlockRule,
+        packageName: String,
+        fullText: String,
+        textHash: String? = null
+    ): Boolean {
+        val rulePkg = rule.packageName?.trim()?.takeIf { it.isNotEmpty() }
+        if (rulePkg != null && !rulePkg.equals(packageName, ignoreCase = true)) {
+            return false
+        }
+        if (!rule.exactHash.isNullOrBlank() && !textHash.isNullOrBlank() && rule.exactHash == textHash) {
+            return true
+        }
+        val normalizedRule = normalizeMessage(rule.messagePattern)
+        val normalizedMessage = normalizeMessage(fullText)
+        return normalizedRule.isNotEmpty() && normalizedMessage == normalizedRule
+    }
+
+    fun isBlocked(
+        rules: List<NotificationBlockRule>,
+        packageName: String,
+        fullText: String,
+        textHash: String? = null
+    ): Boolean = rules.any { matches(it, packageName, fullText, textHash) }
 }
 
 object CategoryCatalog {

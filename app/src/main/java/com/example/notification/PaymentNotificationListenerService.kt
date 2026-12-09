@@ -17,8 +17,10 @@ import androidx.core.content.ContextCompat
 import com.example.data.AppDatabase
 import com.example.data.SettingsRepository
 import com.example.data.TransactionRepository
+import com.example.domain.CanonicalReasons
 import com.example.domain.LocalNotificationParser
 import com.example.domain.LedgerTime
+import com.example.domain.NotificationBlockMatcher
 import com.example.domain.NotificationParseOutcome
 import com.example.domain.TransactionStatus
 import com.example.ui.i18n.DisplayConfigResolver
@@ -152,7 +154,7 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         val now = LedgerTime.nowMillis()
         // Android only exposes notifications still active when the listener reconnects.
         readActiveNotifications().orEmpty()
-            .filter { it.postTime in (now - RECOVERY_WINDOW_MILLIS)..now }
+            .filter { it.postTime in (now - RECOVERY_WINDOW_MILLIS)..(now + 60_000L) }
             .sortedBy { it.postTime }
             .forEach(::onNotificationPosted)
     }
@@ -180,7 +182,7 @@ class PaymentNotificationListenerService : NotificationListenerService() {
                 pkg != null &&
                     pkg != applicationContext.packageName &&
                     pkg in settings.selectedPackages &&
-                    sbn.postTime in (now - RECOVERY_WINDOW_MILLIS)..now
+                    sbn.postTime in (now - RECOVERY_WINDOW_MILLIS)..(now + 60_000L)
             }
             .sortedBy { it.postTime }
         var recordedCount = 0
@@ -228,52 +230,86 @@ class PaymentNotificationListenerService : NotificationListenerService() {
 
         val extras = notification.extras ?: return Delivery.IGNORED
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+            ?.takeIf { it.isNotBlank() }
+            ?: extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString()
+                ?.takeIf { it.isNotBlank() }
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+            ?.takeIf { it.isNotBlank() }
+            ?: extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
+                ?.takeIf { it.isNotBlank() }
+            ?: notification.tickerText?.toString()?.takeIf { it.isNotBlank() }
+        val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.mapNotNull { it?.toString()?.trim()?.takeIf { line -> line.isNotEmpty() } }
+            ?.takeIf { it.isNotEmpty() }
+            ?.joinToString(" ")
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
             ?.takeIf { it.isNotBlank() }
-            ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
-                ?.singleOrNull()?.toString()?.takeIf { it.isNotBlank() }
-                ?.let { line -> listOfNotNull(text, line).distinct().joinToString(" ").trim() }
+            ?: textLines?.let { lines ->
+                listOfNotNull(text?.trim()?.takeIf { it.isNotEmpty() }, lines)
+                    .distinct()
+                    .joinToString(" ")
+                    .trim()
+            }
         val postTime = sbn.postTime.takeIf { it > 0L } ?: LedgerTime.nowMillis()
         val notificationKey = "$pkg|${sbn.key}|${sbn.id}"
 
         val settings = settingsRepository.getCurrentSettings()
         if (!settings.enabled || pkg !in settings.selectedPackages) return Delivery.IGNORED
 
+        val combinedMessage = LocalNotificationParser.buildCombinedMessage(title, text, bigText)
+            ?: return Delivery.IGNORED
+        val textHash = LocalNotificationParser.computeTextHash(pkg, combinedMessage)
+        if (NotificationBlockMatcher.isBlocked(settings.blockedNotificationRules, pkg, combinedMessage, textHash)) {
+            Log.d(TAG, "Skipped blocked notification from $pkg")
+            return Delivery.IGNORED
+        }
+
+        val appLabel = resolveAppLabel(pkg)
         // Strictly local on-device parsing; raw notification text never leaves the device.
-        val outcome = LocalNotificationParser.parse(
-            packageName = pkg,
-            title = title,
-            text = text,
-            bigText = bigText,
-            postTimeMillis = postTime,
-            appLabel = resolveAppLabel(pkg)
-        )
-        when (outcome) {
+        val parsedOutcome = when (
+            val outcome = LocalNotificationParser.parse(
+                packageName = pkg,
+                title = title,
+                text = text,
+                bigText = bigText,
+                postTimeMillis = postTime,
+                appLabel = appLabel
+            )
+        ) {
+            is NotificationParseOutcome.ParsedTransaction -> outcome
             is NotificationParseOutcome.Ignored -> {
-                Log.d(TAG, "Ignored notification from $pkg: ${outcome.reason}")
-                return Delivery.IGNORED
-            }
-            is NotificationParseOutcome.ParsedTransaction -> {
-                val recorded = transactionRepository.ingestNotificationWithOutcome(
-                    parsed = outcome,
-                    notificationKey = notificationKey,
-                    mode = settings.mode
-                ) ?: return Delivery.IGNORED
-                if (recorded.status == TransactionStatus.PENDING) {
-                    PendingTransactionNotifier.notifyPendingTransaction(
-                        context = applicationContext,
-                        entity = recorded.entity,
-                        config = DisplayConfigResolver.resolve(applicationContext, settings)
-                    )
-                } else {
-                    PendingTransactionNotifier.cancelForTransaction(applicationContext, recorded.transactionId)
+                LocalNotificationParser.buildRetainedCandidate(
+                    packageName = pkg,
+                    title = title,
+                    text = text,
+                    bigText = bigText,
+                    postTimeMillis = postTime,
+                    appLabel = appLabel
+                ) ?: run {
+                    Log.d(TAG, "Ignored notification from $pkg: ${outcome.reason}")
+                    return Delivery.IGNORED
                 }
-                WidgetUpdater.refreshAllAsync(applicationContext)
-                Log.d(TAG, "Ingested local notification transaction id=${recorded.transactionId} status=${recorded.status} from $pkg")
-                return if (recorded.isNewlyRecorded) Delivery.NEW else Delivery.EXISTING
             }
         }
+        val recorded = transactionRepository.ingestNotificationWithOutcome(
+            parsed = parsedOutcome,
+            notificationKey = notificationKey,
+            mode = settings.mode
+        ) ?: return Delivery.IGNORED
+        if (recorded.status == TransactionStatus.PENDING) {
+            if (parsedOutcome.unclearReason != CanonicalReasons.RETAINED_NOTIFICATION) {
+                PendingTransactionNotifier.notifyPendingTransaction(
+                    context = applicationContext,
+                    entity = recorded.entity,
+                    config = DisplayConfigResolver.resolve(applicationContext, settings)
+                )
+            }
+        } else {
+            PendingTransactionNotifier.cancelForTransaction(applicationContext, recorded.transactionId)
+        }
+        WidgetUpdater.refreshAllAsync(applicationContext)
+        Log.d(TAG, "Ingested local notification transaction id=${recorded.transactionId} status=${recorded.status} from $pkg")
+        return if (recorded.isNewlyRecorded) Delivery.NEW else Delivery.EXISTING
     }
 
     private fun resolveAppLabel(packageName: String): String? {

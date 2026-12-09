@@ -14,16 +14,20 @@ import com.example.domain.AppLanguage
 import com.example.domain.AutoRecordMode
 import com.example.domain.CurrencyCatalog
 import com.example.domain.MalaysianPaymentApps
+import com.example.domain.NotificationBlockMatcher
+import com.example.domain.NotificationBlockRule
 import com.example.domain.RegionCatalog
 import com.example.domain.TimeFormatMode
 import com.example.domain.TimezoneCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "suishouji_settings",
-    produceMigrations = { listOf(ModelPresetMigration, MonitoredPackageMigration) }
+    produceMigrations = { listOf(ModelPresetMigration, MonitoredPackageMigration, ShopeePayPackageMigration) }
 )
 
 internal object MonitoredPackageMigration : DataMigration<Preferences> {
@@ -45,6 +49,36 @@ internal object MonitoredPackageMigration : DataMigration<Preferences> {
         val existing = prefs[selectedPackagesKey]
         if (existing != null) {
             prefs[selectedPackagesKey] = migratePackageSet(existing)
+        }
+        prefs[migrated] = true
+        return prefs
+    }
+
+    override suspend fun cleanUp() = Unit
+}
+
+internal object ShopeePayPackageMigration : DataMigration<Preferences> {
+    private val migrated = booleanPreferencesKey("monitored_packages_shopeepay_2026_12")
+    private val selectedPackagesKey = stringSetPreferencesKey("selected_packages")
+    private val previousDefaultPackages = setOf(
+        "my.com.tngdigital.ewallet",
+        "com.maybank2u.life",
+        "com.grabtaxi.passenger"
+    )
+
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+        currentData[migrated] != true
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val prefs = currentData.toMutablePreferences()
+        val existing = prefs[selectedPackagesKey]
+        if (existing != null) {
+            val updated = existing.toMutableSet()
+            updated.add("com.shopeepay.my")
+            if (existing == previousDefaultPackages) {
+                updated.add("com.shopee.my")
+            }
+            prefs[selectedPackagesKey] = updated
         }
         prefs[migrated] = true
         return prefs
@@ -117,7 +151,8 @@ data class AutoRecordSettings(
     val providerModels: Map<AiProvider, String> = emptyMap(),
     val providerBaseUrls: Map<AiProvider, String> = emptyMap(),
     val hideMonthlyAmounts: Boolean = false,
-    val countWalletTransfersInTotals: Boolean = false
+    val countWalletTransfersInTotals: Boolean = false,
+    val blockedNotificationRules: List<NotificationBlockRule> = emptyList()
 ) {
     fun modelFor(provider: AiProvider): String =
         providerModels[provider]?.trim()?.takeIf { it.isNotEmpty() } ?: provider.defaultModel
@@ -148,6 +183,7 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
         val TIME_FORMAT = stringPreferencesKey("time_format")
         val DEFAULT_CURRENCY = stringPreferencesKey("default_currency")
         val ACTIVE_AI_PROVIDER = stringPreferencesKey("active_ai_provider")
+        val BLOCKED_NOTIFICATION_RULES = stringPreferencesKey("blocked_notification_rules")
         fun modelKey(provider: AiProvider) = stringPreferencesKey("ai_model_${provider.id}")
         fun baseUrlKey(provider: AiProvider) = stringPreferencesKey("ai_base_url_${provider.id}")
     }
@@ -184,7 +220,8 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
             providerModels = models,
             providerBaseUrls = baseUrls,
             hideMonthlyAmounts = prefs[Keys.HIDE_MONTHLY_AMOUNTS] ?: false,
-            countWalletTransfersInTotals = prefs[Keys.COUNT_WALLET_TRANSFERS] ?: false
+            countWalletTransfersInTotals = prefs[Keys.COUNT_WALLET_TRANSFERS] ?: false,
+            blockedNotificationRules = decodeBlockRules(prefs[Keys.BLOCKED_NOTIFICATION_RULES])
         )
     }
 
@@ -288,5 +325,113 @@ class SettingsRepository(private val context: Context) : ActiveAiConfigProvider 
 
     suspend fun dismissOnboarding() {
         context.settingsDataStore.edit { it[Keys.ONBOARDING_DISMISSED] = true }
+    }
+
+    suspend fun addBlockedNotificationRule(rule: NotificationBlockRule) {
+        val normalizedMsg = NotificationBlockMatcher.normalizeMessage(rule.messagePattern)
+        val pkg = rule.packageName?.trim()?.takeIf { it.isNotEmpty() }
+        if (normalizedMsg.isEmpty() && rule.exactHash.isNullOrBlank()) return
+        val normalizedRule = rule.copy(
+            messagePattern = normalizedMsg,
+            packageName = pkg,
+            appLabel = rule.appLabel.trim()
+        )
+        context.settingsDataStore.edit { prefs ->
+            val current = decodeBlockRules(prefs[Keys.BLOCKED_NOTIFICATION_RULES]).toMutableList()
+            val duplicateExists = current.any { existing ->
+                val samePkg = (existing.packageName ?: "").equals(pkg ?: "", ignoreCase = true)
+                val sameText = normalizedMsg.isNotEmpty() &&
+                    NotificationBlockMatcher.normalizeMessage(existing.messagePattern) == normalizedMsg
+                val sameHash = !normalizedRule.exactHash.isNullOrBlank() &&
+                    existing.exactHash == normalizedRule.exactHash
+                samePkg && (sameText || sameHash)
+            }
+            if (!duplicateExists) {
+                current.add(0, normalizedRule)
+                prefs[Keys.BLOCKED_NOTIFICATION_RULES] = encodeBlockRules(current)
+            }
+        }
+    }
+
+    suspend fun updateBlockedNotificationRule(
+        id: String,
+        messagePattern: String,
+        packageName: String?,
+        appLabel: String
+    ) {
+        val normalizedMsg = NotificationBlockMatcher.normalizeMessage(messagePattern)
+        val pkg = packageName?.trim()?.takeIf { it.isNotEmpty() }
+        if (normalizedMsg.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val current = decodeBlockRules(prefs[Keys.BLOCKED_NOTIFICATION_RULES])
+            val updated = current.map { existing ->
+                if (existing.id != id) {
+                    existing
+                } else {
+                    val textChanged = NotificationBlockMatcher.normalizeMessage(existing.messagePattern) != normalizedMsg
+                    val pkgChanged = !(existing.packageName ?: "").equals(pkg ?: "", ignoreCase = true)
+                    existing.copy(
+                        messagePattern = normalizedMsg,
+                        packageName = pkg,
+                        appLabel = appLabel.trim(),
+                        exactHash = if (textChanged || pkgChanged) null else existing.exactHash
+                    )
+                }
+            }
+            prefs[Keys.BLOCKED_NOTIFICATION_RULES] = encodeBlockRules(updated)
+        }
+    }
+
+    suspend fun removeBlockedNotificationRule(id: String) {
+        context.settingsDataStore.edit { prefs ->
+            val current = decodeBlockRules(prefs[Keys.BLOCKED_NOTIFICATION_RULES])
+            prefs[Keys.BLOCKED_NOTIFICATION_RULES] = encodeBlockRules(current.filterNot { it.id == id })
+        }
+    }
+
+    private fun decodeBlockRules(raw: String?): List<NotificationBlockRule> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val id = obj.optString("id").trim()
+                    val pattern = obj.optString("messagePattern")
+                    if (id.isEmpty() || (pattern.isBlank() && obj.optString("exactHash").isBlank())) continue
+                    val pkg = obj.optString("packageName").trim().takeIf { it.isNotEmpty() }
+                    val appLabel = obj.optString("appLabel")
+                    val exactHash = obj.optString("exactHash").trim().takeIf { it.isNotEmpty() }
+                    val created = obj.optLong("createdAtMillis", 0L)
+                    add(
+                        NotificationBlockRule(
+                            id = id,
+                            messagePattern = pattern,
+                            packageName = pkg,
+                            appLabel = appLabel,
+                            exactHash = exactHash,
+                            createdAtMillis = created
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodeBlockRules(rules: List<NotificationBlockRule>): String {
+        val array = JSONArray()
+        for (rule in rules) {
+            array.put(
+                JSONObject().apply {
+                    put("id", rule.id)
+                    put("messagePattern", rule.messagePattern)
+                    put("packageName", rule.packageName.orEmpty())
+                    put("appLabel", rule.appLabel)
+                    put("exactHash", rule.exactHash.orEmpty())
+                    put("createdAtMillis", rule.createdAtMillis)
+                }
+            )
+        }
+        return array.toString()
     }
 }

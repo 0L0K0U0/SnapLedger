@@ -125,6 +125,7 @@
     <string name="reason_suspected_duplicate">Kemungkinan bayaran pendua (tiada rujukan transaksi) — sahkan jika ia transaksi berasingan</string>
     <string name="reason_unclear_amount">Amaun tepat tidak dapat dikesan</string>
     <string name="reason_unclear_status">Status transaksi sedang diproses — sahkan jika berjaya</string>
+    <string name="reason_retained_notification">Notifikasi disimpan daripada aplikasi dipantau — semak jika ini bil sebenar</string>
     <string name="reason_unclear_both">Amaun dan status transaksi kedua-duanya tidak jelas</string>
     <string name="reason_dup_exact_ref">Nombor rujukan sepadan (%1$s)</string>
     <string name="reason_dup_merchant_time">Amaun, masa dan peniaga sangat sepadan</string>
@@ -255,7 +256,7 @@
     <string name="custom_package_placeholder">Tambah nama pakej tersuai (cth. com.example.bank)</string>
     <string name="add_package_desc">Tambah pakej</string>
     <string name="privacy_title">Privasi &amp; Storan Tempatan</string>
-    <string name="privacy_bullets">• Semua teks notifikasi diproses secara tempatan di peranti; notifikasi mentah tidak pernah dimuat naik.\n• Bil dan imej resit kekal dalam storan peranti selepas menutup atau memulakan semula aplikasi.\n• OTP/TAC, promosi dan bayaran gagal diabaikan secara automatik; tambah nilai dompet dikelaskan sebagai Pindahan.</string>
+    <string name="privacy_bullets">• Semua teks notifikasi diproses secara tempatan di peranti; notifikasi mentah tidak pernah dimuat naik.\n• Bil dan imej resit kekal dalam storan peranti selepas menutup atau memulakan semula aplikasi.\n• Notifikasi daripada aplikasi dipantau yang tidak dikenali disimpan dalam senarai Menunggu Pengesahan (tidak dikira dalam jumlah) supaya bil tidak terlepas; tambah nilai dompet dikelaskan sebagai Pindahan.</string>
     <string name="widget_guide_title">Panduan Widget &amp; Peranti Sebenar</string>
     <string name="widget_guide_bullets">• Tekan lama skrin utama → Widget → cari \"SnapLedger\" untuk menambah Belanja Hari Ini (2×2), Rekod Pantas (4×1), Belanja 7 Hari (4×2), atau Bil Menunggu (4×2).\n• Setelah Akses Notifikasi aktif, notifikasi bayaran sebenar akan direkod dan menyegarkan widget secara automatik.</string>
 
@@ -553,4 +554,31 @@
     <string name="check_notif_result_rebind">Tidak dapat membaca pemberitahuan. Semak akses pemberitahuan dan cuba lagi.</string>
     <string name="check_notif_result_paused">Rekod automatik dijeda. Aktifkan rekod automatik dahulu.</string>
     <string name="check_notif_result_missing_perm">Akses notifikasi belum dibenarkan. Sila beri kebenaran dahulu.</string>
+
+    <!-- Notification Blocklist -->
+    <string name="pending_block_similar_btn">Sekat mesej</string>
+    <string name="msg_notification_blocked">Ditambah ke senarai sekat; mesej serupa akan dilangkau</string>
+    <string name="msg_block_rule_added">Peraturan sekat notifikasi ditambah</string>
+    <string name="msg_block_rule_updated">Peraturan sekat notifikasi dikemas kini</string>
+    <string name="msg_block_rule_deleted">Peraturan sekat notifikasi dipadam</string>
+    <string name="blocklist_setting_title">Senarai Sekat Notifikasi</string>
+    <string name="blocklist_setting_desc">Urus mesej bukan bayaran supaya tidak direkodkan lagi ke senarai Menunggu</string>
+    <plurals name="blocklist_count_summary">
+        <item quantity="one">%1$d peraturan</item>
+        <item quantity="other">%1$d peraturan</item>
+    </plurals>
+    <string name="blocklist_subpage_title">Senarai Sekat Notifikasi</string>
+    <string name="blocklist_subpage_subtitle">Notifikasi dengan kandungan yang sama akan dilangkau dan tidak masuk ke senarai Menunggu</string>
+    <string name="blocklist_add_btn">Tambah</string>
+    <string name="blocklist_add_dialog_title">Tambah Notifikasi Disekat</string>
+    <string name="blocklist_edit_dialog_title">Ubah Notifikasi Disekat</string>
+    <string name="blocklist_message_label">Kandungan penuh notifikasi</string>
+    <string name="blocklist_message_placeholder">cth. TAC Your OTP is 884210. Do not share.</string>
+    <string name="blocklist_message_required">Sila masukkan mesej notifikasi untuk disekat</string>
+    <string name="blocklist_scope_label">Digunakan untuk</string>
+    <string name="blocklist_all_apps">Semua aplikasi dipantau</string>
+    <string name="blocklist_empty_title">Tiada peraturan sekat</string>
+    <string name="blocklist_empty_desc">Ketik \"Sekat mesej\" dalam senarai Menunggu atau tekan \"Tambah\" di atas.</string>
+    <string name="blocklist_hash_only_label">(Dipadankan melalui cap jari notifikasi)</string>
+    <string name="blocklist_edit_btn">Ubah</string>
 </resources>

@@ -553,6 +553,9 @@ fun SuishoujiApp(
                                 onTogglePackage = viewModel::toggleMonitoredPackage,
                                 onResetDefaultPackages = viewModel::resetMonitoredPackages,
                                 onAddCustomPackage = viewModel::addCustomPackage,
+                                onAddBlockedNotificationRule = viewModel::addBlockedNotificationRule,
+                                onUpdateBlockedNotificationRule = viewModel::updateBlockedNotificationRule,
+                                onDeleteBlockedNotificationRule = viewModel::deleteBlockedNotificationRule,
                                 isCheckingNotifications = isCheckingNotifications,
                                 onCheckNotificationsNow = viewModel::checkNotificationsNow,
                                 isActivePage = currentTab == AppTab.SETTINGS
@@ -652,6 +655,7 @@ fun SuishoujiApp(
                     onShowAllPending = { focusedPendingTxId = null },
                     onConfirmPending = viewModel::confirmPending,
                     onConfirmWalletTransfer = viewModel::confirmWalletTransfer,
+                    onBlockPending = viewModel::blockPendingNotification,
                     onDeletePending = viewModel::deleteTransaction,
                     onDismiss = {
                         showPendingSheet = false

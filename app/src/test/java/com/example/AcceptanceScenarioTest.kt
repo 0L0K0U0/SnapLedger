@@ -201,4 +201,38 @@ class AcceptanceScenarioTest {
         // Total monthly expense increase MUST be RM15.50 (1550 cents)
         assertEquals(1550L, monthlyExpenseCents)
     }
+
+    @Test
+    fun `retained notification in pending upgrades cleanly when settled payment arrives with same ref`() = runTest {
+        val now = MalaysiaTime.nowMillis()
+        val retained = LocalNotificationParser.buildRetainedCandidate(
+            packageName = "com.shopee.my",
+            title = "订单准备发货",
+            text = "商品价格 SGD 22.50 Ref: SHP9001",
+            postTimeMillis = now
+        )!!
+        val pendingOutcome = repository.ingestNotificationWithOutcome(
+            parsed = retained,
+            notificationKey = "com.shopee.my|k1|1",
+            mode = AutoRecordMode.DIRECT
+        )!!
+        assertEquals(TransactionStatus.PENDING, pendingOutcome.status)
+
+        val settled = LocalNotificationParser.parse(
+            packageName = "com.shopee.my",
+            title = "Payment Successful",
+            text = "You paid SGD 22.50 to Shopee. Ref: SHP9001",
+            postTimeMillis = now + 5_000L
+        ) as NotificationParseOutcome.ParsedTransaction
+        val upgraded = repository.ingestNotificationWithOutcome(
+            parsed = settled,
+            notificationKey = "com.shopee.my|k2|2",
+            mode = AutoRecordMode.DIRECT
+        )!!
+        assertEquals(pendingOutcome.transactionId, upgraded.transactionId)
+        assertEquals(TransactionStatus.POSTED, upgraded.status)
+        assertEquals("Shopee", upgraded.entity.merchant)
+        assertEquals(2250L, upgraded.entity.amountCents)
+        assertEquals("SGD", upgraded.entity.currency)
+    }
 }

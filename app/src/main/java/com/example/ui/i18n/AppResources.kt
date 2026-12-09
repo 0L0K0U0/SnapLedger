@@ -166,6 +166,8 @@ class AppResourceAccessor(
                 str(R.string.reason_unclear_amount)
             trimmed == CanonicalReasons.UNCLEAR_STATUS || trimmed.contains("交易状态为处理中") ->
                 str(R.string.reason_unclear_status)
+            trimmed == CanonicalReasons.RETAINED_NOTIFICATION ->
+                str(R.string.reason_retained_notification)
             else -> trimmed
         }
     }

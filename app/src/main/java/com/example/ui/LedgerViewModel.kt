@@ -28,6 +28,9 @@ import com.example.domain.LedgerDisplayConfig
 import com.example.domain.LedgerQueryAnswer
 import com.example.domain.LedgerQueryExecutor
 import com.example.domain.LedgerTime
+import com.example.domain.MalaysianPaymentApps
+import com.example.domain.NotificationBlockMatcher
+import com.example.domain.NotificationBlockRule
 import com.example.domain.ParsedSentenceItem
 import com.example.domain.ReceiptParseResult
 import com.example.domain.RecordSource
@@ -479,6 +482,74 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             settingsRepository.addCustomPackage(packageName)
             _snackbarMessage.value = appRes().str(R.string.msg_custom_package_added, packageName.trim())
+        }
+    }
+
+    fun blockPendingNotification(entity: TransactionEntity) {
+        viewModelScope.launch {
+            val pkg = entity.notificationKey?.substringBefore('|')?.trim()?.takeIf { it.isNotEmpty() }
+            val messagePattern = NotificationBlockMatcher.normalizeMessage(
+                entity.note.ifBlank { entity.merchant }
+            )
+            if (messagePattern.isNotEmpty() || !entity.notificationTextHash.isNullOrBlank()) {
+                val appLabel = pkg?.let { MalaysianPaymentApps.resolvePaymentMethod(it, entity.paymentMethod) }
+                    ?: entity.paymentMethod
+                settingsRepository.addBlockedNotificationRule(
+                    NotificationBlockRule(
+                        id = java.util.UUID.randomUUID().toString(),
+                        messagePattern = messagePattern,
+                        packageName = pkg,
+                        appLabel = appLabel,
+                        exactHash = entity.notificationTextHash
+                    )
+                )
+            }
+            repository.deleteTransaction(entity.id)
+            PendingTransactionNotifier.cancelForTransaction(getApplication(), entity.id)
+            WidgetUpdater.refreshAllAsync(getApplication())
+            _snackbarMessage.value = appRes().str(R.string.msg_notification_blocked)
+        }
+    }
+
+    fun addBlockedNotificationRule(messagePattern: String, packageName: String?) {
+        val normalized = NotificationBlockMatcher.normalizeMessage(messagePattern)
+        if (normalized.isEmpty()) return
+        val pkg = packageName?.trim()?.takeIf { it.isNotEmpty() }
+        val appLabel = pkg?.let { MalaysianPaymentApps.resolvePaymentMethod(it) }.orEmpty()
+        viewModelScope.launch {
+            settingsRepository.addBlockedNotificationRule(
+                NotificationBlockRule(
+                    id = java.util.UUID.randomUUID().toString(),
+                    messagePattern = normalized,
+                    packageName = pkg,
+                    appLabel = appLabel,
+                    exactHash = null
+                )
+            )
+            _snackbarMessage.value = appRes().str(R.string.msg_block_rule_added)
+        }
+    }
+
+    fun updateBlockedNotificationRule(id: String, messagePattern: String, packageName: String?) {
+        val normalized = NotificationBlockMatcher.normalizeMessage(messagePattern)
+        if (normalized.isEmpty()) return
+        val pkg = packageName?.trim()?.takeIf { it.isNotEmpty() }
+        val appLabel = pkg?.let { MalaysianPaymentApps.resolvePaymentMethod(it) }.orEmpty()
+        viewModelScope.launch {
+            settingsRepository.updateBlockedNotificationRule(
+                id = id,
+                messagePattern = normalized,
+                packageName = pkg,
+                appLabel = appLabel
+            )
+            _snackbarMessage.value = appRes().str(R.string.msg_block_rule_updated)
+        }
+    }
+
+    fun deleteBlockedNotificationRule(id: String) {
+        viewModelScope.launch {
+            settingsRepository.removeBlockedNotificationRule(id)
+            _snackbarMessage.value = appRes().str(R.string.msg_block_rule_deleted)
         }
     }
 

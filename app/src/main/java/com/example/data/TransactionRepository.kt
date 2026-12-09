@@ -254,23 +254,42 @@ class TransactionRepository(private val dao: TransactionDao) {
                         if (mode == AutoRecordMode.CONFIRM_FIRST) CanonicalReasons.CONFIRM_FIRST else null
                     else -> parsed.unclearReason ?: duplicate.needsReviewReason
                 }
+                val upgradingFromRetained = duplicate.needsReviewReason == CanonicalReasons.RETAINED_NOTIFICATION &&
+                    parsed.unclearReason != CanonicalReasons.RETAINED_NOTIFICATION
                 val updatedMerchant = if (
-                    (duplicate.merchant.endsWith("消费") || duplicate.merchant.isBlank()) &&
-                    parsed.merchant.isNotBlank()
+                    upgradingFromRetained ||
+                    ((duplicate.merchant.endsWith("消费") || duplicate.merchant.isBlank()) &&
+                        parsed.merchant.isNotBlank())
                 ) {
                     parsed.merchant
                 } else {
                     duplicate.merchant
                 }
                 val identifiedTransfer = duplicate.isConfirmedWalletTransfer || parsed.identifiesWalletTransfer
+                val updatedType = when {
+                    identifiedTransfer -> TransactionType.TRANSFER
+                    upgradingFromRetained -> parsed.type
+                    else -> duplicate.type
+                }
+                val updatedCategory = when {
+                    identifiedTransfer -> "充值转账"
+                    upgradingFromRetained -> parsed.category
+                    else -> duplicate.category
+                }
+                val updatedNote = if (upgradingFromRetained && parsed.summaryNote.isNotBlank()) {
+                    parsed.summaryNote
+                } else {
+                    duplicate.note
+                }
                 val updated = duplicate.copy(
-                    type = if (identifiedTransfer) TransactionType.TRANSFER else duplicate.type,
+                    type = updatedType,
                     amountCents = updatedAmountCents,
                     currency = updatedCurrency,
                     isAmountUnclear = updatedIsAmountUnclear,
                     isStatusUnclear = updatedIsStatusUnclear,
                     merchant = if (identifiedTransfer) WalletTransfers.ROUTE else updatedMerchant,
-                    category = if (identifiedTransfer) "充值转账" else duplicate.category,
+                    category = updatedCategory,
+                    note = updatedNote,
                     walletTransferSide = duplicate.walletTransferSide ?: parsed.walletTransferSide,
                     isWalletTransfer = identifiedTransfer,
                     transactionRef = duplicate.transactionRef ?: parsed.transactionRef,
@@ -289,7 +308,8 @@ class TransactionRepository(private val dao: TransactionDao) {
             }
 
             is NotificationMatchResult.SuspectedDuplicate, NotificationMatchResult.Unique -> {
-                val recognized = parsed.identifiesWalletTransfer
+                val isRetained = parsed.unclearReason == CanonicalReasons.RETAINED_NOTIFICATION
+                val recognized = !isRetained && parsed.identifiesWalletTransfer
                 val entity = TransactionEntity(
                     type = if (recognized) TransactionType.TRANSFER else parsed.type,
                     status = targetStatus,
@@ -309,10 +329,10 @@ class TransactionRepository(private val dao: TransactionDao) {
                     isStatusUnclear = parsed.isStatusUnclear,
                     createdAtMillis = now,
                     updatedAtMillis = now,
-                    walletTransferSide = parsed.walletTransferSide,
+                    walletTransferSide = if (isRetained) null else parsed.walletTransferSide,
                     isWalletTransfer = recognized
                 )
-                val candidates = WalletTransfers.candidatesFor(entity, existing)
+                val candidates = if (isRetained) emptyList() else WalletTransfers.candidatesFor(entity, existing)
                 val sameReference = candidates.filter { peer ->
                     !entity.transactionRef.isNullOrBlank() &&
                         entity.transactionRef.equals(peer.transactionRef, ignoreCase = true)

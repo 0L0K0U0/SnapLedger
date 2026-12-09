@@ -37,6 +37,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -66,6 +67,7 @@ import com.example.domain.LedgerQuerySpec
 import com.example.domain.LedgerTime
 import com.example.domain.LocalNotificationParser
 import com.example.domain.MoneyFormatter
+import com.example.domain.NotificationBlockRule
 import com.example.domain.NotificationParseOutcome
 import com.example.domain.RecordSource
 import com.example.domain.RegionCatalog
@@ -90,6 +92,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SettingsSubPage
 import com.example.ui.screens.StatsScreen
+import com.example.ui.sheets.PendingReviewSheet
 import com.example.ui.QueryUiState
 import com.example.ui.theme.AppCorners
 import com.example.ui.theme.AppShapes
@@ -994,5 +997,164 @@ class LocalizationCurrencyUiAcceptanceTest {
         composeRule.waitForIdle()
         assertEquals(AppTab.STATS, observedTab)
         composeRule.onNodeWithTag("nav_stats").assertIsSelected()
+    }
+
+    @Test
+    fun `pending review sheet shows block button left of ignore delete for notifications and invokes callback`() {
+        val accessor = buildAccessor(AppLanguage.ZH_CN)
+        val notifTx = TransactionEntity(
+            id = 42L,
+            type = TransactionType.EXPENSE,
+            status = TransactionStatus.PENDING,
+            amountCents = 0L,
+            isAmountUnclear = true,
+            isStatusUnclear = true,
+            merchant = "TNG Promo",
+            category = "其他",
+            paymentMethod = "Touch 'n Go eWallet",
+            timestampMillis = 1_733_000_000_000L,
+            source = RecordSource.NOTIFICATION,
+            notificationKey = "my.com.tngdigital.ewallet|key|1",
+            notificationTextHash = "hash42",
+            note = "TNG Promo Flash Deal RM10",
+            needsReviewReason = CanonicalReasons.RETAINED_NOTIFICATION
+        )
+        var blockedEntity: TransactionEntity? = null
+
+        composeRule.setContent {
+            SuishoujiTheme(darkTheme = false) {
+                CompositionLocalProvider(
+                    LocalDisplayConfig provides accessor.config,
+                    LocalAppRes provides accessor
+                ) {
+                    PendingReviewSheet(
+                        pendingTransactions = listOf(notifTx),
+                        allTransactions = listOf(notifTx),
+                        onConfirmWalletTransfer = { _, _ -> },
+                        onConfirmPending = { _, _, _, _, _, _ -> },
+                        onBlockPending = { blockedEntity = it },
+                        onDeletePending = {},
+                        onDismiss = {}
+                    )
+                }
+            }
+        }
+
+        val blockBtn = composeRule.onNodeWithTag("pending_block_btn_42")
+        val deleteBtn = composeRule.onNodeWithTag("pending_delete_btn_42")
+        blockBtn.performScrollTo()
+        blockBtn.assertIsDisplayed()
+        deleteBtn.assertIsDisplayed()
+
+        val blockBounds = blockBtn.getBoundsInRoot()
+        val deleteBounds = deleteBtn.getBoundsInRoot()
+        assertTrue(
+            "Expected block button (${blockBounds.left}) to the left of delete button (${deleteBounds.left})",
+            blockBounds.left < deleteBounds.left
+        )
+
+        blockBtn.performClick()
+        assertEquals(42L, blockedEntity?.id)
+    }
+
+    @Test
+    fun `settings notification blocklist subpage supports add edit and delete`() {
+        val accessor = buildAccessor(AppLanguage.ZH_CN)
+        var subPage by mutableStateOf(SettingsSubPage.MAIN)
+        var rules by mutableStateOf(
+            listOf(
+                NotificationBlockRule(
+                    id = "r1",
+                    messagePattern = "TAC Your OTP is 884210",
+                    packageName = "my.com.tngdigital.ewallet",
+                    appLabel = "Touch 'n Go eWallet",
+                    createdAtMillis = 1_733_000_000_000L
+                )
+            )
+        )
+
+        composeRule.setContent {
+            SuishoujiTheme(darkTheme = false) {
+                CompositionLocalProvider(
+                    LocalDisplayConfig provides accessor.config,
+                    LocalAppRes provides accessor
+                ) {
+                    SettingsScreen(
+                        settings = AutoRecordSettings(
+                            language = AppLanguage.ZH_CN,
+                            blockedNotificationRules = rules
+                        ),
+                        configuredProviders = emptySet(),
+                        activeAiReady = false,
+                        apiKeyTestState = ApiKeyTestUiState.Idle,
+                        notificationPermissionGranted = true,
+                        subPage = subPage,
+                        onSubPageChange = { subPage = it },
+                        onSelectLanguage = {},
+                        onSelectRegion = {},
+                        onSelectTimezone = {},
+                        onSelectTimeFormat = {},
+                        onSelectDefaultCurrency = {},
+                        onLoadStoredApiKey = { "" },
+                        onSaveProviderConfig = { _, _, _, _, _ -> },
+                        onClearProviderKey = { _, _ -> },
+                        onTestProviderConnection = { _, _, _, _, _ -> },
+                        onListModels = { _, _, _ -> emptyList() },
+                        onResetApiKeyTestState = {},
+                        onShowMessage = {},
+                        onSetHideWidgetAmount = {},
+                        onSetAutoRecordEnabled = {},
+                        onSetAutoRecordMode = {},
+                        onSetCountWalletTransfers = {},
+                        onTogglePackage = {},
+                        onResetDefaultPackages = {},
+                        onAddCustomPackage = {},
+                        onAddBlockedNotificationRule = { msg, pkg ->
+                            rules = rules + NotificationBlockRule(
+                                id = "r-new",
+                                messagePattern = msg,
+                                packageName = pkg,
+                                appLabel = pkg ?: ""
+                            )
+                        },
+                        onUpdateBlockedNotificationRule = { id, msg, pkg ->
+                            rules = rules.map {
+                                if (it.id == id) it.copy(messagePattern = msg, packageName = pkg) else it
+                            }
+                        },
+                        onDeleteBlockedNotificationRule = { id ->
+                            rules = rules.filterNot { it.id == id }
+                        },
+                        isActivePage = true
+                    )
+                }
+            }
+        }
+
+        // Open blocklist subpage from Settings main list
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("open_blocklist_subpage_card"))
+        composeRule.onNodeWithTag("open_blocklist_subpage_card").performClick()
+        assertEquals(SettingsSubPage.NOTIFICATION_BLOCKLIST, subPage)
+        composeRule.onNodeWithTag("blocklist_subpage").assertIsDisplayed()
+        composeRule.onNodeWithTag("block_rule_card_r1").assertIsDisplayed()
+
+        // Edit existing rule
+        composeRule.onNodeWithTag("edit_block_rule_r1").performClick()
+        composeRule.onNodeWithTag("block_rule_message_input").performTextReplacement("TAC Edited OTP Message")
+        composeRule.onNodeWithTag("block_rule_save_button").performClick()
+        assertEquals("TAC Edited OTP Message", rules.first { it.id == "r1" }.messagePattern)
+
+        // Add new rule
+        composeRule.onNodeWithTag("add_block_rule_button").performClick()
+        composeRule.onNodeWithTag("block_rule_message_input").performTextInput("Weekly cashback digest")
+        composeRule.onNodeWithTag("block_rule_save_button").performClick()
+        assertEquals(2, rules.size)
+        composeRule.onNodeWithTag("block_rule_card_r-new").assertIsDisplayed()
+
+        // Delete both rules -> empty state appears
+        composeRule.onNodeWithTag("delete_block_rule_r1").performClick()
+        composeRule.onNodeWithTag("delete_block_rule_r-new").performClick()
+        assertTrue(rules.isEmpty())
+        composeRule.onNodeWithTag("blocklist_empty_card").assertIsDisplayed()
     }
 }

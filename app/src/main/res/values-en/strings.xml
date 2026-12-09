@@ -119,6 +119,7 @@
     <string name="reason_suspected_duplicate">Possible duplicate payment (missing reference ID); please verify</string>
     <string name="reason_unclear_amount">Could not detect exact amount</string>
     <string name="reason_unclear_status">Payment is processing; verify completion</string>
+    <string name="reason_retained_notification">Retained notification from a monitored app; confirm if it is a transaction or ignore</string>
     <string name="reason_unclear_both">Both amount and payment status are unclear</string>
     <string name="reason_dup_exact_ref">Matching transaction reference (%1$s)</string>
     <string name="reason_dup_merchant_time">Matching amount, time, and merchant</string>
@@ -246,7 +247,7 @@
     <string name="custom_package_placeholder">Add custom package ID (e.g. com.example.bank)</string>
     <string name="add_package_desc">Add package</string>
     <string name="privacy_title">Privacy &amp; On-Device Promise</string>
-    <string name="privacy_bullets">• All notification text is parsed locally on-device; raw notifications are never uploaded.\n• Bills and receipt photos stay in local app storage across restarts.\n• OTP/TAC codes, promos, and failed payments are ignored; wallet top-ups become transfers.</string>
+    <string name="privacy_bullets">• All notification text is parsed locally on-device; raw notifications are never uploaded.\n• Bills and receipt photos stay in local app storage across restarts.\n• Unrecognized or non-payment alerts from monitored apps are kept in Pending for review (excluded from totals) so bills are never missed; wallet top-ups become transfers.</string>
     <string name="widget_guide_title">Home Widgets &amp; Device Tips</string>
     <string name="widget_guide_bullets">• Long-press home screen → Widgets → search \"SnapLedger\" for Today (2×2), Quick Add (4×1), Weekly (4×2), and Pending (4×2).\n• With Notification Access on, live payments auto-log and refresh widgets immediately.</string>
 
@@ -539,4 +540,31 @@
     <string name="check_notif_result_rebind">Could not read notifications. Check notification access and try again.</string>
     <string name="check_notif_result_paused">Auto-record is paused. Enable notification auto-record first.</string>
     <string name="check_notif_result_missing_perm">Notification access is off. Grant permission in Settings first.</string>
+
+    <!-- Notification Blocklist -->
+    <string name="pending_block_similar_btn">Block future</string>
+    <string name="msg_notification_blocked">Added to blocklist; identical notifications will be skipped</string>
+    <string name="msg_block_rule_added">Notification block rule added</string>
+    <string name="msg_block_rule_updated">Notification block rule updated</string>
+    <string name="msg_block_rule_deleted">Notification block rule deleted</string>
+    <string name="blocklist_setting_title">Notification Blocklist</string>
+    <string name="blocklist_setting_desc">Manage non-payment messages so identical future alerts stay out of Pending</string>
+    <plurals name="blocklist_count_summary">
+        <item quantity="one">%1$d rule</item>
+        <item quantity="other">%1$d rules</item>
+    </plurals>
+    <string name="blocklist_subpage_title">Notification Blocklist</string>
+    <string name="blocklist_subpage_subtitle">Identical future notifications are skipped automatically instead of entering Pending</string>
+    <string name="blocklist_add_btn">Add</string>
+    <string name="blocklist_add_dialog_title">Add Blocked Notification</string>
+    <string name="blocklist_edit_dialog_title">Edit Blocked Notification</string>
+    <string name="blocklist_message_label">Exact notification message</string>
+    <string name="blocklist_message_placeholder">e.g. TAC Your OTP is 884210. Do not share.</string>
+    <string name="blocklist_message_required">Please enter the notification text to block</string>
+    <string name="blocklist_scope_label">Applies to</string>
+    <string name="blocklist_all_apps">All monitored apps</string>
+    <string name="blocklist_empty_title">No blocked notifications yet</string>
+    <string name="blocklist_empty_desc">Tap \"Block future\" on a pending item or \"Add\" above to ignore non-payment alerts.</string>
+    <string name="blocklist_hash_only_label">(Matched by notification fingerprint)</string>
+    <string name="blocklist_edit_btn">Edit</string>
 </resources>

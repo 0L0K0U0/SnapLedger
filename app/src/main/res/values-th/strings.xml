@@ -125,6 +125,7 @@
     <string name="reason_suspected_duplicate">อาจเป็นการชำระเงินซ้ำ (ไม่มีเลขอ้างอิง) — โปรดตรวจสอบว่าเป็นคนละรายการ</string>
     <string name="reason_unclear_amount">ไม่สามารถอ่านจำนวนเงินที่แน่นอนได้</string>
     <string name="reason_unclear_status">สถานะรายการกำลังดำเนินการ — โปรดตรวจสอบว่าสำเร็จแล้ว</string>
+    <string name="reason_retained_notification">เก็บการแจ้งเตือนจากแอปที่เฝ้าดูไว้ชั่วคราว — โปรดตรวจสอบว่าเป็นบิลจริงหรือไม่</string>
     <string name="reason_unclear_both">ทั้งจำนวนเงินและสถานะรายการยังไม่ชัดเจน</string>
     <string name="reason_dup_exact_ref">เลขอ้างอิงตรงกัน (%1$s)</string>
     <string name="reason_dup_merchant_time">จำนวนเงิน เวลา และร้านค้าตรงกันมาก</string>
@@ -255,7 +256,7 @@
     <string name="custom_package_placeholder">เพิ่มชื่อแพ็กเกจเอง (เช่น com.example.bank)</string>
     <string name="add_package_desc">เพิ่มแพ็กเกจ</string>
     <string name="privacy_title">ความเป็นส่วนตัวและการจัดเก็บในเครื่อง</string>
-    <string name="privacy_bullets">• ข้อความแจ้งเตือนทั้งหมดถูกประมวลผลในเครื่องเท่านั้น ไม่มีการอัปโหลดข้อความต้นฉบับ\n• บิลและภาพใบเสร็จถูกเก็บในหน่วยความจำเครื่อง แม้ปิดหรือเปิดแอปใหม่ข้อมูลก็ยังอยู่ครบ\n• รหัส OTP/TAC โฆษณา และรายการไม่สำเร็จจะถูกข้ามอัตโนมัติ ส่วนการเติมเงินจะจัดเป็นหมวดโอนเงิน</string>
+    <string name="privacy_bullets">• ข้อความแจ้งเตือนทั้งหมดถูกประมวลผลในเครื่องเท่านั้น ไม่มีการอัปโหลดข้อความต้นฉบับ\n• บิลและภาพใบเสร็จถูกเก็บในหน่วยความจำเครื่อง แม้ปิดหรือเปิดแอปใหม่ข้อมูลก็ยังอยู่ครบ\n• การแจ้งเตือนจากแอปที่เฝ้าดูที่ยังไม่เข้าเกณฑ์จะถูกเก็บไว้ในรายการรอยืนยัน (ยังไม่รวมในยอดรวม) เพื่อไม่ให้พลาดบิล ส่วนการเติมเงินจะจัดเป็นหมวดโอนเงิน</string>
     <string name="widget_guide_title">คู่มือวิดเจ็ตและการทดสอบบนเครื่องจริง</string>
     <string name="widget_guide_bullets">• กดค้างที่ว่างหน้าจอหลัก → วิดเจ็ต → ค้นหา \"SnapLedger\" เพื่อเพิ่ม รายจ่ายวันนี้ (2×2), จดด่วน (4×1), รายจ่าย 7 วัน (4×2) หรือ รอตรวจสอบ (4×2)\n• เมื่อเปิดสิทธิ์แจ้งเตือนแล้ว แจ้งเตือนการชำระเงินจริงจะบันทึกและรีเฟรชวิดเจ็ตให้อัตโนมัติ</string>
 
@@ -553,4 +554,31 @@
     <string name="check_notif_result_rebind">อ่านการแจ้งเตือนไม่ได้ โปรดตรวจสอบสิทธิ์เข้าถึงการแจ้งเตือนแล้วลองอีกครั้ง</string>
     <string name="check_notif_result_paused">การบันทึกอัตโนมัติถูกพักอยู่ โปรดเปิดใช้งานก่อน</string>
     <string name="check_notif_result_missing_perm">ยังไม่ได้เปิดสิทธิ์อ่านการแจ้งเตือน โปรดอนุญาตในการตั้งค่าก่อน</string>
+
+    <!-- Notification Blocklist -->
+    <string name="pending_block_similar_btn">บล็อกข้อความ</string>
+    <string name="msg_notification_blocked">เพิ่มเข้าบัญชีบล็อกแล้ว ข้อความเดิมจะไม่ถูกบันทึกอีก</string>
+    <string name="msg_block_rule_added">เพิ่มกฎการบล็อกการแจ้งเตือนแล้ว</string>
+    <string name="msg_block_rule_updated">อัปเดตกฎการบล็อกการแจ้งเตือนแล้ว</string>
+    <string name="msg_block_rule_deleted">ลบกฎการบล็อกการแจ้งเตือนแล้ว</string>
+    <string name="blocklist_setting_title">รายการบล็อกการแจ้งเตือน</string>
+    <string name="blocklist_setting_desc">จัดการข้อความที่ไม่ใช่การชำระเงินเพื่อไม่ให้บันทึกลงรายการรอยืนยันซ้ำ</string>
+    <plurals name="blocklist_count_summary">
+        <item quantity="one">%1$d กฎ</item>
+        <item quantity="other">%1$d กฎ</item>
+    </plurals>
+    <string name="blocklist_subpage_title">รายการบล็อกการแจ้งเตือน</string>
+    <string name="blocklist_subpage_subtitle">หากได้รับข้อความเดิมซ้ำ ระบบจะข้ามทันทีโดยไม่บันทึกลงรายการรอยืนยัน</string>
+    <string name="blocklist_add_btn">เพิ่ม</string>
+    <string name="blocklist_add_dialog_title">เพิ่มการแจ้งเตือนที่บล็อก</string>
+    <string name="blocklist_edit_dialog_title">แก้ไขการแจ้งเตือนที่บล็อก</string>
+    <string name="blocklist_message_label">ข้อความแจ้งเตือนฉบับเต็ม</string>
+    <string name="blocklist_message_placeholder">เช่น TAC Your OTP is 884210. Do not share.</string>
+    <string name="blocklist_message_required">โปรดระบุข้อความแจ้งเตือนที่ต้องการบล็อก</string>
+    <string name="blocklist_scope_label">ใช้กับแอป</string>
+    <string name="blocklist_all_apps">ทุกแอปที่เฝ้าดู</string>
+    <string name="blocklist_empty_title">ยังไม่มีรายการบล็อก</string>
+    <string name="blocklist_empty_desc">แตะ \"บล็อกข้อความ\" ในรายการรอยืนยัน หรือแตะ \"เพิ่ม\" ด้านบนเพื่อไม่บันทึกข้อความที่ไม่ใช่การชำระเงิน</string>
+    <string name="blocklist_hash_only_label">(จับคู่ตามลายนิ้วมือข้อความแจ้งเตือน)</string>
+    <string name="blocklist_edit_btn">แก้ไข</string>
 </resources>

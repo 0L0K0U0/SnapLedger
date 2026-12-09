@@ -119,6 +119,7 @@
     <string name="reason_suspected_duplicate">疑似重複付款（缺少交易編號），請核對是否為兩筆消費</string>
     <string name="reason_unclear_amount">未能辨識準確金額</string>
     <string name="reason_unclear_status">交易狀態為處理中，請核實是否成功</string>
+    <string name="reason_retained_notification">已監聽應用的保留通知，請核對是否為真實帳單</string>
     <string name="reason_unclear_both">金額與交易狀態皆不明確</string>
     <string name="reason_dup_exact_ref">交易編號一致 (%1$s)</string>
     <string name="reason_dup_merchant_time">金額、時間與商家高度符合</string>
@@ -246,7 +247,7 @@
     <string name="custom_package_placeholder">新增自訂應用套件名稱（如 com.example.bank）</string>
     <string name="add_package_desc">新增套件名稱</string>
     <string name="privacy_title">隱私與本機儲存承諾</string>
-    <string name="privacy_bullets">• 所有通知文字僅在手機本機透過規則解析，絕不上傳任何通知原文。\n• 帳單與收據圖片保存在手機本機儲存空間，關閉或重啟 App 後仍然存在。\n• 驗證碼（OTP/TAC）、廣告推播和失敗付款通知會被自動忽略；錢包儲值自動歸類為帳戶轉帳。</string>
+    <string name="privacy_bullets">• 所有通知文字僅在手機本機透過規則解析，絕不上傳任何通知原文。\n• 帳單與收據圖片保存在手機本機儲存空間，關閉或重啟 App 後仍然存在。\n• 已監聽應用的非標準格式、待確認或疑似通知會先保留在「待確認帳單」中（不計入統計），避免漏掉帳單；錢包儲值自動歸類為帳戶轉帳。</string>
     <string name="widget_guide_title">桌面小工具與實機測試提示</string>
     <string name="widget_guide_bullets">• 長按手機桌面空白處 → 小工具 → 搜尋「隨手記」，即可新增「今日支出 2×2」「快速記帳 4×1」「近七天支出 4×2」「待確認帳單 4×2」。\n• 開啟通知存取權限後，實機消費通知會自動記帳並同步重新整理小工具。</string>
 
@@ -539,4 +540,31 @@
     <string name="check_notif_result_rebind">暫時無法讀取通知欄。請確認通知存取權已開啟，再試一次。</string>
     <string name="check_notif_result_paused">自動記帳已暫停，請先開啟「啟用通知自動記帳」</string>
     <string name="check_notif_result_missing_perm">尚未開啟通知讀取權限，請先在設定中授權</string>
+
+    <!-- Notification Blocklist -->
+    <string name="pending_block_similar_btn">不再記錄</string>
+    <string name="msg_notification_blocked">已加入通知封鎖名單，後續相同訊息將不再記錄</string>
+    <string name="msg_block_rule_added">已新增通知封鎖規則</string>
+    <string name="msg_block_rule_updated">已更新通知封鎖規則</string>
+    <string name="msg_block_rule_deleted">已刪除通知封鎖規則</string>
+    <string name="blocklist_setting_title">通知封鎖名單</string>
+    <string name="blocklist_setting_desc">管理非付款通知訊息，後續收到相同內容時不再寫入待確認清單</string>
+    <plurals name="blocklist_count_summary">
+        <item quantity="one">%1$d 條規則</item>
+        <item quantity="other">%1$d 條規則</item>
+    </plurals>
+    <string name="blocklist_subpage_title">通知封鎖名單</string>
+    <string name="blocklist_subpage_subtitle">收到完全一致的訊息內容時將直接略過，不再進入「待確認交易」</string>
+    <string name="blocklist_add_btn">新增</string>
+    <string name="blocklist_add_dialog_title">新增封鎖通知</string>
+    <string name="blocklist_edit_dialog_title">修改封鎖通知</string>
+    <string name="blocklist_message_label">通知完整訊息內容</string>
+    <string name="blocklist_message_placeholder">例如：TAC Your OTP is 884210. Do not share.</string>
+    <string name="blocklist_message_required">請輸入要封鎖的通知訊息內容</string>
+    <string name="blocklist_scope_label">適用應用</string>
+    <string name="blocklist_all_apps">所有已監聽應用</string>
+    <string name="blocklist_empty_title">暫無封鎖規則</string>
+    <string name="blocklist_empty_desc">在「待確認交易」點擊「不再記錄」，或點右上角「新增」，即可封鎖非付款通知。</string>
+    <string name="blocklist_hash_only_label">（已依通知原文特徵封鎖）</string>
+    <string name="blocklist_edit_btn">修改</string>
 </resources>

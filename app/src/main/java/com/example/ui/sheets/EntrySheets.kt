@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -67,6 +68,7 @@ import com.example.domain.LedgerTime
 import com.example.domain.MoneyFormatter
 import com.example.domain.ParsedSentenceItem
 import com.example.domain.PaymentMethodCatalog
+import com.example.domain.RecordSource
 import com.example.domain.TransactionStatus
 import com.example.domain.TransactionType
 import com.example.domain.CanonicalReasons
@@ -1065,6 +1067,7 @@ fun PendingReviewSheet(
         type: TransactionType,
         paymentMethod: String
     ) -> Unit,
+    onBlockPending: (TransactionEntity) -> Unit = {},
     onDeletePending: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1261,16 +1264,37 @@ fun PendingReviewSheet(
                                 }
                             }
 
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                if (tx.source == RecordSource.NOTIFICATION) {
+                                    OutlinedButton(
+                                        onClick = { onBlockPending(tx) },
+                                        shape = AppCorners.ControlShape,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.error
+                                        ),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                                        ),
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("pending_block_btn_${tx.id}")
+                                    ) {
+                                        Text(appRes.str(R.string.pending_block_similar_btn))
+                                    }
+                                }
                                 OutlinedButton(
                                     onClick = { onDeletePending(tx.id) },
                                     shape = AppCorners.ControlShape,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1f)
                                         .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("pending_delete_btn_${tx.id}")
                                 ) {
                                     Text(appRes.str(R.string.pending_ignore_delete_btn))
                                 }
@@ -1288,9 +1312,10 @@ fun PendingReviewSheet(
                                         onConfirmPending(tx, minor, merchant, category, type, tx.paymentMethod)
                                     },
                                     shape = AppCorners.ControlShape,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                     modifier = Modifier
-                                        .weight(1.3f)
                                         .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("pending_confirm_btn_${tx.id}")
                                 ) {
                                     Text(
                                         appRes.str(

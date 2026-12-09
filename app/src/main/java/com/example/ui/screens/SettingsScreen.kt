@@ -40,6 +40,8 @@ import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
@@ -54,6 +56,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -102,6 +105,7 @@ import com.example.domain.CurrencyCatalog
 import com.example.domain.LedgerTime
 import com.example.domain.MalaysianPaymentApps
 import com.example.domain.MoneyFormatter
+import com.example.domain.NotificationBlockRule
 import com.example.domain.RegionCatalog
 import com.example.domain.TimeFormatMode
 import com.example.domain.TimezoneCatalog
@@ -123,6 +127,7 @@ enum class SettingsSubPage {
     DEFAULT_CURRENCY,
     THEME,
     MONITORED_APPS,
+    NOTIFICATION_BLOCKLIST,
     GEMINI_API_KEY
 }
 
@@ -156,6 +161,9 @@ fun SettingsScreen(
     onTogglePackage: (String) -> Unit,
     onResetDefaultPackages: () -> Unit,
     onAddCustomPackage: (String) -> Unit,
+    onAddBlockedNotificationRule: (String, String?) -> Unit = { _, _ -> },
+    onUpdateBlockedNotificationRule: (String, String, String?) -> Unit = { _, _, _ -> },
+    onDeleteBlockedNotificationRule: (String) -> Unit = {},
     isCheckingNotifications: Boolean = false,
     onCheckNotificationsNow: () -> Unit = {},
     isActivePage: Boolean = true,
@@ -183,6 +191,7 @@ fun SettingsScreen(
                 onRequestPostNotificationPermission = onRequestPostNotificationPermission,
                 onOpenApiKey = { onSubPageChange(SettingsSubPage.GEMINI_API_KEY) },
                 onOpenMonitoredApps = { onSubPageChange(SettingsSubPage.MONITORED_APPS) },
+                onOpenBlocklist = { onSubPageChange(SettingsSubPage.NOTIFICATION_BLOCKLIST) },
                 onOpenLanguage = { onSubPageChange(SettingsSubPage.LANGUAGE) },
                 onOpenRegion = { onSubPageChange(SettingsSubPage.REGION) },
                 onOpenTimezone = { onSubPageChange(SettingsSubPage.TIMEZONE) },
@@ -232,6 +241,14 @@ fun SettingsScreen(
                 onTogglePackage = onTogglePackage,
                 onResetDefaults = onResetDefaultPackages,
                 onAddCustomPackage = onAddCustomPackage
+            )
+
+            SettingsSubPage.NOTIFICATION_BLOCKLIST -> NotificationBlocklistSubPage(
+                settings = settings,
+                onBack = { onSubPageChange(SettingsSubPage.MAIN) },
+                onAddRule = onAddBlockedNotificationRule,
+                onUpdateRule = onUpdateBlockedNotificationRule,
+                onDeleteRule = onDeleteBlockedNotificationRule
             )
 
             SettingsSubPage.GEMINI_API_KEY -> GeminiApiKeySubPage(
@@ -384,6 +401,7 @@ private fun SettingsMainContent(
     onRequestPostNotificationPermission: () -> Unit,
     onOpenApiKey: () -> Unit,
     onOpenMonitoredApps: () -> Unit,
+    onOpenBlocklist: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenRegion: () -> Unit,
     onOpenTimezone: () -> Unit,
@@ -672,6 +690,29 @@ private fun SettingsMainContent(
                             badgeFg = MaterialTheme.colorScheme.onSecondaryContainer,
                             onClick = onOpenMonitoredApps,
                             testTag = "open_monitored_apps_subpage_card"
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        SettingsNavRow(
+                            icon = Icons.Filled.NotificationsOff,
+                            iconBg = financeColors.pendingContainer,
+                            iconTint = financeColors.onPendingContainer,
+                            title = appRes.str(R.string.blocklist_setting_title),
+                            subtitle = appRes.str(R.string.blocklist_setting_desc),
+                            badgeText = appRes.plurals(
+                                R.plurals.blocklist_count_summary,
+                                settings.blockedNotificationRules.size,
+                                settings.blockedNotificationRules.size
+                            ),
+                            badgeBg = financeColors.pendingContainer,
+                            badgeFg = financeColors.onPendingContainer,
+                            onClick = onOpenBlocklist,
+                            testTag = "open_blocklist_subpage_card"
                         )
                     }
                 }
@@ -2495,6 +2536,332 @@ private fun MonitoredAppsSubPage(
                                 .testTag("add_custom_package_button")
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = appRes.str(R.string.add_package_desc))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NotificationBlocklistSubPage(
+    settings: AutoRecordSettings,
+    onBack: () -> Unit,
+    onAddRule: (String, String?) -> Unit,
+    onUpdateRule: (String, String, String?) -> Unit,
+    onDeleteRule: (String) -> Unit
+) {
+    val appRes = LocalAppRes.current
+    val config = LocalDisplayConfig.current
+    val financeColors = LocalFinanceColors.current
+    val cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+
+    var showEditorDialog by remember { mutableStateOf(false) }
+    var editingRule by remember { mutableStateOf<NotificationBlockRule?>(null) }
+
+    val availablePackages = remember(settings.selectedPackages) {
+        val presetList = MalaysianPaymentApps.presets
+        val presetPkgs = presetList.map { it.packageName }.toSet()
+        val extra = settings.selectedPackages.filter { it !in presetPkgs }.sorted()
+            .map { pkg -> pkg to pkg }
+        presetList.map { it.packageName to it.paymentMethodLabel } + extra
+    }
+
+    if (showEditorDialog) {
+        var messageInput by remember(editingRule?.id, showEditorDialog) {
+            mutableStateOf(editingRule?.messagePattern.orEmpty())
+        }
+        var selectedPkg by remember(editingRule?.id, showEditorDialog) {
+            mutableStateOf(editingRule?.packageName)
+        }
+        var inputError by remember(editingRule?.id, showEditorDialog) {
+            mutableStateOf(false)
+        }
+
+        AlertDialog(
+            onDismissRequest = {
+                showEditorDialog = false
+                editingRule = null
+            },
+            shape = AppCorners.HeroShape,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = {
+                Text(
+                    appRes.str(
+                        if (editingRule == null) {
+                            R.string.blocklist_add_dialog_title
+                        } else {
+                            R.string.blocklist_edit_dialog_title
+                        }
+                    )
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = messageInput,
+                        onValueChange = {
+                            messageInput = it
+                            inputError = false
+                        },
+                        label = { Text(appRes.str(R.string.blocklist_message_label)) },
+                        placeholder = { Text(appRes.str(R.string.blocklist_message_placeholder)) },
+                        isError = inputError,
+                        supportingText = if (inputError) {
+                            { Text(appRes.str(R.string.blocklist_message_required)) }
+                        } else {
+                            null
+                        },
+                        minLines = 2,
+                        maxLines = 5,
+                        shape = AppCorners.ControlShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("block_rule_message_input")
+                    )
+
+                    Text(
+                        text = appRes.str(R.string.blocklist_scope_label),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(
+                            selected = selectedPkg == null,
+                            onClick = { selectedPkg = null },
+                            shape = AppCorners.ControlShape,
+                            label = { Text(appRes.str(R.string.blocklist_all_apps)) },
+                            modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                        )
+                        availablePackages.forEach { (pkg, label) ->
+                            FilterChip(
+                                selected = selectedPkg == pkg,
+                                onClick = { selectedPkg = pkg },
+                                shape = AppCorners.ControlShape,
+                                label = { Text(label) },
+                                modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val trimmed = messageInput.trim()
+                        if (trimmed.isEmpty()) {
+                            inputError = true
+                            return@Button
+                        }
+                        val target = editingRule
+                        if (target == null) {
+                            onAddRule(trimmed, selectedPkg)
+                        } else {
+                            onUpdateRule(target.id, trimmed, selectedPkg)
+                        }
+                        showEditorDialog = false
+                        editingRule = null
+                    },
+                    shape = AppCorners.ControlShape,
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("block_rule_save_button")
+                ) {
+                    Text(appRes.str(R.string.save))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showEditorDialog = false
+                        editingRule = null
+                    },
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(appRes.str(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 640.dp)
+                .testTag("blocklist_subpage"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SubPageBackButton(
+                        onClick = onBack,
+                        contentDescription = appRes.str(R.string.back),
+                        testTag = "blocklist_subpage_back"
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = appRes.str(R.string.blocklist_subpage_title),
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        Text(
+                            text = appRes.str(R.string.blocklist_subpage_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            editingRule = null
+                            showEditorDialog = true
+                        },
+                        shape = AppCorners.ControlShape,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("add_block_rule_button")
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(appRes.str(R.string.blocklist_add_btn))
+                    }
+                }
+            }
+
+            if (settings.blockedNotificationRules.isEmpty()) {
+                item {
+                    Card(
+                        shape = AppCorners.CardShape,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                        border = cardBorder,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("blocklist_empty_card")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.NotificationsOff,
+                                contentDescription = null,
+                                tint = financeColors.pending,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Text(
+                                text = appRes.str(R.string.blocklist_empty_title),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = appRes.str(R.string.blocklist_empty_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(settings.blockedNotificationRules, key = { it.id }) { rule ->
+                    val scopeLabel = rule.appLabel.takeIf { it.isNotBlank() }
+                        ?: rule.packageName?.let { MalaysianPaymentApps.resolvePaymentMethod(it) }
+                        ?: appRes.str(R.string.blocklist_all_apps)
+                    Card(
+                        shape = AppCorners.CardShape,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                        border = cardBorder,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("block_rule_card_${rule.id}")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    color = financeColors.pendingContainer,
+                                    shape = AppCorners.BadgeShape
+                                ) {
+                                    Text(
+                                        text = scopeLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = financeColors.onPendingContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                                if (rule.createdAtMillis > 0L) {
+                                    Text(
+                                        text = LedgerTime.formatShortDateTime(
+                                            rule.createdAtMillis,
+                                            config.zoneId,
+                                            config.regionLocale,
+                                            config.use24Hour
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = rule.messagePattern.ifBlank { appRes.str(R.string.blocklist_hash_only_label) },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        editingRule = rule
+                                        showEditorDialog = true
+                                    },
+                                    shape = AppCorners.ControlShape,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("edit_block_rule_${rule.id}")
+                                ) {
+                                    Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(appRes.str(R.string.blocklist_edit_btn))
+                                }
+                                OutlinedButton(
+                                    onClick = { onDeleteRule(rule.id) },
+                                    shape = AppCorners.ControlShape,
+                                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("delete_block_rule_${rule.id}")
+                                ) {
+                                    Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(appRes.str(R.string.delete))
+                                }
+                            }
                         }
                     }
                 }
