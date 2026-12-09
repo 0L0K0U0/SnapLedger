@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,6 +84,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -431,6 +433,39 @@ private fun SettingsMainContent(
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
+            }
+
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                    shape = AppCorners.CardShape,
+                    border = cardBorder,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = settings.countWalletTransfersInTotals,
+                                role = Role.Switch,
+                                onValueChange = onSetCountWalletTransfers
+                            )
+                            .testTag("count_wallet_transfers_switch")
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(appRes.str(R.string.wallet_transfer_count_title), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                appRes.str(R.string.wallet_transfer_count_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(checked = settings.countWalletTransfersInTotals, onCheckedChange = null)
+                    }
+                }
             }
 
             // Solid Emerald Status Hero Card
@@ -930,27 +965,6 @@ private fun SettingsMainContent(
                                 checked = settings.enabled,
                                 onCheckedChange = onSetAutoRecordEnabled,
                                 modifier = Modifier.testTag("auto_record_switch")
-                            )
-                        }
-
-                        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(appRes.str(R.string.wallet_transfer_count_title), style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    appRes.str(R.string.wallet_transfer_count_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked = settings.countWalletTransfersInTotals,
-                                onCheckedChange = onSetCountWalletTransfers,
-                                modifier = Modifier.testTag("count_wallet_transfers_switch")
                             )
                         }
 

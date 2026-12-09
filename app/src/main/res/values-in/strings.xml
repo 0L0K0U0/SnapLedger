@@ -527,7 +527,7 @@
     <string name="unclear_field_date">Tanggal</string>
     <string name="unclear_field_ref">Referensi</string>
     <string name="nl_query_range_label">%1$s sampai %2$s</string>
-    <string name="wallet_transfer_count_title">Hitung transfer dompet sebagai pemasukan dan pengeluaran</string>
+    <string name="wallet_transfer_count_title">Transfer internal</string>
     <string name="wallet_transfer_count_desc">Transfer TNG → ShopeePay yang dikonfirmasi dihitung pada kedua total bulanan. Saldo tetap sama.</string>
     <string name="wallet_transfer_review">Transfer ini mungkin cocok dengan transaksi lain. Tinjau keduanya sebelum menggabungkan, atau catat secara terpisah.</string>
     <string name="wallet_transfer_merge">Gabungkan dengan %1$s · %2$s · %3$s</string>

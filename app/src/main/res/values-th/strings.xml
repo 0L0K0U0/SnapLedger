@@ -527,7 +527,7 @@
     <string name="unclear_field_date">วันที่</string>
     <string name="unclear_field_ref">เลขอ้างอิง</string>
     <string name="nl_query_range_label">%1$s ถึง %2$s</string>
-    <string name="wallet_transfer_count_title">นับการโอนระหว่างกระเป๋าเป็นรายรับและรายจ่าย</string>
+    <string name="wallet_transfer_count_title">โอนภายใน</string>
     <string name="wallet_transfer_count_desc">นับรายการโอน TNG → ShopeePay ที่ยืนยันแล้วในยอดรายรับและรายจ่ายเดือนนี้ ยอดคงเหลือไม่เปลี่ยนแปลง</string>
     <string name="wallet_transfer_review">รายการโอนนี้อาจตรงกับอีกธุรกรรม ตรวจสอบทั้งสองรายการก่อนรวม หรือบันทึกแยกกัน</string>
     <string name="wallet_transfer_merge">รวมกับ %1$s · %2$s · %3$s</string>

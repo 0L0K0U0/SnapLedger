@@ -23,6 +23,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
@@ -406,6 +408,7 @@ class LocalizationCurrencyUiAcceptanceTest {
     fun `settings screen opens language region timezone and searchable currency pickers`() {
         val accessor = buildAccessor(AppLanguage.ZH_TW, defaultCurrency = "TWD", timezoneId = "Asia/Taipei")
         var subPage by mutableStateOf(SettingsSubPage.MAIN)
+        var countWalletTransfers by mutableStateOf(false)
 
         composeRule.setContent {
             SuishoujiTheme(darkTheme = true) {
@@ -419,7 +422,8 @@ class LocalizationCurrencyUiAcceptanceTest {
                             regionCode = "TW",
                             timezoneId = "Asia/Taipei",
                             timeFormat = TimeFormatMode.HOUR_24,
-                            defaultCurrency = "TWD"
+                            defaultCurrency = "TWD",
+                            countWalletTransfersInTotals = countWalletTransfers
                         ),
                         configuredProviders = setOf(AiProvider.GEMINI),
                         activeAiReady = true,
@@ -442,7 +446,7 @@ class LocalizationCurrencyUiAcceptanceTest {
                         onSetHideWidgetAmount = {},
                         onSetAutoRecordEnabled = {},
                         onSetAutoRecordMode = {},
-                        onSetCountWalletTransfers = {},
+                        onSetCountWalletTransfers = { countWalletTransfers = it },
                         onTogglePackage = {},
                         onResetDefaultPackages = {},
                         onAddCustomPackage = {}
@@ -451,7 +455,14 @@ class LocalizationCurrencyUiAcceptanceTest {
             }
         }
 
-        // Removed glass settings should not be shown; verify timezone + time format + searchable currency pickers
+        val internalTransfers = composeRule.onNodeWithTag("count_wallet_transfers_switch")
+        composeRule.onNodeWithText("內部轉帳").assertIsDisplayed()
+        internalTransfers.assertIsDisplayed().assertIsOff().performClick()
+        internalTransfers.assertIsOn()
+        internalTransfers.performClick()
+        internalTransfers.assertIsOff()
+
+        // Verify timezone, time format, and searchable currency pickers.
         composeRule.onNodeWithTag("settings_list")
             .performScrollToNode(hasTestTag("open_timezone_subpage_card"))
         composeRule.onNodeWithTag("open_timezone_subpage_card")
