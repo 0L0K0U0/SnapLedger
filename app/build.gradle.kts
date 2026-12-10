@@ -6,7 +6,13 @@ plugins {
   // alias(libs.plugins.google.services)
 }
 
+layout.buildDirectory.set(rootProject.layout.projectDirectory.dir("debug/build"))
+
 android {
+  sourceSets {
+    getByName("test").setRoot("../debug/src/test")
+    getByName("androidTest").setRoot("../debug/src/androidTest")
+  }
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
