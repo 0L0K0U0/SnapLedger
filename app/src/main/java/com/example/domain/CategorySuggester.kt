@@ -8,10 +8,10 @@ object CategorySuggester {
         ),
         "交通" to listOf(
             "grab", "indrive", "maxim", "airasia ride", "mrt", "lrt", "ktm", "erl",
-            "rapidkl", "prasarana", "rfid", "toll", "plus", "petrol", "shell", "petronas",
+            "rapidkl", "prasarana", "rfid", "paydirect", "highway", "toll", "plus", "petrol", "shell", "petronas",
             "caltex", "bhp", "petron", "parking", "park", "valet", "dbkl", "mbpj",
             "flexi parking", "smart selangor", "打车", "搭车", "地铁", "轻快铁", "油费",
-            "汽油", "过路费", "停车", "泊车", "车费", "车资"
+            "汽油", "过路费", "过路", "大道", "停车", "泊车", "车费", "车资"
         ),
         "餐饮" to listOf(
             "mamak", "kopitiam", "restoran", "restaurant", "cafe", "coffee", "tea",

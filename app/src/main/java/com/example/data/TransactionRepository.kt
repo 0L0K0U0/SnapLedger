@@ -365,6 +365,15 @@ class TransactionRepository(private val dao: TransactionDao) {
                     )
                     else -> entity
                 }
+                if (toSave.status == TransactionStatus.PENDING) {
+                    val alreadyRecorded = DeduplicationEngine.findAlreadyAutoRecordedMatch(
+                        existing = existing,
+                        candidate = toSave
+                    )
+                    if (alreadyRecorded != null) {
+                        return@withLock alreadyRecorded.ingestOutcome(isNewlyRecorded = false)
+                    }
+                }
                 return@withLock toSave.copy(id = dao.insert(toSave)).ingestOutcome(isNewlyRecorded = true)
             }
         }

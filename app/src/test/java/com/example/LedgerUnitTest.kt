@@ -349,4 +349,77 @@ class LedgerUnitTest {
         assertEquals(2100L, tx.amountCents)
         assertEquals("Taco Bell", tx.merchant)
     }
+
+    @Test
+    fun `parse real malaysian bank and ewallet notification formats`() {
+        // Maybank MAE DuitNow QR outgoing
+        val maeOut = LocalNotificationParser.parse(
+            packageName = "com.maybank2u.life",
+            title = "Scan & Pay Successful",
+            text = "Your DuitNow QR payment of RM15.00 to Kedai Runcit Ali has been successfully processed on 09/12/2026. Ref: MAE7788"
+        ) as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.EXPENSE, maeOut.type)
+        assertEquals(1500L, maeOut.amountCents)
+        assertEquals("Kedai Runcit Ali", maeOut.merchant)
+        assertEquals("MAE7788", maeOut.transactionRef)
+
+        // Maybank MAE DuitNow incoming
+        val maeIn = LocalNotificationParser.parse(
+            packageName = "com.maybank2u.life",
+            title = "Successful Transfer Received",
+            text = "You have received RM50.00 from Ahmad via DuitNow QR. Tap to view details."
+        ) as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.INCOME, maeIn.type)
+        assertEquals(5000L, maeIn.amountCents)
+        assertEquals("Ahmad", maeIn.merchant)
+
+        // CIMB OCTO card spend
+        val cimbCard = LocalNotificationParser.parse(
+            packageName = "com.cimb.cimbocto",
+            title = "CIMB OCTO",
+            text = "CIMB: MYR 45.00 was charged to your card ending 1234 at Starbucks on 09/12."
+        ) as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.EXPENSE, cimbCard.type)
+        assertEquals(4500L, cimbCard.amountCents)
+        assertEquals("Starbucks", cimbCard.merchant)
+        assertEquals("餐饮", cimbCard.category)
+        assertEquals("CIMB OCTO", cimbCard.paymentMethod)
+
+        // CIMB OCTO SecureTAC authorisation prompt must stay unclear / pending
+        val cimbAuth = LocalNotificationParser.parse(
+            packageName = "com.cimb.cimbocto",
+            title = "CIMB OCTO",
+            text = "Please approve your transaction of RM500.00 to Ahmad. Tap to view SecureTAC."
+        ) as NotificationParseOutcome.ParsedTransaction
+        assertTrue(cimbAuth.isStatusUnclear)
+
+        // Boost Cash-In & Spend Alert
+        val boostCashIn = LocalNotificationParser.parse(
+            packageName = "my.com.myboost",
+            title = "Cash-In Successful",
+            text = "Cash-In Successful: You have added RM100.00 to your Boost Wallet."
+        ) as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.TRANSFER, boostCashIn.type)
+        assertEquals(10000L, boostCashIn.amountCents)
+
+        val boostSpend = LocalNotificationParser.parse(
+            packageName = "my.com.myboost",
+            title = "Spend Alert",
+            text = "Spend Alert: RM18.00 deducted via Boost for Zus Coffee."
+        ) as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.EXPENSE, boostSpend.type)
+        assertEquals(1800L, boostSpend.amountCents)
+        assertEquals("Zus Coffee", boostSpend.merchant)
+        assertEquals("餐饮", boostSpend.category)
+
+        // BigPay DuitNow incoming
+        val bigPayIn = LocalNotificationParser.parse(
+            packageName = "com.bigpayme.app",
+            title = "DuitNow Transfer Received",
+            text = "DuitNow Transfer Received: RM80.00 from Siti"
+        ) as NotificationParseOutcome.ParsedTransaction
+        assertEquals(TransactionType.INCOME, bigPayIn.type)
+        assertEquals(8000L, bigPayIn.amountCents)
+        assertEquals("Siti", bigPayIn.merchant)
+    }
 }

@@ -535,6 +535,8 @@
     <string name="check_notif_now_btn">立即監測一次</string>
     <string name="check_notif_now_short">立即監測</string>
     <string name="check_notif_checking">正在監測…</string>
+    <string name="check_notif_pull_down_pulling">繼續下拉以監測…</string>
+    <string name="check_notif_pull_down_release">放開立即監測一次</string>
     <string name="check_notif_no_source">近 24 小時的通知欄中沒有已勾選來源的通知，請檢查付款應用程式是否已勾選。</string>
     <string name="check_notif_breakdown">新增 %1$d · 已有帳單 %2$d · 未辨識為交易 %3$d · 處理失敗 %4$d</string>
     <string name="check_notif_result_rebind">暫時無法讀取通知欄。請確認通知存取權已開啟，再試一次。</string>

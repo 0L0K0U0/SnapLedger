@@ -27,7 +27,14 @@ import org.json.JSONObject
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "suishouji_settings",
-    produceMigrations = { listOf(ModelPresetMigration, MonitoredPackageMigration, ShopeePayPackageMigration) }
+    produceMigrations = {
+        listOf(
+            ModelPresetMigration,
+            MonitoredPackageMigration,
+            ShopeePayPackageMigration,
+            BankPackageMigration2026
+        )
+    }
 )
 
 internal object MonitoredPackageMigration : DataMigration<Preferences> {
@@ -49,6 +56,33 @@ internal object MonitoredPackageMigration : DataMigration<Preferences> {
         val existing = prefs[selectedPackagesKey]
         if (existing != null) {
             prefs[selectedPackagesKey] = migratePackageSet(existing)
+        }
+        prefs[migrated] = true
+        return prefs
+    }
+
+    override suspend fun cleanUp() = Unit
+}
+
+internal object BankPackageMigration2026 : DataMigration<Preferences> {
+    private val migrated = booleanPreferencesKey("monitored_packages_banks_2026_12")
+    private val selectedPackagesKey = stringSetPreferencesKey("selected_packages")
+    private val replacements = mapOf(
+        "com.cimbmalaysia.octo" to "com.cimb.cimbocto",
+        "com.rhb.rhbmobilebanking" to "com.rhbgroup.rhbmobilebanking",
+        "my.com.hongleongbank.hlbconnect" to "my.com.hongleongconnect.mobileconnect"
+    )
+
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+        currentData[migrated] != true
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val prefs = currentData.toMutablePreferences()
+        val existing = prefs[selectedPackagesKey]
+        if (existing != null) {
+            prefs[selectedPackagesKey] = existing.mapTo(LinkedHashSet()) { pkg ->
+                replacements[pkg] ?: pkg
+            }
         }
         prefs[migrated] = true
         return prefs

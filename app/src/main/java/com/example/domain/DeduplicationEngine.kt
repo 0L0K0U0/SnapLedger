@@ -16,6 +16,8 @@ object DeduplicationEngine {
     private const val RECEIPT_MATCH_WINDOW_MS = 48L * 60L * 60L * 1000L
     private const val GENERIC_MERCHANT_WINDOW_MS = 2L * 60L * 60L * 1000L
     private const val NOTIFICATION_REPEAT_WINDOW_MS = 10L * 60L * 1000L
+    private const val AUTO_RECORDED_COMPARE_WINDOW_MS = 15L * 60L * 1000L
+    private const val AUTO_RECORDED_SUMMARY_WINDOW_MS = 2L * 60L * 1000L
 
     fun findDuplicateForReceipt(
         existing: List<TransactionEntity>,
@@ -149,6 +151,143 @@ object DeduplicationEngine {
         } else {
             NotificationMatchResult.Unique
         }
+    }
+
+    /**
+     * Checks whether a candidate transaction that is about to be saved as PENDING
+     * matches a transaction that has already been auto-recorded (POSTED).
+     */
+    fun findAlreadyAutoRecordedMatch(
+        existing: List<TransactionEntity>,
+        candidate: TransactionEntity
+    ): TransactionEntity? {
+        val candRef = candidate.transactionRef?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+        val candCurrency = CurrencyCatalog.normalizeCode(candidate.currency)
+        val candMethod = candidate.paymentMethod.trim()
+        val candMerchantNorm = normalizeMerchant(candidate.merchant)
+        val candUnclearOrRetained = candidate.isAmountUnclear ||
+            candidate.isStatusUnclear ||
+            candidate.needsReviewReason == CanonicalReasons.RETAINED_NOTIFICATION
+
+        return existing
+            .filter { it.status == TransactionStatus.POSTED }
+            .firstOrNull { tx ->
+                val txRef = tx.transactionRef?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+                if (candRef != null && txRef != null && candRef != txRef) {
+                    return@firstOrNull false
+                }
+                if (candRef != null && txRef != null && candRef == txRef &&
+                    (samePaymentChannel(tx.paymentMethod, candMethod) ||
+                        (candidate.amountCents > 0L && tx.amountCents == candidate.amountCents &&
+                            tx.currency.equals(candCurrency, ignoreCase = true)))
+                ) {
+                    return@firstOrNull true
+                }
+
+                if (tx.source != RecordSource.NOTIFICATION) return@firstOrNull false
+                if (!samePaymentChannel(tx.paymentMethod, candMethod)) return@firstOrNull false
+
+                val delta = abs(tx.timestampMillis - candidate.timestampMillis)
+                if (delta > AUTO_RECORDED_COMPARE_WINDOW_MS) return@firstOrNull false
+                if (candidate.amountCents > 0L && !tx.currency.equals(candCurrency, ignoreCase = true)) {
+                    return@firstOrNull false
+                }
+
+                if (!candidate.notificationTextHash.isNullOrBlank() &&
+                    tx.notificationTextHash == candidate.notificationTextHash &&
+                    (candidate.amountCents == 0L || tx.amountCents == candidate.amountCents)
+                ) {
+                    return@firstOrNull true
+                }
+
+                if (candidate.amountCents > 0L && tx.amountCents == candidate.amountCents) {
+                    if (!compatibleAutoRecordedType(tx.type, candidate.type, candUnclearOrRetained)) {
+                        return@firstOrNull false
+                    }
+                    val similarity = merchantSimilarity(normalizeMerchant(tx.merchant), candMerchantNorm)
+                    if (similarity >= 0.55) return@firstOrNull true
+                    if (merchantMentionedInNote(tx.merchant, candidate.note) ||
+                        merchantMentionedInNote(candidate.merchant, tx.note)
+                    ) {
+                        return@firstOrNull true
+                    }
+                    if (candUnclearOrRetained && isPlaceholderMerchant(candidate.merchant, candMethod)) {
+                        return@firstOrNull true
+                    }
+                }
+
+                if (candidate.amountCents == 0L &&
+                    candUnclearOrRetained &&
+                    delta <= AUTO_RECORDED_SUMMARY_WINDOW_MS &&
+                    compatibleAutoRecordedType(tx.type, candidate.type, true) &&
+                    isCandidateCoveredByExistingNote(candidate, tx.note)
+                ) {
+                    return@firstOrNull true
+                }
+
+                false
+            }
+    }
+
+    private fun samePaymentChannel(a: String, b: String): Boolean {
+        val na = a.trim().lowercase()
+        val nb = b.trim().lowercase()
+        if (na == nb) return true
+        val shopeeFamily = setOf("shopee", "shopeepay")
+        return na in shopeeFamily && nb in shopeeFamily
+    }
+
+    private fun compatibleAutoRecordedType(
+        existingType: TransactionType,
+        candidateType: TransactionType,
+        candidateUnclearOrRetained: Boolean
+    ): Boolean {
+        if (existingType == candidateType) return true
+        return candidateUnclearOrRetained &&
+            candidateType == TransactionType.EXPENSE &&
+            existingType == TransactionType.TRANSFER
+    }
+
+    private fun merchantMentionedInNote(merchant: String, note: String): Boolean {
+        val normMerchant = normalizeMerchant(merchant)
+        if (normMerchant.length < 3 || isGenericMerchant(merchant)) return false
+        return normalizeMerchant(note).contains(normMerchant)
+    }
+
+    private fun isCandidateCoveredByExistingNote(
+        candidate: TransactionEntity,
+        existingNote: String
+    ): Boolean {
+        val noteNorm = normalizeForCoverage(existingNote)
+        if (noteNorm.length < 4) return false
+        val parts = listOf(candidate.note, candidate.merchant)
+            .map(::normalizeForCoverage)
+            .filter { it.length >= 4 && !isPlaceholderMerchant(it, candidate.paymentMethod) }
+        return parts.any { part -> noteNorm.contains(part) }
+    }
+
+    private fun normalizeForCoverage(raw: String): String =
+        raw.lowercase()
+            .replace(Regex("""[|•·]+"""), " ")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+
+    private fun isPlaceholderMerchant(merchant: String, paymentMethod: String): Boolean {
+        if (isGenericMerchant(merchant)) return true
+        val m = merchant.trim().lowercase()
+        return m == paymentMethod.trim().lowercase() ||
+            m.endsWith("消费") ||
+            m.endsWith("转账") ||
+            m.endsWith("转帐") ||
+            m.endsWith("收款") ||
+            m.endsWith("充值") ||
+            m.endsWith("通知") ||
+            m.contains("alert") ||
+            m.contains("notification") ||
+            m.contains("payment successful") ||
+            m.contains("transaction") ||
+            m.contains("securetac") ||
+            m.contains("secure2u")
     }
 
     private fun isGenericMerchant(merchant: String): Boolean {

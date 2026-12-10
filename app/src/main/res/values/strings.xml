@@ -549,6 +549,8 @@
     <string name="check_notif_now_btn">立即监测一次</string>
     <string name="check_notif_now_short">立即监测</string>
     <string name="check_notif_checking">正在监测…</string>
+    <string name="check_notif_pull_down_pulling">继续下拉以监测…</string>
+    <string name="check_notif_pull_down_release">松手立即监测一次</string>
     <string name="check_notif_no_source">近 24 小时的通知栏里没有已勾选来源的通知，请检查付款应用是否已勾选。</string>
     <string name="check_notif_breakdown">新增 %1$d · 已有账单 %2$d · 未识别为交易 %3$d · 处理失败 %4$d</string>
     <string name="check_notif_result_rebind">暂时无法读取通知栏。请确认通知使用权已开启，再点一次补查。</string>

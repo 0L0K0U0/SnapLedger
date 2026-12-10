@@ -39,6 +39,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Density
@@ -325,6 +326,7 @@ class LocalizationCurrencyUiAcceptanceTest {
         var activeLang by mutableStateOf(AppLanguage.ZH_TW)
         var darkMode by mutableStateOf(false)
         var hideMonthlyAmounts by mutableStateOf(false)
+        var manualCheckTriggeredCount = 0
 
         val multiCurrencySummary = MonthlySummary(
             yearMonth = YearMonth.of(2026, 12),
@@ -376,7 +378,8 @@ class LocalizationCurrencyUiAcceptanceTest {
                             onToggleMonthlyAmounts = { hideMonthlyAmounts = !hideMonthlyAmounts },
                             onOpenSettings = {},
                             onOpenAllBills = {},
-                            onTransactionClick = {}
+                            onTransactionClick = {},
+                            onCheckNotificationsNow = { manualCheckTriggeredCount++ }
                         )
                     }
                 }
@@ -398,7 +401,7 @@ class LocalizationCurrencyUiAcceptanceTest {
             assertTrue(pluralThree.contains("3"))
         }
 
-        composeRule.onNodeWithTag("home_check_notifications_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_check_notifications_button").assertDoesNotExist()
         val visibility = composeRule.onNodeWithTag("monthly_amounts_visibility_toggle")
         visibility.performClick()
         composeRule.onNodeWithTag("monthly_balance_text").assertTextEquals("****")
@@ -406,6 +409,12 @@ class LocalizationCurrencyUiAcceptanceTest {
         val locale = buildAccessor(activeLang).config.regionLocale
         composeRule.onNodeWithTag("monthly_balance_text")
             .assertTextEquals(MoneyFormatter.format(254950L, "MYR", locale))
+
+        composeRule.onNodeWithTag("home_list").performTouchInput {
+            swipeDown(startY = top + 10f, endY = bottom * 0.85f, durationMillis = 300)
+        }
+        composeRule.waitForIdle()
+        assertTrue("Expected pull-down at top of Home to trigger notification check", manualCheckTriggeredCount >= 1)
     }
 
     @Test

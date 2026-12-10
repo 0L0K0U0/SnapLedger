@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PendingActions
@@ -51,6 +55,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,11 +68,19 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.AutoRecordSettings
@@ -118,11 +136,89 @@ fun HomeScreen(
     fun monthlyAmount(amount: Long, currency: String): String =
         if (amountsHidden) "****" else MoneyFormatter.format(amount, currency, config.regionLocale)
 
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val thresholdPx = remember(density) { with(density) { 56.dp.toPx() } }
+    val maxPullPx = remember(density) { with(density) { 104.dp.toPx() } }
+    var pullOffsetPx by remember { mutableFloatStateOf(0f) }
+    var thresholdHapticFired by remember { mutableStateOf(false) }
+
+    val latestIsChecking by rememberUpdatedState(isCheckingNotifications)
+    val latestOnCheckNotifications by rememberUpdatedState(onCheckNotificationsNow)
+
+    val animatedPullPx by animateFloatAsState(
+        targetValue = pullOffsetPx,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "home_pull_down_offset"
+    )
+    val pullProgress = (animatedPullPx / thresholdPx).coerceIn(0f, 1f)
+    val readyToTrigger = pullOffsetPx >= thresholdPx
+
+    val nestedScrollConnection = remember(thresholdPx, maxPullPx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                // If user pulled down and drags back up before releasing, collapse indicator first.
+                if (source == NestedScrollSource.UserInput && pullOffsetPx > 0f && available.y < 0f) {
+                    val deltaBack = (-available.y) * 0.6f
+                    val next = (pullOffsetPx - deltaBack).coerceAtLeast(0f)
+                    val consumedY = if (next == 0f) -(pullOffsetPx / 0.6f) else available.y
+                    pullOffsetPx = next
+                    if (pullOffsetPx < thresholdPx) {
+                        thresholdHapticFired = false
+                    }
+                    return Offset(0f, consumedY)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                // Downward drag at top of list leaves positive available.y.
+                if (source == NestedScrollSource.UserInput && available.y > 0f && !latestIsChecking) {
+                    val next = (pullOffsetPx + available.y * 0.6f).coerceIn(0f, maxPullPx)
+                    if (next >= thresholdPx && !thresholdHapticFired) {
+                        thresholdHapticFired = true
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                    pullOffsetPx = next
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                val shouldTrigger = pullOffsetPx >= thresholdPx && !latestIsChecking
+                pullOffsetPx = 0f
+                thresholdHapticFired = false
+                if (shouldTrigger) {
+                    latestOnCheckNotifications()
+                    return available
+                }
+                return Velocity.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                pullOffsetPx = 0f
+                thresholdHapticFired = false
+                return Velocity.Zero
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(nestedScrollConnection),
+        contentAlignment = Alignment.TopCenter
+    ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
+                .graphicsLayer { translationY = animatedPullPx * 0.45f }
                 .testTag("home_list"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -171,92 +267,43 @@ fun HomeScreen(
                         else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
                     }
 
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            color = statusBg,
-                            shape = AppCorners.ControlShape,
-                            border = BorderStroke(1.dp, statusBorder),
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 40.dp)
-                                .clip(AppCorners.ControlShape)
-                                .clickable {
-                                    if (!notificationPermissionGranted) {
-                                        onOpenSettings()
-                                    } else {
-                                        onTogglePauseAutoRecord(!settings.enabled)
-                                    }
-                                }
-                                .testTag("auto_record_status_pill")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (notificationPermissionGranted && settings.enabled) {
-                                        Icons.Filled.NotificationsActive
-                                    } else {
-                                        Icons.Filled.NotificationsOff
-                                    },
-                                    contentDescription = statusText,
-                                    tint = statusFg,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = statusText,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = statusFg
-                                )
-                            }
-                        }
-
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            shape = AppCorners.ControlShape,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 40.dp)
-                                .clip(AppCorners.ControlShape)
-                                .clickable(enabled = !isCheckingNotifications, onClick = onCheckNotificationsNow)
-                                .testTag("home_check_notifications_button")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (isCheckingNotifications) {
-                                    CircularProgressIndicator(
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(14.dp)
-                                    )
+                    Surface(
+                        color = statusBg,
+                        shape = AppCorners.ControlShape,
+                        border = BorderStroke(1.dp, statusBorder),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 40.dp)
+                            .clip(AppCorners.ControlShape)
+                            .clickable {
+                                if (!notificationPermissionGranted) {
+                                    onOpenSettings()
                                 } else {
-                                    Icon(
-                                        imageVector = Icons.Filled.Refresh,
-                                        contentDescription = appRes.str(R.string.check_notif_now_short),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                    onTogglePauseAutoRecord(!settings.enabled)
                                 }
-                                Text(
-                                    text = appRes.str(
-                                        if (isCheckingNotifications) {
-                                            R.string.check_notif_checking
-                                        } else {
-                                            R.string.check_notif_now_short
-                                        }
-                                    ),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
                             }
+                            .testTag("auto_record_status_pill")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (notificationPermissionGranted && settings.enabled) {
+                                    Icons.Filled.NotificationsActive
+                                } else {
+                                    Icons.Filled.NotificationsOff
+                                },
+                                contentDescription = statusText,
+                                tint = statusFg,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = statusFg
+                            )
                         }
                     }
                 }
@@ -953,6 +1000,72 @@ fun HomeScreen(
                     TransactionRowCard(
                         transaction = tx,
                         onClick = { onTransactionClick(tx) }
+                    )
+                }
+            }
+        }
+
+        if (animatedPullPx > 6f || isCheckingNotifications) {
+            val active = readyToTrigger || isCheckingNotifications
+            val capsuleBg = if (active) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            }
+            val capsuleFg = if (active) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            val capsuleBorder = if (active) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
+            val label = when {
+                isCheckingNotifications -> appRes.str(R.string.check_notif_checking)
+                readyToTrigger -> appRes.str(R.string.check_notif_pull_down_release)
+                else -> appRes.str(R.string.check_notif_pull_down_pulling)
+            }
+
+            Surface(
+                color = capsuleBg,
+                shape = AppCorners.ControlShape,
+                border = BorderStroke(1.dp, capsuleBorder),
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp)
+                    .graphicsLayer {
+                        alpha = if (isCheckingNotifications) 1f else (pullProgress * 1.15f).coerceIn(0f, 1f)
+                        translationY = if (isCheckingNotifications) 0f else -((1f - pullProgress) * 24f)
+                    }
+                    .testTag("home_pull_down_indicator")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (isCheckingNotifications) {
+                        CircularProgressIndicator(
+                            strokeWidth = 2.dp,
+                            color = capsuleFg,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (readyToTrigger) Icons.Filled.Refresh else Icons.Filled.KeyboardArrowDown,
+                            contentDescription = label,
+                            tint = capsuleFg,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = capsuleFg
                     )
                 }
             }

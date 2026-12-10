@@ -535,6 +535,8 @@
     <string name="check_notif_now_btn">Check Notifications Now</string>
     <string name="check_notif_now_short">Check Now</string>
     <string name="check_notif_checking">Checking…</string>
+    <string name="check_notif_pull_down_pulling">Keep pulling down to check…</string>
+    <string name="check_notif_pull_down_release">Release to check notifications</string>
     <string name="check_notif_no_source">No active notifications from selected apps in the last 24 hours. Check that your payment app is selected.</string>
     <string name="check_notif_breakdown">New %1$d · Existing %2$d · Skipped %3$d · Errors %4$d</string>
     <string name="check_notif_result_rebind">Could not read notifications. Check notification access and try again.</string>

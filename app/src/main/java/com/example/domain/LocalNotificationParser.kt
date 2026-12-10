@@ -49,13 +49,17 @@ object LocalNotificationParser {
 
     private val unclearStatusKeywords = listOf(
         "pending", "processing", "in progress", "awaiting", "verifying",
-        "处理中", "待处理", "审核中", "dalam proses"
+        "please approve", "approve/reject", "approve your transaction", "tap to approve",
+        "tap to view securetac", "transaction authorisation", "transaction authorization",
+        "secure2u", "securetac", "appauthorise", "securesign", "securepac",
+        "secure plus", "amsecure",
+        "处理中", "待处理", "审核中", "等待批准", "请求批准", "确认授权", "dalam proses"
     )
 
     private val reloadTransferKeywords = listOf(
-        "top up", "top-up", "topup", "reload successful", "reloaded", "wallet reload",
-        "added to your wallet", "cash in", "self transfer", "transfer to own",
-        "ewallet reload", "tng reload", "mae reload",
+        "top up", "top-up", "topup", "top-up successful", "reload successful", "reloaded",
+        "wallet reload", "added to your wallet", "added via", "cash in", "cash-in",
+        "self transfer", "transfer to own", "ewallet reload", "tng reload", "mae reload",
         "充值成功", "钱包充值", "加额", "账户充值", "tambah nilai", "tambahan nilai"
     )
 
@@ -79,8 +83,9 @@ object LocalNotificationParser {
     // Outgoing/payment cues that explicitly indicate spending or sending money out.
     private val explicitOutgoingKeywords = listOf(
         "you paid", "you've paid", "paid rm", "paid myr", "payment of", "purchase", "spent",
-        "charged", "debited", "deducted", "auto-debit", "auto debit", "paydirect",
-        "sent rm", "sent myr", "sent to", "transferred to", "duitnow qr", "qrpay",
+        "spend alert", "card spending alert", "charged", "debited", "deducted",
+        "auto-debit", "auto debit", "paydirect", "jompay",
+        "sent rm", "sent myr", "sent to", "transferred to",
         "bayar", "pembayaran berjaya", "pembayaran", "telah membayar",
         "付款成功", "成功付款", "已付款", "支付成功", "成功支付", "已支付", "支付完成", "付款完成",
         "您已支付", "您已付款", "消费成功", "消费", "扣款成功", "扣款", "扣费", "扣账",
@@ -93,7 +98,7 @@ object LocalNotificationParser {
         "payment successful", "successful payment", "transaction successful",
         "payment completed", "payment confirmed", "transfer successful", "successful transfer",
         "transfer completed", "fund transfer", "instant transfer",
-        "duitnow transfer", "duitnow instant", "duitnow", "transferred",
+        "duitnow qr", "qrpay", "duitnow transfer", "duitnow instant", "duitnow", "transferred",
         "transaksi berjaya", "pemindahan berjaya", "pindahan wang", "pemindahan",
         "转账成功", "转帐成功", "已转账", "已转帐", "转账完成", "汇款成功",
         "成功转账", "成功转帐", "转账", "转帐", "汇款"
@@ -156,9 +161,11 @@ object LocalNotificationParser {
     )
 
     private val merchantPatterns = listOf(
-        Regex("""(?:paid|payment(?:\s+of)?|sent|transferred)\s+(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:to|at|for)\s+(.+)""", RegexOption.IGNORE_CASE),
-        Regex("""(?:spent|charged|debited)\s+(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:at|to|on)\s+(.+)""", RegexOption.IGNORE_CASE),
-        Regex("""(?:received)\s+(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:from)\s+(.+)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:was\s+)?charged\s+to\s+.*?\s+(?:at|to)\s+(.+)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:deducted|paid)\s+(?:via|using|with)\s+\S+(?:\s+\S+)?\s+(?:for|at|to)\s+(.+)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:paid|payment(?:\s+of)?|sent|transferred)\s*[:：]?\s*(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:to|at|for)\s+(.+)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:spent|charged|debited)\s*[:：]?\s*(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:at|to|on)\s+(.+)""", RegexOption.IGNORE_CASE),
+        Regex("""(?:received)\s*[:：]?\s*(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:from)\s+(.+)""", RegexOption.IGNORE_CASE),
         Regex("""(?:bayar|pembayaran)\s+(?:$CUR_TOKENS)\s*[0-9.,]+\s+(?:kepada|di)\s+(.+)""", RegexOption.IGNORE_CASE),
         Regex("""(?:merchant|recipient|to|at|kepada|di|商家)\s*[:\-]\s*(.+)""", RegexOption.IGNORE_CASE),
         Regex("""(?:向|在|转至|转账至|转给|转账给|付款给|支付给)\s*([^，。,.\n]+?)\s*(?:转账|转帐|付款|支付|消费)"""),
@@ -437,7 +444,7 @@ object LocalNotificationParser {
 
     private fun cleanMerchantTail(raw: String): String {
         val stopRegex = Regex(
-            """\s+(?:on\s+\d|at\s+\d|via\s+|using\s+|with\s+|ref(?:erence)?\b|txn\b|rujukan\b|bal(?:ance)?\b|baki\b)|[.,;\n]|余额|交易号|参考号""",
+            """\s+(?:has\s+been|was\s+successfully|on\s+\d|at\s+\d|via\s+|using\s+|with\s+|tap\s+to\b|if\s+you\b|if\s+unauthori|ref(?:erence)?\b|txn\b|rujukan\b|bal(?:ance)?\b|baki\b)|[.,;\n]|余额|交易号|参考号""",
             RegexOption.IGNORE_CASE
         )
         val cut = stopRegex.find(raw)?.range?.first ?: raw.length

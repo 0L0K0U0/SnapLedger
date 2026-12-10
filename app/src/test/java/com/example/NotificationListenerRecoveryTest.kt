@@ -453,4 +453,81 @@ class NotificationListenerRecoveryTest {
             controller.destroy()
         }
     }
+
+    @Test
+    fun `pending notifications matching already auto-recorded bills are skipped before entering pending queue`() {
+        val controller = Robolectric.buildService(PaymentNotificationListenerService::class.java).create()
+        val service = controller.get()
+        val listener = Shadow.extract<ShadowNotificationListenerService>(service)
+        val resolver = service.contentResolver
+        val key = "enabled_notification_listeners"
+        val original = Settings.Secure.getString(resolver, key)
+        val now = LedgerTime.nowMillis()
+
+        fun buildSbn(id: Int, pkg: String, title: String, text: String, postTime: Long): StatusBarNotification {
+            val n = Notification.Builder(service, "payment")
+                .setContentTitle(title)
+                .setContentText(text)
+                .build()
+            return StatusBarNotification(pkg, pkg, id, null, 10_000, 0, 0, n, Process.myUserHandle(), postTime)
+        }
+
+        val dao = AppDatabase.getInstance(service).transactionDao()
+        val settingsRepo = SettingsRepository(service)
+        try {
+            Settings.Secure.putString(resolver, key, ComponentName(service, service.javaClass).flattenToString())
+            runBlocking { settingsRepo.togglePackage("com.cimb.cimbocto") }
+            service.onListenerConnected()
+
+            // 1. Auto-recorded transactions (POSTED)
+            listener.addActiveNotification(
+                buildSbn(501, "com.cimb.cimbocto", "CIMB OCTO", "CIMB: MYR 500.00 was charged to your card ending 1234 at Ahmad on 09/12.", now - 40_000L)
+            )
+            listener.addActiveNotification(
+                buildSbn(502, "my.com.tngdigital.ewallet", "Payment Successful", "You paid RM15.00 to Mixue", now - 30_000L)
+            )
+            listener.addActiveNotification(
+                buildSbn(503, "com.shopeepay.my", "ShopeePay", "已收到ShopeePay 已收到 RM25.00", now - 20_000L)
+            )
+
+            val initialScan = runBlocking { PaymentNotificationListenerService.scanActiveNotificationsNow(service) }
+            initialScan as NotificationScanOutcome.Scanned
+            assertEquals(3, initialScan.recordedCount)
+
+            // 2. Follow-up notifications that would normally enter PENDING:
+            // - SecureTAC prompt for the already-posted RM500.00 Ahmad CIMB charge
+            // - Identical Mixue payment re-posted with different notification ID & timestamp
+            // - Retained card movement alert for RM15.00 at Mixue
+            // - Amountless Shopee summary echo right after ShopeePay RM25.00 posted
+            // - A genuine different Mixue transaction with a distinct Ref -> MUST be recorded!
+            listener.addActiveNotification(
+                buildSbn(511, "com.cimb.cimbocto", "CIMB OCTO", "Please approve your transaction of RM500.00 to Ahmad. Tap to view SecureTAC.", now - 15_000L)
+            )
+            listener.addActiveNotification(
+                buildSbn(512, "my.com.tngdigital.ewallet", "Payment Successful", "You paid RM15.00 to Mixue", now - 10_000L)
+            )
+            listener.addActiveNotification(
+                buildSbn(513, "my.com.tngdigital.ewallet", "TNG Card Alert", "Card movement detected for RM15.00 at Mixue", now - 8_000L)
+            )
+            listener.addActiveNotification(
+                buildSbn(514, "com.shopee.my", "已收到ShopeePay", "已收到ShopeePay", now - 5_000L)
+            )
+            listener.addActiveNotification(
+                buildSbn(515, "my.com.tngdigital.ewallet", "Payment Successful", "You paid RM15.00 to Mixue. Ref: TNGNEW99", now - 2_000L)
+            )
+
+            val followUpScan = runBlocking { PaymentNotificationListenerService.scanActiveNotificationsNow(service) }
+            followUpScan as NotificationScanOutcome.Scanned
+            assertEquals(1, followUpScan.recordedCount)
+
+            val all = runBlocking { dao.getAllSnapshot() }
+            assertEquals(4, all.size)
+            assertEquals(0, all.count { it.status == TransactionStatus.PENDING })
+            assertTrue(all.any { it.transactionRef == "TNGNEW99" && it.status == TransactionStatus.POSTED })
+        } finally {
+            runBlocking { settingsRepo.resetDefaultPackages() }
+            Settings.Secure.putString(resolver, key, original)
+            controller.destroy()
+        }
+    }
 }
